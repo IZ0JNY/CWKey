@@ -1,0 +1,5 @@
+#!/bin/sh
+# avvio dentro l'AppImage: il programma .NET autonomo sta in usr/bin
+HERE="$(dirname "$(readlink -f "$0")")"
+export LD_LIBRARY_PATH="$HERE/usr/bin:$LD_LIBRARY_PATH"
+exec "$HERE/usr/bin/CWKey" "$@"
