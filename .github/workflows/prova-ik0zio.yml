@@ -38,8 +38,8 @@ jobs:
           '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IK0ZIO","Name":"CLAUDIO","MyQth":"ROMA","Call":"IK0ABC","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","WinX":0,"WinY":0,"WinW":1000,"WinH":700}' | Set-Content $set
           Start-Process publish\CWKey.exe; Start-Sleep 15
           Shot "1-finestra-12-tasti"
-          Click "F9 Nome QTH"; Start-Sleep 2; Shot "2-dopo-F9"; Start-Sleep 25
-          Click "F11 Saluti"; Start-Sleep 20
+          Click "F9 NOME QTH"; Start-Sleep 2; Shot "2-dopo-F9"; Start-Sleep 25
+          Click "F11 SALUTI"; Start-Sleep 20
           Click "F12 QRS PSE"; Start-Sleep 5
           Click "Macro"; Start-Sleep 3; Shot "3-editor-macro"
           Click "Salva"; Start-Sleep 2
