@@ -60,6 +60,8 @@ namespace CWKey.Aggregator
         private readonly HashSet<string> _black = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Spot scartati perché il nominativo è nella black list.</summary>
         public long Blacklisted { get; private set; }
+        /// <summary>Spiega ogni decisione (per il registro dettagliato).</summary>
+        public Action<string>? Trace { get; set; }
 
         /// <summary>Black list: nominativi che non vanno mai al log (errori noti, es. EI9P / TI9P quando si trasmette II9P).</summary>
         public void SetBlacklist(IEnumerable<string> calls)
@@ -109,7 +111,7 @@ namespace CWKey.Aggregator
             lock (_lock)
             {
                 SpotsIn[src]++;
-                if (_black.Contains(s.Call)) { Blacklisted++; return null; }
+                if (_black.Contains(s.Call)) { Blacklisted++; Trace?.Invoke($"BLACKLIST #{src + 1} {s.Call} {s.Khz:0.00}: scartato"); return null; }
                 if (_entries.Count > 1000) _entries.RemoveAll(e => now - e.Last > Repeat + Window);
 
                 Entry? e = null;
@@ -139,6 +141,17 @@ namespace CWKey.Aggregator
                 e.Level = level;
 
                 var o = new OutSpot(s.Khz, s.Call, src, level, s.Comment, now);
+                if (Trace != null)
+                {
+                    var who = new List<string>();
+                    for (int i = 0; i < SourceCount; i++)
+                        if (e.Seen[i] != DateTime.MinValue)
+                            who.Add($"#{i + 1}{(now - e.Seen[i] <= Window ? "" : "(vecchio)")} {Math.Max(0, (now - e.Seen[i]).TotalSeconds):0}s fa");
+                    Trace($"SPOT #{src + 1} {s.Call} {s.Khz:0.00}: visto da {n} sorgenti in finestra [{string.Join(", ", who)}] → {o.Mark}"
+                        + (o.Mark == e.SentMark && now - e.Sent < Repeat ? $" (già mandato {(now - e.Sent).TotalSeconds:0}s fa, non ripeto)"
+                        : level >= 2 ? (e.Pending != null ? $" (conferma dopo {Math.Max(0, (now - e.PendingSince).TotalSeconds):0}s di attesa: il #n non va al log)" : "")
+                        : Hold > TimeSpan.Zero ? (e.Pending == null ? $" (in attesa di conferma per {Hold.TotalSeconds:0}s)" : " (già in attesa)") : ""));
+                }
                 if (o.Mark == e.SentMark && now - e.Sent < Repeat) return null;
                 if (level >= 2) { e.Pending = null; return Mark(e, o, now); }
                 if (Hold <= TimeSpan.Zero) return Mark(e, o, now);
@@ -159,7 +172,11 @@ namespace CWKey.Aggregator
                     {
                         var p = e.Pending with { Utc = now };
                         e.Pending = null;
-                        if (!(p.Mark == e.SentMark && now - e.Sent < Repeat) && e.Level < 2) list.Add(Mark(e, p, now));
+                        if (!(p.Mark == e.SentMark && now - e.Sent < Repeat) && e.Level < 2)
+                        {
+                            Trace?.Invoke($"ATTESA FINITA {p.Call} {p.Khz:0.00}: nessuna conferma in {Hold.TotalSeconds:0}s → {p.Mark}");
+                            list.Add(Mark(e, p, now));
+                        }
                     }
             return list;
         }

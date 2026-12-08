@@ -31,6 +31,8 @@ namespace CWKey.Aggregator
         private readonly CheckBox _sendConf = new() { Content = "Manda al log gli spot confermati (++, +++…)" };
         private readonly Button _start = new() { Content = "Avvia" }, _stop = new() { Content = "Ferma", IsEnabled = false };
         private readonly Button _add = new() { Content = "+ Aggiungi sorgente" };
+        private readonly CheckBox _debug = new() { Content = "Registro dettagliato (ogni spot ricevuto, ogni decisione, collegamenti ed errori): da mandarci dopo la prova" };
+        private readonly Button _folder = new() { Content = "Apri la cartella dei registri" };
         private readonly TextBlock _foot = new() { Foreground = Brushes.DimGray, TextWrapping = TextWrapping.Wrap };
 
         private static readonly IBrush Blue = new SolidColorBrush(Color.Parse("#0b5ed7"));
@@ -61,6 +63,8 @@ namespace CWKey.Aggregator
             _login.Text = _st.Login;
             _hold.Text = _st.HoldSeconds.ToString("0", CultureInfo.InvariantCulture);
             _black.Text = string.Join(" ", _st.Blacklist);
+            _debug.IsChecked = _st.DebugLog;
+            _folder.Click += (_, _) => OpenFolder();
             _sendSingle.IsChecked = _st.SendSingle; _sendConf.IsChecked = _st.SendConfirmed;
 
             _add.Click += (_, _) => AddRow(new SourceDef { Name = "", Host = "", Port = 7300 });
@@ -79,7 +83,8 @@ namespace CWKey.Aggregator
             root.Children.Add(Row(Lbl("Attesa conferma", 150), _hold,
                 Lbl("secondi: uno spot di una sola sorgente aspetta; se arriva la conferma va al log solo ++ / +++")));
             root.Children.Add(Row(Lbl("Black list", 150), _black, Lbl("questi nominativi\nnon vanno mai al log")));
-            root.Children.Add(Row(_start, _stop));
+            root.Children.Add(Row(_debug));
+            root.Children.Add(Row(_start, _stop, _folder));
             root.Children.Add(_stats);
             root.Children.Add(Row(_sendSingle, _sendConf));
             root.Children.Add(Lbl("Ultimi spot mandati al log (il più recente in alto):"));
@@ -132,6 +137,7 @@ namespace CWKey.Aggregator
             _st.Login = string.IsNullOrWhiteSpace(_login.Text) ? "AGG" : _login.Text.Trim().ToUpperInvariant();
             _st.HoldSeconds = double.TryParse((_hold.Text ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double h) ? h : 60;
             _st.Blacklist = new List<string>((_black.Text ?? "").Split(new[] { ' ', '\n', '\r', ',', ';', '\t' }, StringSplitOptions.RemoveEmptyEntries));
+            _st.DebugLog = _debug.IsChecked == true;
             _st.SendSingle = _sendSingle.IsChecked == true; _st.SendConfirmed = _sendConf.IsChecked == true;
             _st.Save();
         }
@@ -147,7 +153,8 @@ namespace CWKey.Aggregator
                 _session = s;
                 _start.IsEnabled = false; _stop.IsEnabled = true; _add.IsEnabled = false;
                 _list.Children.Clear();
-                _foot.Text = "Registro della serata: " + s.CsvPath;
+                _foot.Text = "File della serata: " + s.CsvPath + (s.DebugPath != "" ? "\nRegistro dettagliato: " + s.DebugPath : "");
+                _debug.IsEnabled = false;
             }
             catch (Exception ex) { _outStatus.Text = "Non parte: " + ex.Message; _outLed.Fill = Brushes.Red; }
         }
@@ -155,7 +162,20 @@ namespace CWKey.Aggregator
         private void Stop()
         {
             _session?.Dispose(); _session = null;
-            _start.IsEnabled = true; _stop.IsEnabled = false; _add.IsEnabled = true;
+            _start.IsEnabled = true; _stop.IsEnabled = false; _add.IsEnabled = true; _debug.IsEnabled = true;
+        }
+
+        private static void OpenFolder()
+        {
+            try
+            {
+                System.IO.Directory.CreateDirectory(Settings.Folder);
+                var psi = OperatingSystem.IsWindows() ? new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + Settings.Folder + "\"")
+                    : new System.Diagnostics.ProcessStartInfo(OperatingSystem.IsMacOS() ? "open" : "xdg-open", Settings.Folder);
+                psi.UseShellExecute = false;
+                System.Diagnostics.Process.Start(psi);
+            }
+            catch { }
         }
 
         private void AddSpot(OutSpot o)

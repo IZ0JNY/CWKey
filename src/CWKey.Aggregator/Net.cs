@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -24,6 +25,8 @@ namespace CWKey.Aggregator
         public bool Connected { get; private set; }
         public string Status { get; private set; } = "";
         public event Action<string>? LineReceived;
+        public event Action<string>? Event;
+        private void Ev(string t) { Status = t; try { Event?.Invoke(t); } catch { } }
 
         public SourceClient(string host, int port, string login) { Host = host; Port = port; Login = login; }
 
@@ -36,13 +39,13 @@ namespace CWKey.Aggregator
                 try
                 {
                     using var tcp = new TcpClient();
-                    Status = "collegamento…";
+                    Ev($"collegamento a {Host}:{Port}…");
                     using (var t = CancellationTokenSource.CreateLinkedTokenSource(ct))
                     {
                         t.CancelAfter(TimeSpan.FromSeconds(8));
                         await tcp.ConnectAsync(Host, Port, t.Token);
                     }
-                    Connected = true; Status = "Collegato";
+                    Connected = true; Ev("Collegato");
                     using var s = tcp.GetStream();
                     var buf = new byte[4096];
                     var sb = new StringBuilder();
@@ -50,13 +53,13 @@ namespace CWKey.Aggregator
                     while (!ct.IsCancellationRequested)
                     {
                         var rt = s.ReadAsync(buf, ct).AsTask();
-                        if (!logged && await Task.WhenAny(rt, Task.Delay(3000, ct)) != rt) { await SendLogin(s, ct); logged = true; }
+                        if (!logged && await Task.WhenAny(rt, Task.Delay(3000, ct)) != rt) { await SendLogin(s, ct); logged = true; try { Event?.Invoke("login mandato (nessuna domanda in 3 s)"); } catch { } }
                         int n = await rt;
                         if (n <= 0) break;
                         sb.Append(Encoding.Latin1.GetString(buf, 0, n));
                         string text = sb.ToString();
                         if (!logged && Regex.IsMatch(text, @"(login|call|callsign|nominativo)\s*:?\s*$", RegexOptions.IgnoreCase))
-                        { await SendLogin(s, ct); logged = true; sb.Clear(); continue; }
+                        { await SendLogin(s, ct); logged = true; try { Event?.Invoke("login mandato"); } catch { } sb.Clear(); continue; }
                         int nl;
                         while ((nl = text.IndexOf('\n')) >= 0)
                         {
@@ -66,10 +69,10 @@ namespace CWKey.Aggregator
                         }
                         sb.Clear().Append(text);
                     }
-                    Status = "Scollegato: la sorgente ha chiuso";
+                    Ev("Scollegato: la sorgente ha chiuso");
                 }
                 catch (OperationCanceledException) { break; }
-                catch (Exception ex) { Status = "Non raggiungibile (" + ex.Message + ")"; }
+                catch (Exception ex) { Ev("Non raggiungibile (" + ex.Message + ")"); }
                 Connected = false;
                 try { await Task.Delay(5000, ct); } catch { break; }
             }
@@ -93,6 +96,7 @@ namespace CWKey.Aggregator
         private readonly List<NetworkStream> _clients = new();
         public string Spotter { get; }
         public int ClientCount { get { lock (_clients) return _clients.Count; } }
+        public event Action<string>? Event;
 
         public OutServer(string bind, int port, string spotter)
         {
@@ -115,6 +119,8 @@ namespace CWKey.Aggregator
 
         private async Task Serve(TcpClient c)
         {
+            string who = c.Client.RemoteEndPoint?.ToString() ?? "?";
+            try { Event?.Invoke($"programma di log collegato da {who}"); } catch { }
             using (c)
             {
                 var s = c.GetStream();
@@ -122,14 +128,16 @@ namespace CWKey.Aggregator
                 {
                     await Write(s, "CWKey SpotFusion - special version for IT9EQO - developed by IZ0JNY\r\nPlease enter your call: ");
                     var buf = new byte[256];
-                    await s.ReadAsync(buf, _cts.Token);
+                    int n0 = await s.ReadAsync(buf, _cts.Token);
+                    try { Event?.Invoke($"login del programma di log ({who}): {Encoding.ASCII.GetString(buf, 0, Math.Max(0, n0)).Trim()}"); } catch { }
                     await Write(s, $"\r\nHello, {Spotter}-# here. #n = one source, ++ +++ ++++ = confirmed by 2 3 4 sources\r\n{Spotter}-#>\r\n");
                     lock (_clients) _clients.Add(s);
                     while (!_cts.IsCancellationRequested && await s.ReadAsync(buf, _cts.Token) > 0) { }
                 }
-                catch { }
+                catch (Exception ex) { try { Event?.Invoke($"programma di log {who}: {ex.Message}"); } catch { } }
                 lock (_clients) _clients.Remove(s);
             }
+            try { Event?.Invoke($"programma di log scollegato ({who})"); } catch { }
         }
 
         private static Task Write(NetworkStream s, string t) => s.WriteAsync(Encoding.ASCII.GetBytes(t)).AsTask();
@@ -139,7 +147,7 @@ namespace CWKey.Aggregator
             byte[] b = Encoding.ASCII.GetBytes(line + "\r\n");
             List<NetworkStream> list;
             lock (_clients) list = new List<NetworkStream>(_clients);
-            foreach (var s in list) { try { s.Write(b); } catch { } }
+            foreach (var s in list) { try { s.Write(b); } catch (Exception ex) { try { Event?.Invoke("invio al programma di log fallito: " + ex.Message); } catch { } } }
         }
 
         public void Dispose()
@@ -177,6 +185,7 @@ namespace CWKey.Aggregator
         public bool SendSingle { get; set; } = true;
         public bool SendConfirmed { get; set; } = true;
         public double HoldSeconds { get; set; } = 60;
+        public bool DebugLog { get; set; } = true;
         public List<string> Blacklist { get; set; } = new();
 
         public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "CWKey-SpotFusion");
@@ -211,7 +220,17 @@ namespace CWKey.Aggregator
         private readonly StreamWriter? _csv;
         private readonly object _csvLock = new();
         public string CsvPath { get; } = "";
+        public string DebugPath { get; } = "";
+        private readonly StreamWriter? _dbg;
+        private readonly object _dbgLock = new();
         public event Action<OutSpot>? Spot;
+
+        /// <summary>Una riga nel registro dettagliato (se acceso), con ora al millisecondo.</summary>
+        public void Dbg(string text)
+        {
+            if (_dbg == null) return;
+            lock (_dbgLock) { try { _dbg.WriteLine($"{DateTime.UtcNow:HH:mm:ss.fff}Z {text}"); } catch { } }
+        }
 
         public Session(Settings st)
         {
@@ -224,10 +243,26 @@ namespace CWKey.Aggregator
                 int idx = i;
                 var c = new SourceClient(used[i].Host.Trim(), used[i].Port, string.IsNullOrWhiteSpace(used[i].Login) ? st.Login : used[i].Login.Trim());
                 c.LineReceived += l => OnLine(idx, l);
+                c.Event += t => Dbg($"SORGENTE #{idx + 1} {Names.ElementAtOrDefault(idx)}: {t}");
                 Clients.Add(c);
                 Names.Add(string.IsNullOrWhiteSpace(used[i].Name) ? $"Sorgente {i + 1}" : used[i].Name.Trim());
             }
             Out = new OutServer(st.OutHost, st.OutPort, st.Login);
+            Out.Event += t => Dbg("LOG: " + t);
+            if (st.DebugLog)
+            {
+                try
+                {
+                    Directory.CreateDirectory(Settings.Folder);
+                    DebugPath = Path.Combine(Settings.Folder, $"spotfusion-registro-{DateTime.UtcNow:yyyyMMdd-HHmm}Z.txt");
+                    _dbg = new StreamWriter(DebugPath, false, new UTF8Encoding(false)) { AutoFlush = true };
+                    Agg.Trace = Dbg;
+                    Dbg($"AVVIO CWKey SpotFusion (special version for IT9EQO) · {Environment.OSVersion} · tolleranza {st.ToleranceKhz} kHz, finestra {st.WindowMin} min, attesa {st.HoldSeconds} s, "
+                        + $"manda singoli {st.SendSingle}, manda confermati {st.SendConfirmed}, uscita {st.OutHost}:{st.OutPort}, login {st.Login}, black list [{string.Join(" ", st.Blacklist)}]");
+                    for (int i = 0; i < used.Count; i++) Dbg($"SORGENTE #{i + 1} {Names[i]} = {used[i].Host}:{used[i].Port} login {(string.IsNullOrWhiteSpace(used[i].Login) ? st.Login : used[i].Login)}");
+                }
+                catch { _dbg = null; }
+            }
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
@@ -248,7 +283,10 @@ namespace CWKey.Aggregator
 
         private void Emit(OutSpot o)
         {
-            if ((o.Sources >= 2 && _st.SendConfirmed) || (o.Sources < 2 && _st.SendSingle)) Out.Send(Aggregator.Format(_st.Login, o));
+            bool send = (o.Sources >= 2 && _st.SendConfirmed) || (o.Sources < 2 && _st.SendSingle);
+            string line = Aggregator.Format(_st.Login, o);
+            if (send) Out.Send(line);
+            Dbg((send ? $"TX → log ({Out.ClientCount} collegati): " : "NON MANDATO (casella spenta): ") + line);
             lock (_csvLock)
                 _csv?.WriteLine(string.Join(";", o.Utc.ToString("yyyy-MM-dd HH:mm:ss"), "→ log",
                     o.Khz.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), o.Call, o.Mark, o.Comment));
@@ -258,6 +296,7 @@ namespace CWKey.Aggregator
         /// <summary>Una riga da una sorgente (pubblica per le prove).</summary>
         public void OnLine(int src, string line)
         {
+            Dbg($"RX #{src + 1}: {line}");
             var s = Aggregator.Parse(line);
             if (s == null) return;
             var now = DateTime.UtcNow;
@@ -286,6 +325,8 @@ namespace CWKey.Aggregator
             {
                 if (_csv != null) { _csv.WriteLine("# riepilogo;" + Summary()); _csv.Dispose(); }
             }
+            Dbg("FERMATO · " + Summary());
+            lock (_dbgLock) _dbg?.Dispose();
         }
     }
 }
