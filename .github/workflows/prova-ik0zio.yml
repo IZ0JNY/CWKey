@@ -31,7 +31,7 @@ jobs:
             $e = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c)
             if ($e -eq $null) { "tasto «$name» NON trovato" | Tee-Object -Append provaik0zio/esito.txt; return }
             try { $p = $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern); $p.Invoke(); "clic «$name»" | Tee-Object -Append provaik0zio/esito.txt }
-            catch { "tasto «$name» senza pattern: $_" | Tee-Object -Append provaik0zio/esito.txt }
+            catch { try { $p = $e.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern); $p.Toggle(); "clic «$name» (toggle)" | Tee-Object -Append provaik0zio/esito.txt } catch { "tasto «$name» senza pattern: $_" | Tee-Object -Append provaik0zio/esito.txt } }
           }
           $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001" -PassThru -RedirectStandardOutput provaik0zio/sim.txt
           Start-Sleep 3
