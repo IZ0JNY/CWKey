@@ -1,0 +1,12 @@
+tasto «F9 Nome QTH» NON trovato
+tasto «F11 Saluti» NON trovato
+clic «F12 QRS PSE»
+clic «Macro» (toggle)
+clic «Salva»
+clic «⚙»
+titolo: CWKey · special version for IK0ZIO · sviluppato da IZ0JNY
+macro prima: 16
+clic «Macro» (toggle)
+clic «Salva»
+macro dopo: 24 · F9=NOME QTH · ⇧F1=MIA MACRO SHIFT F1 · ⇧F9=«»
+1.2.0.0
