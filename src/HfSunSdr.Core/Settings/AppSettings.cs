@@ -40,6 +40,19 @@ namespace HfSunSdr.Settings
         public bool IsExpertSdr => !IsFlex && !IsIcom && !IsFtdx10 && !IsThetis && !IsOtherTci;
         /// <summary>Porta TCI di serie per il tipo di radio: ExpertSDR3 40001, Thetis e gli altri server 50001.</summary>
         public static int DefaultTciPort(string radioKey) => radioKey is "thetis" or "tci" ? 50001 : 40001;
+        /// <summary>
+        /// Porta da mostrare quando nella finestra si passa dalla radio <paramref name="fromKey"/> a <paramref name="toKey"/>.
+        /// Tornando alla radio salvata si rimette la porta salvata (anche se diversa da quella di serie, es. Thetis su 40001);
+        /// passando a un altro tipo si mette la sua porta di serie solo se quella scritta era di serie o quella salvata.
+        /// Una porta scritta a mano resta com'è.
+        /// </summary>
+        public static int PortForRadio(string toKey, string fromKey, int current, string savedKey, int savedPort)
+        {
+            if (toKey == fromKey) return current;
+            bool untouched = current == DefaultTciPort(fromKey) || (fromKey == savedKey && current == savedPort);
+            if (!untouched) return current;
+            return toKey == savedKey ? savedPort : DefaultTciPort(toKey);
+        }
         /// <summary>Icom: porta COM del CI-V; vuota = la cerca da sola fra le porte presenti.</summary>
         public string IcomPort { get; set; } = "";
         /// <summary>Yaesu FTDX10: CAT sulla «Enhanced COM Port» del cavo USB e audio dal suo «USB Audio CODEC» (niente IQ).</summary>

@@ -354,6 +354,8 @@ namespace HfSunSdr.App
             portRow.Children.Add(port);
             p.Children.Add(portRow);
             string shownKey = AppSettings.RadioKeys[Math.Clamp(s.RadioIndex, 0, AppSettings.RadioKeys.Length - 1)];
+            string savedKey = shownKey;
+            int savedPort = s.TciPort;
             void Help()
             {
                 bool flex = radio.SelectedIndex == 2, mb1 = radio.SelectedIndex == 1, icom = radio.SelectedIndex == 3, ic7300 = radio.SelectedIndex == 4, ftdx10 = radio.SelectedIndex == 5,
@@ -362,9 +364,12 @@ namespace HfSunSdr.App
                 limit.IsVisible = ic7300 || ftdx10;
                 limit.Text = ftdx10 ? Ftdx10Text.Limit : Ic7300Text.Limit;
                 // porta di serie del nuovo programma, se quella scritta era la porta di serie del precedente
-                string key = AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)];
-                if (key != shownKey && (int)(port.Value ?? 0) == AppSettings.DefaultTciPort(shownKey)) port.Value = AppSettings.DefaultTciPort(key);
-                shownKey = key;
+                if (radio.SelectedIndex >= 0)
+                {
+                    string key = AppSettings.RadioKeys[Math.Min(radio.SelectedIndex, AppSettings.RadioKeys.Length - 1)];
+                    port.Value = AppSettings.PortForRadio(key, shownKey, (int)(port.Value ?? 0), savedKey, savedPort);
+                    shownKey = key;
+                }
                 help.Text = ftdx10
                     ? Ftdx10Text.Help
                     : ic7300
@@ -861,6 +866,8 @@ namespace HfSunSdr.App
             var tciRows = new Control[] { tciHead, host, port, rx };
             string tciHeadText = tciHead.Text ?? "";
             string shownRadioKey = AppSettings.RadioKeys[Math.Clamp(s.RadioIndex, 0, AppSettings.RadioKeys.Length - 1)];
+            string savedRadioKey = shownRadioKey;
+            int savedTciPort = s.TciPort;
             var flexRows = new Control[] { flexHead, flexHost, flexPort, slice, dax };
             var icomRows = new Control[] { icomHead, icomPort, icomNote };
             void ShowRadio()
@@ -874,8 +881,11 @@ namespace HfSunSdr.App
                     "tci" => Lang.T("Collegamento TCI (server TCI del programma)", "TCI connection (the program's TCI server)", "Conexión TCI (servidor TCI del programa)", "Connexion TCI (serveur TCI du programme)", "Подключение TCI (сервер TCI программы)", "TCI-Verbindung (TCI-Server des Programms)"),
                     _ => tciHeadText,
                 };
-                if (key != shownRadioKey && (int)(port.Value ?? 0) == AppSettings.DefaultTciPort(shownRadioKey)) port.Value = AppSettings.DefaultTciPort(key);
-                shownRadioKey = key;
+                if (radio.SelectedIndex >= 0)
+                {
+                    port.Value = AppSettings.PortForRadio(key, shownRadioKey, (int)(port.Value ?? 0), savedRadioKey, savedTciPort);
+                    shownRadioKey = key;
+                }
                 foreach (var c in flexRows) SetRowVisible(c, flex);
                 foreach (var c in icomRows) SetRowVisible(c, icom);
                 SetRowVisible(icomLimit, ic7300);

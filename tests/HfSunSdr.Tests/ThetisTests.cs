@@ -24,6 +24,24 @@ namespace HfSunSdr.Tests
         }
 
         [Fact]
+        public void Saved_thetis_port_survives_the_radio_list_flicking()
+        {
+            // Thetis salvato sulla porta 40001 (non quella di serie): la finestra non deve rimettere 50001
+            int p = 40001;
+            p = AppSettings.PortForRadio("sunsdr", "thetis", p, "thetis", 40001);
+            p = AppSettings.PortForRadio("thetis", "sunsdr", p, "thetis", 40001);
+            Assert.Equal(40001, p);
+            // nessun cambio di radio: la porta resta
+            Assert.Equal(40001, AppSettings.PortForRadio("thetis", "thetis", 40001, "thetis", 40001));
+            // da SunSDR a Thetis la prima volta: porta di serie di Thetis
+            Assert.Equal(50001, AppSettings.PortForRadio("thetis", "sunsdr", 40001, "sunsdr", 40001));
+            // una porta scritta a mano resta com'è
+            Assert.Equal(12345, AppSettings.PortForRadio("thetis", "sunsdr", 12345, "sunsdr", 40001));
+            // da Thetis salvato su 50001 a SunSDR: 40001
+            Assert.Equal(40001, AppSettings.PortForRadio("sunsdr", "thetis", 50001, "thetis", 50001));
+        }
+
+        [Fact]
         public void Iq_without_dds_uses_the_vfo_as_centre()
         {
             var c = new TciClient("127.0.0.1", 50001);
