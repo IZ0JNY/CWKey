@@ -56,7 +56,7 @@ namespace CWKey.Aggregator
         public TimeSpan Repeat { get; set; } = TimeSpan.FromMinutes(10);
         /// <summary>Quanto aspetta uno spot di una sola sorgente prima di mandarlo come #n: se nel frattempo arriva
         /// la conferma, esce solo ++ / +++. Se la conferma arriva dopo, il ++ prende il posto del #n nel bandmap.</summary>
-        public TimeSpan Hold { get; set; } = TimeSpan.FromSeconds(60);
+        public TimeSpan Hold { get; set; } = TimeSpan.FromSeconds(15);
         private readonly HashSet<string> _black = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Spot scartati perché il nominativo è nella black list.</summary>
         public long Blacklisted { get; private set; }

@@ -135,7 +135,7 @@ namespace CWKey.Aggregator
             _st.ToleranceKhz = double.TryParse((_tol.Text ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double t) ? t : 0.5;
             _st.WindowMin = double.TryParse((_win.Text ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double w) ? w : 10;
             _st.Login = string.IsNullOrWhiteSpace(_login.Text) ? "AGG" : _login.Text.Trim().ToUpperInvariant();
-            _st.HoldSeconds = double.TryParse((_hold.Text ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double h) ? h : 60;
+            _st.HoldSeconds = double.TryParse((_hold.Text ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double h) ? h : 15;
             _st.Blacklist = new List<string>((_black.Text ?? "").Split(new[] { ' ', '\n', '\r', ',', ';', '\t' }, StringSplitOptions.RemoveEmptyEntries));
             _st.DebugLog = _debug.IsChecked == true;
             _st.SendSingle = _sendSingle.IsChecked == true; _st.SendConfirmed = _sendConf.IsChecked == true;

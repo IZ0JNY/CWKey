@@ -184,7 +184,7 @@ namespace CWKey.Aggregator
         public double WindowMin { get; set; } = 10;
         public bool SendSingle { get; set; } = true;
         public bool SendConfirmed { get; set; } = true;
-        public double HoldSeconds { get; set; } = 60;
+        public double HoldSeconds { get; set; } = 15;
         public bool DebugLog { get; set; } = true;
         public List<string> Blacklist { get; set; } = new();
 
