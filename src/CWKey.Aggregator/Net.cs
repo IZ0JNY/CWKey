@@ -1,4 +1,4 @@
-// CWKey Aggregatore — collegamenti Telnet
+// CWKey SpotFusion — collegamenti Telnet
 // Copyright (C) 2026 IZ0JNY
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -120,7 +120,7 @@ namespace CWKey.Aggregator
                 var s = c.GetStream();
                 try
                 {
-                    await Write(s, "CWKey Aggregatore - prova IZ0JNY per IT9EQO, uso esclusivo\r\nPlease enter your call: ");
+                    await Write(s, "CWKey SpotFusion - special version for IT9EQO - developed by IZ0JNY\r\nPlease enter your call: ");
                     var buf = new byte[256];
                     await s.ReadAsync(buf, _cts.Token);
                     await Write(s, $"\r\nHello, {Spotter}-# here. #n = one source, ++ +++ ++++ = confirmed by 2 3 4 sources\r\n{Spotter}-#>\r\n");
@@ -179,7 +179,7 @@ namespace CWKey.Aggregator
         public double HoldSeconds { get; set; } = 60;
         public List<string> Blacklist { get; set; } = new();
 
-        public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "CWKey-Aggregatore");
+        public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "CWKey-SpotFusion");
         private static string FilePath => Path.Combine(Folder, "impostazioni.json");
 
         public static Settings Load()
@@ -231,7 +231,7 @@ namespace CWKey.Aggregator
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
-                CsvPath = Path.Combine(Settings.Folder, $"aggregatore-{DateTime.UtcNow:yyyyMMdd-HHmm}Z.csv");
+                CsvPath = Path.Combine(Settings.Folder, $"spotfusion-{DateTime.UtcNow:yyyyMMdd-HHmm}Z.csv");
                 _csv = new StreamWriter(CsvPath, false, new UTF8Encoding(false)) { AutoFlush = true };
                 _csv.WriteLine("utc;sorgente;khz;nominativo;marchio;commento");
             }

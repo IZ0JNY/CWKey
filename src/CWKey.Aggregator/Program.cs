@@ -1,4 +1,4 @@
-// CWKey Aggregatore — unisce gli spot di più skimmer (CWKey, SDC, skimmer remoti) per il programma di log
+// CWKey SpotFusion — unisce gli spot di più skimmer (CWKey, SDC, skimmer remoti) per il programma di log
 // Copyright (C) 2026 IZ0JNY
 // SPDX-License-Identifier: GPL-3.0-or-later
 

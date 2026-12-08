@@ -1,4 +1,4 @@
-// CWKey Aggregatore — unisce gli spot dello skimmer di CWKey e di SDC
+// CWKey SpotFusion — unisce gli spot dello skimmer di CWKey e di SDC
 // Copyright (C) 2026 IZ0JNY
 // SPDX-License-Identifier: GPL-3.0-or-later
 
