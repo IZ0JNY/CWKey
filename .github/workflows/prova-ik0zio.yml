@@ -1,0 +1,72 @@
+name: Prova IK0ZIO (temporaneo)
+on:
+  push:
+    branches: [claude/project-thread-fne7l7]
+    paths: ['.github/workflows/prova-ik0zio.yml']
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish "-p:TestMark=special version for IK0ZIO"
+      - run: dotnet publish src/HfSunSdr.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o cli
+      - name: Prove sull'exe con foto dello schermo
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          New-Item -ItemType Directory -Force provaik0zio | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing,UIAutomationClient,UIAutomationTypes
+          $d = Join-Path $env:APPDATA "HF-Sun-SDR"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          $set = Join-Path $d "settings.json"
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("provaik0zio/$n.png"); Write-Host "foto $n" }
+          function Click($name) {
+            $root = [System.Windows.Automation.AutomationElement]::RootElement
+            $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
+            $e = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c)
+            if ($e -eq $null) { "tasto «$name» NON trovato" | Tee-Object -Append provaik0zio/esito.txt; return }
+            try { $p = $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern); $p.Invoke(); "clic «$name»" | Tee-Object -Append provaik0zio/esito.txt }
+            catch { "tasto «$name» senza pattern: $_" | Tee-Object -Append provaik0zio/esito.txt }
+          }
+          $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001" -PassThru -RedirectStandardOutput provaik0zio/sim.txt
+          Start-Sleep 3
+          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IK0ZIO","Name":"CLAUDIO","MyQth":"ROMA","Call":"IK0ABC","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","WinX":0,"WinY":0,"WinW":1000,"WinH":700}' | Set-Content $set
+          Start-Process publish\CWKey.exe; Start-Sleep 15
+          Shot "1-finestra-12-tasti"
+          Click "F9 Nome QTH"; Start-Sleep 2; Shot "2-dopo-F9"; Start-Sleep 25
+          Click "F11 Saluti"; Start-Sleep 20
+          Click "F12 QRS PSE"; Start-Sleep 5
+          Click "Macro"; Start-Sleep 3; Shot "3-editor-macro"
+          Click "Salva"; Start-Sleep 2
+          Click "⚙"; Start-Sleep 4; Shot "4-impostazioni-stazione"
+          "titolo: " + ((Get-Process CWKey -ErrorAction SilentlyContinue | ForEach-Object { $_.MainWindowTitle }) -join " | ") | Tee-Object -Append provaik0zio/esito.txt
+          Get-Process CWKey -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+          # impostazioni della 1.2 (16 macro): devono diventare 24 con F9–F12 nuovi e ⇧F1–⇧F8 come prima
+          $j = Get-Content $set -Raw | ConvertFrom-Json
+          $m = [System.Collections.ArrayList]@($j.Macros); $m.RemoveRange(8, 4); $m.RemoveRange(16, 4); $m[8].Text = "MIA MACRO SHIFT F1"; $j.Macros = $m
+          $c = [System.Collections.ArrayList]@($j.ContestMacros); $c.RemoveRange(8, 4); $c.RemoveRange(16, 4); $j.ContestMacros = $c
+          $j | ConvertTo-Json -Depth 10 | Set-Content $set
+          "macro prima: " + $j.Macros.Count | Tee-Object -Append provaik0zio/esito.txt
+          Start-Process publish\CWKey.exe; Start-Sleep 15
+          Shot "5-da-impostazioni-1.2"
+          Click "Macro"; Start-Sleep 3; Shot "6-editor-da-impostazioni-1.2"
+          Click "Salva"; Start-Sleep 2
+          Get-Process CWKey -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+          $k = Get-Content $set -Raw | ConvertFrom-Json
+          "macro dopo: " + $k.Macros.Count + " · F9=" + $k.Macros[8].Name + " · ⇧F1=" + $k.Macros[12].Text + " · ⇧F9=«" + $k.Macros[20].Text + "»" | Tee-Object -Append provaik0zio/esito.txt
+          Stop-Process -Id $sim.Id -Force
+          (Get-Item publish\CWKey.exe).VersionInfo.FileVersion | Tee-Object -Append provaik0zio/esito.txt
+          New-Item -ItemType Directory -Force test | Out-Null
+          Compress-Archive -Path publish\CWKey.exe -DestinationPath test\CWKey-1.2-IK0ZIO-prova.zip -Force
+      - name: Salva nel ramo
+        shell: bash
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -f provaik0zio test/CWKey-1.2-IK0ZIO-prova.zip
+          git commit -m "Prova IK0ZIO: foto e zip Windows [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-fne7l7 && git push origin HEAD:claude/project-thread-fne7l7 && break; sleep 5; done
