@@ -1,0 +1,16 @@
+Radio simulata TCI su ws://127.0.0.1:40001 (Ctrl+C per uscire)
+ rx_sensors_enable:true,200
+ audio_samplerate:8000
+ audio_stream_sample_type:float32
+ audio_stream_channels:1
+ audio_start:0
+ cw_macros_speed:22
+ cw_macros_delay:30
+ cw_macros:0,IK0ABC DE IK0ZIO = TNX FER CALL = UR RST 599 599 = NAME CLAUDIO CLAUDIO = QTH ROMA ROMA = HW? IK0ABC DE IK0ZIO KN
+ cw_macros:0,IK0ABC DE IK0ZIO = TNX FER FB QSO = 73 ES GL = IK0ABC DE IK0ZIO |SK|
+ cw_macros:0,QRS PSE
+ rx_sensors_enable:true,200
+ audio_samplerate:8000
+ audio_stream_sample_type:float32
+ audio_stream_channels:1
+ audio_start:0
