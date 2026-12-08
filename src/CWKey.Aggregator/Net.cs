@@ -120,7 +120,7 @@ namespace CWKey.Aggregator
                 var s = c.GetStream();
                 try
                 {
-                    await Write(s, "CWKey Aggregatore (CWKey + SDC)\r\nPlease enter your call: ");
+                    await Write(s, "CWKey Aggregatore - prova IZ0JNY per IT9EQO, uso esclusivo\r\nPlease enter your call: ");
                     var buf = new byte[256];
                     await s.ReadAsync(buf, _cts.Token);
                     await Write(s, $"\r\nHello, {Spotter}-# here. #n = one source, ++ +++ ++++ = confirmed by 2 3 4 sources\r\n{Spotter}-#>\r\n");

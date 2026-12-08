@@ -49,7 +49,7 @@ namespace CWKey.Aggregator
 
         public MainWindow()
         {
-            Title = "CWKey Aggregatore spot";
+            Title = "CWKey Aggregatore spot · prova IZ0JNY per IT9EQO, uso esclusivo";
             Width = 980; Height = 860; MinWidth = 760;
             Background = new SolidColorBrush(Color.Parse("#f3f3f3"));
             FontSize = 13;
@@ -68,6 +68,8 @@ namespace CWKey.Aggregator
             _stop.Click += (_, _) => Stop();
 
             var root = new StackPanel { Margin = new Thickness(14), Spacing = 8 };
+            root.Children.Add(new TextBlock { Text = "Software di prova IZ0JNY per IT9EQO, uso esclusivo", FontWeight = FontWeight.Bold,
+                Foreground = new SolidColorBrush(Color.Parse("#c0392b")), FontSize = 14 });
             root.Children.Add(Lbl("Sorgenti di spot (Telnet): skimmer locali o remoti. Indirizzo = IP o nome del PC, porta = quella del suo server Telnet."));
             root.Children.Add(_srcPanel);
             root.Children.Add(_add);
