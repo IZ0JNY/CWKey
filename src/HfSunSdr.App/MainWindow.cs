@@ -179,7 +179,7 @@ namespace HfSunSdr.App
         private readonly TextBlock _callHint = new() { FontSize = 10, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0) };
         /// <summary>Modo contest: 0 = si aspetta un nominativo, 1 = scambio mandato (il prossimo Invio manda TU e registra).</summary>
         private int _contestStep;
-        private readonly Button[] _macroButtons = new Button[8];
+        private readonly Button[] _macroButtons = new Button[AppSettings.BankSize];
         private bool _shiftBank;
         private readonly ObservableCollection<SkimmerRow> _rows = new();
         private readonly Dictionary<int, SkimmerRow> _rowById = new();
@@ -593,12 +593,12 @@ namespace HfSunSdr.App
             _skimInfo = skimInfo;
 
             // ---- trasmissione
-            var macros = new UniformGrid { Columns = 4, Rows = 2, Margin = new Thickness(0, 3, 0, 0) };
-            for (int i = 0; i < 8; i++)
+            var macros = new UniformGrid { Columns = 4, Rows = 3, Margin = new Thickness(0, 3, 0, 0) };
+            for (int i = 0; i < AppSettings.BankSize; i++)
             {
                 int idx = i;
                 var b = new Button { Padding = new Thickness(4, 1), FontSize = 11, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(1), HorizontalContentAlignment = HorizontalAlignment.Left };
-                b.Click += (_, _) => SendMacro(_shiftBank ? idx + 8 : idx);
+                b.Click += (_, _) => SendMacro(_shiftBank ? idx + AppSettings.BankSize : idx);
                 b.AddHandler(PointerPressedEvent, (_, e) => SetShiftBank((e.KeyModifiers & KeyModifiers.Shift) != 0), Avalonia.Interactivity.RoutingStrategies.Tunnel);
                 _macroButtons[i] = b;
                 macros.Children.Add(b);
@@ -895,10 +895,10 @@ namespace HfSunSdr.App
         private void RefreshMacros()
         {
             // tenendo premuto Maiusc i tasti mostrano il secondo banco (Maiusc + F1…F8)
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < AppSettings.BankSize; i++)
             {
-                var m = _s.ActiveMacros[_shiftBank ? i + 8 : i];
-                var other = _s.ActiveMacros[_shiftBank ? i : i + 8];
+                var m = _s.ActiveMacros[_shiftBank ? i + AppSettings.BankSize : i];
+                var other = _s.ActiveMacros[_shiftBank ? i : i + AppSettings.BankSize];
                 string Label(CwMacro x) => _s.ToFriendly(x.Name);
                 _macroButtons[i].Content = $"{(_shiftBank ? "⇧" : "")}F{i + 1} {Label(m)}";
                 _macroButtons[i].Foreground = _shiftBank ? Brushes.LightSkyBlue : Brushes.White;
@@ -918,7 +918,7 @@ namespace HfSunSdr.App
         private void OnKeyTunnel(object? sender, KeyEventArgs e)
         {
             if (e.Key is Key.LeftShift or Key.RightShift) SetShiftBank(true);
-            if (e.Key >= Key.F1 && e.Key <= Key.F8) { SendMacro(e.Key - Key.F1 + ((e.KeyModifiers & KeyModifiers.Shift) != 0 ? 8 : 0)); e.Handled = true; }
+            if (e.Key >= Key.F1 && e.Key <= Key.F12) { SendMacro(e.Key - Key.F1 + ((e.KeyModifiers & KeyModifiers.Shift) != 0 ? AppSettings.BankSize : 0)); e.Handled = true; }
             else if (e.Key == Key.Escape) { StopTx(); e.Handled = true; }
             else if ((e.KeyModifiers & KeyModifiers.Control) != 0 && e.Key == Key.Enter) { LogQso(); e.Handled = true; }
             else if ((e.KeyModifiers & KeyModifiers.Control) != 0 && e.Key == Key.Delete) { ClearDecode(); e.Handled = true; }

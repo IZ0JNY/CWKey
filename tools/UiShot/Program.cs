@@ -34,6 +34,7 @@ public static class Shot
         if (args.Length >= 2 && args[0] == "audio") { Manual.PreviewAudio(args[1]); return; }
         if (args.Length >= 2 && args[0] == "dettagliato") { Manual.PreviewDetailed(args[1]); return; }
         if (args.Length >= 2 && args[0] == "sessioni") { Manual.PreviewSessions(args[1]); return; }
+        if (args.Length >= 2 && args[0] == "macro12") { Manual.PreviewMacro12(args[1]); return; }
         if (args.Length >= 2 && args[0] == "v12") { Manual.Preview12(args[1]); return; }
         if (args.Length >= 2 && args[0] == "led") { Manual.Led(args[1]); return; }
         if (args.Length >= 2 && args[0] == "dragdds") { Manual.DragDds(args[1]); return; }

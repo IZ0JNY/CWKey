@@ -424,6 +424,27 @@ public static class Manual
         Environment.Exit(0);
     }
 
+    /// <summary>Anteprima: macro F1–F12 (finestra principale ed editor delle macro). UiShot macro12 cartella</summary>
+    public static void PreviewMacro12(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        Lang.Code = "it";
+        int port = 40785;
+        using var sim = new TciSimulator(port) { Text = "CQ CQ DE IK0ABC IK0ABC K", Wpm = 22, PitchHz = 640, SnrDb = 16, Frequency = 7_025_000, FrequencyB = 7_025_000, Modulation = "cw" };
+        sim.Start();
+        AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+        var s = new AppSettings { TciPort = port, MyCall = "IK0ZIO", Name = "CLAUDIO", MyQth = "ROMA", Call = "IK0ABC", FirstRunDone = true, EndNoticeShownFor = typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "", IqRate = 48000, ClusterOn = false, WinW = 900, WinH = 560, WaterfallHeight = 120, CheckUpdates = false, UiScale = 1 };
+        s.LocalizeMacroNames();
+        var w = new MainWindow(s);
+        w.Show();
+        Run(8);
+        Save(w, dir, "macro-f1-f12-finestra");
+        typeof(MainWindow).GetMethod("ShowTab", Bf)!.Invoke(w, new object[] { 2 });
+        w.Height = 760; Run(1.5);
+        Save(w, dir, "macro-f1-f12-editor");
+        Environment.Exit(0);
+    }
+
     /// <summary>Anteprima: finestra delle sessioni (CWKey già aperto) e titolo con la sessione. UiShot sessioni cartella</summary>
     public static void PreviewAudio(string dir)
     {

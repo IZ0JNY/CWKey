@@ -230,6 +230,8 @@ namespace HfSunSdr.Settings
         public string Rst { get; set; } = "599";
         public int Nr { get; set; } = 1;
         public string Name { get; set; } = "";
+        /// <summary>Il proprio QTH (città), per {MYQTH} nelle macro.</summary>
+        public string MyQth { get; set; } = "";
         public List<CwMacro> Macros { get; set; } = DefaultMacros();
 
         public static List<CwMacro> DefaultMacros() => new()
@@ -242,7 +244,12 @@ namespace HfSunSdr.Settings
             new() { Name = "Rapporto", Text = "{CALL} DE {MYCALL} TNX FER CALL UR RST {RST} {RST} = OP {NAME} = HW? {CALL} DE {MYCALL} K" },
             new() { Name = "AGN?", Text = "AGN?" },
             new() { Name = "QRZ?", Text = "QRZ? DE {MYCALL} K" },
-            // secondo banco, Maiusc + F1…F8
+            // F9–F12: il QSO con nome e QTH, per chi comincia
+            new() { Name = "Nome QTH", Text = "{CALL} DE {MYCALL} = TNX FER CALL = UR RST {RST} {RST} = NAME {NAME} {NAME} = QTH {MYQTH} {MYQTH} = HW? {CALL} DE {MYCALL} KN" },
+            new() { Name = "R Nome QTH", Text = "{CALL} DE {MYCALL} = R R TNX FER RPRT = UR RST {RST} {RST} = NAME {NAME} {NAME} = QTH {MYQTH} {MYQTH} = HW? {CALL} DE {MYCALL} KN" },
+            new() { Name = "Saluti", Text = "{CALL} DE {MYCALL} = TNX FER FB QSO = 73 ES GL = {CALL} DE {MYCALL} |SK|" },
+            new() { Name = "QRS PSE", Text = "QRS PSE" },
+            // secondo banco, Maiusc + F1…F12
             new() { Name = "TEST", Text = "TEST {MYCALL} {MYCALL}" },
             new() { Name = "Scambio", Text = "{CALL} 5NN {NR}" },
             new() { Name = "TU", Text = "TU" },
@@ -251,6 +258,10 @@ namespace HfSunSdr.Settings
             new() { Name = "CALL?", Text = "CL?" },
             new() { Name = "QRL?", Text = "QRL?" },
             new() { Name = "Nome/QTH", Text = "{CALL} DE {MYCALL} = NAME {NAME} = HW? {CALL} DE {MYCALL} KN" },
+            new() { Name = "", Text = "" },
+            new() { Name = "", Text = "" },
+            new() { Name = "", Text = "" },
+            new() { Name = "", Text = "" },
         };
 
         /// <summary>Macro del contest: con il tasto Contest acceso prendono il posto di quelle normali (F1 CQ, F2 scambio, F3 TU per Invio).</summary>
@@ -270,10 +281,18 @@ namespace HfSunSdr.Settings
             new() { Name = "AGN?", Text = "AGN?" },
             new() { Name = "NR?", Text = "NR?" },
             new() { Name = "CALL?", Text = "CL?" },
+            new() { Name = "", Text = "" },
+            new() { Name = "", Text = "" },
+            new() { Name = "", Text = "" },
+            new() { Name = "", Text = "" },
             new() { Name = "NR", Text = "{NR} {NR}" },
             new() { Name = "5NN", Text = "5NN {NR}" },
             new() { Name = "QRZ?", Text = "QRZ? {MYCALL}" },
             new() { Name = "R", Text = "R" },
+            new() { Name = "", Text = "" },
+            new() { Name = "", Text = "" },
+            new() { Name = "", Text = "" },
+            new() { Name = "", Text = "" },
             new() { Name = "", Text = "" },
             new() { Name = "", Text = "" },
             new() { Name = "", Text = "" },
@@ -291,14 +310,19 @@ namespace HfSunSdr.Settings
                 new[] { "Scambio", "Exchange", "Intercambio", "Échange", "Номер", "Austausch" },
                 new[] { "Nome/QTH", "Name/QTH", "Nombre/QTH", "Nom/QTH", "Имя/QTH", "Name/QTH" },
                 new[] { "Suo call", "His call", "Su indicativo", "Son indicatif", "Его позывной", "Sein Call" },
+                new[] { "Nome QTH", "Name QTH", "Nombre QTH", "Nom QTH", "Имя QTH", "Name QTH" },
+                new[] { "R Nome QTH", "R Name QTH", "R Nombre QTH", "R Nom QTH", "R Имя QTH", "R Name QTH" },
+                new[] { "Saluti", "Greetings", "Saludos", "Salutations", "Прощание", "Gruß" },
             };
             foreach (var m in Macros.Concat(ContestMacros))
                 foreach (var n in names)
                     if (Array.IndexOf(n, m.Name) >= 0 || Lang.FileTranslations(n[1]).Contains(m.Name)) m.Name = Lang.T(n[0], n[1], n[2], n[3], n[4], n[5]);
         }
 
-        /// <summary>Macro in tutto: F1–F8 e Maiusc + F1–F8.</summary>
-        public const int MacroCount = 16;
+        /// <summary>Macro in tutto: F1–F12 e Maiusc + F1–F12.</summary>
+        public const int MacroCount = 24;
+        /// <summary>Tasti per banco (F1–F12).</summary>
+        public const int BankSize = 12;
 
         /// <summary>Sostituisce {MYCALL}, {CALL}, {RST}, {NR} (tre cifre) e {NAME}.</summary>
         public string Expand(string text)
@@ -308,6 +332,7 @@ namespace HfSunSdr.Settings
                 .Replace("{CALL}", Call, StringComparison.OrdinalIgnoreCase)
                 .Replace("{RST}", Rst, StringComparison.OrdinalIgnoreCase)
                 .Replace("{NR}", SerialText(), StringComparison.OrdinalIgnoreCase)
+                .Replace("{MYQTH}", MyQth, StringComparison.OrdinalIgnoreCase)
                 .Replace("{NAME}", Name, StringComparison.OrdinalIgnoreCase)
                 .Replace("{CQZ}", CqZone, StringComparison.OrdinalIgnoreCase)
                 .Replace("{ITUZ}", ItuZone, StringComparison.OrdinalIgnoreCase)
@@ -320,6 +345,7 @@ namespace HfSunSdr.Settings
         {
             ("{CALL}", new[] { "«NOMINATIVO»", "«CALL»", "«INDICATIVO»", "«INDICATIF»", "«ПОЗЫВНОЙ»", "«RUFZEICHEN»" }, true),
             ("{NR}", new[] { "«NUMERO»", "«SERIAL»", "«NÚMERO»", "«NUMÉRO»", "«НОМЕР»", "«NUMMER»" }, true),
+            ("{MYQTH}", new[] { "«MIO QTH»", "«MY QTH»", "«MI QTH»", "«MON QTH»", "«МОЙ QTH»", "«MEIN QTH»" }, false),
             ("{MYCALL}", new[] { "«MIO NOMINATIVO»", "«MY CALL»", "«MI INDICATIVO»", "«MON INDICATIF»", "«МОЙ ПОЗЫВНОЙ»", "«MEIN RUFZEICHEN»" }, false),
             ("{NAME}", new[] { "«MIO NOME»", "«MY NAME»", "«MI NOMBRE»", "«MON NOM»", "«МОЁ ИМЯ»", "«MEIN NAME»" }, false),
             ("{RST}", new[] { "«RAPPORTO»", "«REPORT»", "«REPORTE»", "«REPORT»", "«РАПОРТ»", "«RAPPORT»" }, false),
@@ -332,7 +358,7 @@ namespace HfSunSdr.Settings
 
         private string FieldValue(string token) => token switch
         {
-            "{MYCALL}" => MyCall, "{NAME}" => Name, "{RST}" => Rst, "{CQZ}" => CqZone, "{ITUZ}" => ItuZone, _ => "",
+            "{MYCALL}" => MyCall, "{NAME}" => Name, "{MYQTH}" => MyQth, "{RST}" => Rst, "{CQZ}" => CqZone, "{ITUZ}" => ItuZone, _ => "",
         };
 
         /// <summary>
@@ -448,6 +474,9 @@ namespace HfSunSdr.Settings
             if (fromMb1) { s.Radio = "mb1"; s.CatEnabled = true; }
             if (newSession) { s.SpotServerPort = FreeSpotPort(); s.WinX = double.NaN; s.WinY = double.NaN; }
             var def = DefaultMacros();
+            // fino alla 1.2 c'erano F1–F8 e ⇧F1–⇧F8: F9–F12 nuovi in mezzo, il secondo banco resta com'era
+            if (s.Macros.Count == 16) s.Macros.InsertRange(8, def.GetRange(8, 4));
+            if (s.ContestMacros?.Count == 16) s.ContestMacros.InsertRange(8, Enumerable.Range(0, 4).Select(_ => new CwMacro()));
             while (s.Macros.Count < MacroCount) s.Macros.Add(def[s.Macros.Count]);
             if (s.Macros.Count > MacroCount) s.Macros.RemoveRange(MacroCount, s.Macros.Count - MacroCount);
             s.ContestMacros ??= DefaultContestMacros();

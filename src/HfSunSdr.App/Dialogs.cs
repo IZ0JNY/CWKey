@@ -62,7 +62,7 @@ namespace HfSunSdr.App
             {
                 int idx = i;
                 g.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                var l = new TextBlock { Text = i < 8 ? $"F{i + 1}" : $"⇧F{i - 7}", VerticalAlignment = VerticalAlignment.Center, FontSize = 11, Margin = new Thickness(0, i == 8 ? 8 : 0, 4, 0), Foreground = i < 8 ? Brushes.White : Brushes.LightSkyBlue };
+                var l = new TextBlock { Text = i < 12 ? $"F{i + 1}" : $"⇧F{i - 11}", VerticalAlignment = VerticalAlignment.Center, FontSize = 11, Margin = new Thickness(0, i == 12 ? 8 : 0, 4, 0), Foreground = i < 12 ? Brushes.White : Brushes.LightSkyBlue };
                 var n = _names[i] = Box(s.ToFriendly(s.Macros[i].Name));
                 var t = _texts[i] = Box(s.ToFriendly(s.Macros[i].Text));
                 n.TextChanged += (_, _) => { if (_loading) return; s.Macros[idx].Name = s.FromFriendly(n.Text ?? "").Trim(); Changed?.Invoke(); };
@@ -94,7 +94,7 @@ namespace HfSunSdr.App
             {
                 TextWrapping = TextWrapping.Wrap, FontSize = 10, Foreground = Brushes.Gray, Margin = new Thickness(0, 4, 0, 0),
                 Text = Lang.T($"Scrivi i messaggi come li trasmetti: il tuo nominativo, il nome e le zone sono già quelli di ⚙. Solo {AppSettings.CallField} (la casella in basso) e {AppSettings.SerialField} (001, 002…, con il tasto Contest) cambiano a ogni QSO. ", $"Write the messages as you send them: your call, name and zones are already those in ⚙. Only {AppSettings.CallField} (the box at the bottom) and {AppSettings.SerialField} (001, 002…, with the Contest button) change every QSO. ", $"Escribe los mensajes tal como los transmites: tu indicativo, nombre y zonas ya son los de ⚙. Solo {AppSettings.CallField} (la casilla de abajo) y {AppSettings.SerialField} (001, 002…, con el botón Contest) cambian en cada QSO. ", $"Écrivez les messages comme vous les transmettez : votre indicatif, nom et zones sont déjà ceux de ⚙. Seuls {AppSettings.CallField} (la case en bas) et {AppSettings.SerialField} (001, 002…, avec le bouton Contest) changent à chaque QSO. ", $"Пишите сообщения так, как передаёте их: ваш позывной, имя и зоны уже взяты из ⚙. Только {AppSettings.CallField} (поле внизу) и {AppSettings.SerialField} (001, 002…, с кнопкой Contest) меняются в каждой связи. ", $"Schreibe die Nachrichten so, wie du sie sendest: dein Rufzeichen, Name und Zonen kommen schon aus ⚙. Nur {AppSettings.CallField} (das Feld unten) und {AppSettings.SerialField} (001, 002…, mit der Contest-Taste) ändern sich bei jedem QSO. ") +
-                       Lang.T("⇧F1–⇧F8: secondo banco, con Maiusc + F1…F8 o Maiusc + clic sul tasto. ", "⇧F1–⇧F8: second bank, with Shift + F1…F8 or Shift + click on the key. ", "⇧F1–⇧F8: segundo banco, con Mayús + F1…F8 o Mayús + clic en la tecla. ", "⇧F1–⇧F8 : deuxième banque, avec Maj + F1…F8 ou Maj + clic sur la touche. ", "⇧F1–⇧F8: второй банк, Shift + F1…F8 или Shift + щелчок по кнопке. ", "⇧F1–⇧F8: zweite Bank, mit Umschalt + F1…F8 oder Umschalt + Klick auf die Taste. ") +
+                       Lang.T("⇧F1–⇧F12: secondo banco, con Maiusc + F1…F12 o Maiusc + clic sul tasto. ", "⇧F1–⇧F12: second bank, with Shift + F1…F12 or Shift + click on the key. ", "⇧F1–⇧F12: segundo banco, con Mayús + F1…F12 o Mayús + clic en la tecla. ", "⇧F1–⇧F12 : deuxième banque, avec Maj + F1…F12 ou Maj + clic sur la touche. ", "⇧F1–⇧F12: второй банк, Shift + F1…F12 или Shift + щелчок по кнопке. ", "⇧F1–⇧F12: zweite Bank, mit Umschalt + F1…F12 oder Umschalt + Klick auf die Taste. ") +
                        Lang.T("|SK| |KN| |AR| |BT| abbreviazioni unite; > alza e < abbassa la velocità di 2 WPM da quel punto (5NN >TU<).", "|SK| |KN| |AR| |BT| joined prosigns; > raises and < lowers the speed by 2 WPM from that point (5NN >TU<).", "|SK| |KN| |AR| |BT| prosignos unidos; > sube y < baja la velocidad 2 WPM desde ese punto (5NN >TU<).", "|SK| |KN| |AR| |BT| procédures liées ; > augmente et < diminue la vitesse de 2 WPM à partir de ce point (5NN >TU<).", "|SK| |KN| |AR| |BT| слитные служебные знаки; > повышает и < понижает скорость на 2 WPM с этого места (5NN >TU<).", "|SK| |KN| |AR| |BT| zusammengezogene Betriebszeichen; > erhöht und < senkt das Tempo ab dieser Stelle um 2 WPM (5NN >TU<).")
             };
             var save = new Button { Content = Lang.T("Salva", "Save", "Guardar", "Enregistrer", "Сохранить", "Speichern"), Padding = new Thickness(14, 4), FontSize = 13 };
@@ -928,6 +928,7 @@ namespace HfSunSdr.App
             if (s.CqZone.Length == 0 && FirstRunWindow.Zones(s.MyCall) is { } z0) { cqz.Text = z0.cq; ituz.Text = z0.itu; }
             my.TextChanged += (_, _) => { if (FirstRunWindow.Zones(my.Text ?? "") is { } z) { cqz.Text = z.cq; ituz.Text = z.itu; } };
             var name = Add(Lang.T("Il mio nome", "My name", "Mi nombre", "Mon nom", "Моё имя", "Mein Name"), new TextBox { Text = s.Name });
+            var myQth = Add(Lang.T("Il mio QTH", "My QTH", "Mi QTH", "Mon QTH", "Мой QTH", "Mein QTH"), new TextBox { Text = s.MyQth, Watermark = Lang.T("per esempio ROMA", "for example ROME", "por ejemplo MADRID", "par exemple PARIS", "например MOSCOW", "zum Beispiel BERLIN") });
             var rst = Add(Lang.T("Rapporto", "Report", "Reporte", "Report", "Рапорт", "Rapport"), new TextBox { Text = s.Rst });
             Tab("contest");
             Head("Contest");
@@ -938,7 +939,7 @@ namespace HfSunSdr.App
             Add(Lang.T("Nuovo contest", "New contest", "Nuevo concurso", "Nouveau concours", "Новое соревнование", "Neuer Contest"), nrReset);
             var cut = Add(Lang.T("Numeri tagliati", "Cut numbers", "Números cortos", "Chiffres abrégés", "Сокращённые цифры", "Kurze Ziffern"), new CheckBox { IsChecked = s.CutNumbers, Content = Lang.T("nel progressivo 0 → T e 9 → N (007 → TT7)", "in the serial 0 → T and 9 → N (007 → TT7)", "en el número 0 → T y 9 → N (007 → TT7)", "dans le numéro 0 → T et 9 → N (007 → TT7)", "в номере 0 → T и 9 → N (007 → TT7)", "in der Nummer 0 → T und 9 → N (007 → TT7)") });
             ToolTip.SetTip(cut, Lang.T("Vale solo per {NR} con il tasto Contest acceso; il rapporto 599 diventa comunque 5NN solo se lo scrivi così nella macro", "Only for {NR} with the Contest button on; the 599 report becomes 5NN only if you write it that way in the macro", "Solo para {NR} con el botón Contest activado; el reporte 599 se convierte en 5NN solo si lo escribes así en la macro", "Seulement pour {NR} avec le bouton Contest activé ; le report 599 devient 5NN seulement si vous l'écrivez ainsi dans la macro", "Только для {NR} при включённой кнопке Contest; рапорт 599 становится 5NN, только если так написать в макросе", "Nur für {NR} bei eingeschalteter Contest-Taste; der Rapport 599 wird nur zu 5NN, wenn du ihn so ins Makro schreibst"));
-            // macro del contest: con il tasto Contest acceso prendono il posto di F1–F8 e ⇧F1–⇧F8
+            // macro del contest: con il tasto Contest acceso prendono il posto di F1–F8 e ⇧F1–⇧F12
             Head(Lang.T("Macro del contest (al posto di quelle normali con il tasto Contest acceso)", "Contest macros (replace the normal ones with the Contest button on)", "Macros de concurso (sustituyen a las normales con el botón Contest activado)", "Macros de concours (remplacent les normales avec le bouton Contest activé)", "Контестовые макросы (заменяют обычные при включённой кнопке Contest)", "Contest-Makros (ersetzen die normalen bei eingeschalteter Contest-Taste)"));
             var cNames = new TextBox[AppSettings.MacroCount];
             var cTexts = new TextBox[AppSettings.MacroCount];
@@ -961,14 +962,14 @@ namespace HfSunSdr.App
                 insRow.Children.Add(b);
             }
             Add(Lang.T("Aggiungi nel messaggio", "Add to the message", "Añadir al mensaje", "Ajouter au message", "Добавить в сообщение", "Zur Nachricht hinzufügen"), insRow);
-            // due colonne: F1–F8 a sinistra, ⇧F1–⇧F8 a destra, così la scheda non scorre
+            // due colonne: F1–F8 a sinistra, ⇧F1–⇧F12 a destra, così la scheda non scorre
             var mg = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,84,*,14,Auto,84,*"), Margin = new Thickness(0, 4, 0, 0) };
-            for (int r = 0; r < 8; r++) mg.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            for (int r = 0; r < 12; r++) mg.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             for (int i = 0; i < AppSettings.MacroCount; i++)
             {
                 var m = s.ContestMacros[i];
-                int col = i < 8 ? 0 : 4, r = i % 8;
-                var key = new TextBlock { Text = i < 8 ? $"F{i + 1}" : $"⇧F{i - 7}", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Foreground = i < 8 ? Brushes.White : Brushes.LightSkyBlue };
+                int col = i < 12 ? 0 : 4, r = i % 12;
+                var key = new TextBlock { Text = i < 12 ? $"F{i + 1}" : $"⇧F{i - 11}", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Foreground = i < 12 ? Brushes.White : Brushes.LightSkyBlue };
                 var n = cNames[i] = new TextBox { Text = s.ToFriendly(m.Name), FontFamily = cMono, FontSize = 13, Padding = new Thickness(4, 1), MinHeight = 24, Margin = new Thickness(0, 2, 4, 2) };
                 var t = cTexts[i] = new TextBox { Text = s.ToFriendly(m.Text), FontFamily = cMono, FontSize = 13, Padding = new Thickness(4, 1), MinHeight = 24, Margin = new Thickness(0, 2) };
                 t.GotFocus += (_, _) => cLast = t;
@@ -1192,6 +1193,7 @@ namespace HfSunSdr.App
                 s.CqZone = (cqz.Text ?? "").Trim();
                 s.ItuZone = (ituz.Text ?? "").Trim();
                 s.Name = (name.Text ?? "").Trim().ToUpperInvariant();
+                s.MyQth = (myQth.Text ?? "").Trim().ToUpperInvariant();
                 s.Rst = (rst.Text ?? "599").Trim().ToUpperInvariant();
                 s.Nr = (int)(nr.Value ?? 1);
                 s.PttDelayMs = (int)(ptt.Value ?? 30);
