@@ -1,0 +1,104 @@
+name: Prova CWK for EESDR 1.3 (temporaneo)
+on:
+  push:
+    branches: [claude/project-thread-yh3h8g]
+    paths: ['.github/workflows/prova-eesdr.yml']
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish -p:Edition=EESDR
+      - run: dotnet publish src/HfSunSdr.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o cli
+      - name: Prove sull'exe con foto dello schermo
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue prova-eesdr
+          New-Item -ItemType Directory -Force prova-eesdr | Out-Null
+          Get-ChildItem publish | ForEach-Object { "file: " + $_.Name } | Tee-Object -Append prova-eesdr/esito.txt
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing,UIAutomationClient,UIAutomationTypes
+          $d = Join-Path $env:APPDATA "HF-Sun-SDR"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          $set = Join-Path $d "settings.json"
+          $exe = "publish\CWK-EESDR.exe"
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("prova-eesdr/$n.png"); Write-Host "foto $n" }
+          function Find($name) { $root = [System.Windows.Automation.AutomationElement]::RootElement; $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name); return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c) }
+          function Click($name) {
+            $e = Find $name
+            if ($e -eq $null) { "tasto «$name» NON trovato" | Tee-Object -Append prova-eesdr/esito.txt; return }
+            try { $p = $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern); $p.Invoke(); Write-Host "clic «$name»" }
+            catch { try { $p = $e.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern); $p.Toggle() } catch { Write-Host "«$name» senza pattern" } }
+          }
+          function ComboItems() {
+            $root = [System.Windows.Automation.AutomationElement]::RootElement
+            $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)
+            $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c)
+            foreach ($cb in $all) {
+              try { $cb.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() } catch {}
+              Start-Sleep 1
+              $li = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
+              $items = $cb.FindAll([System.Windows.Automation.TreeScope]::Descendants, $li) | ForEach-Object { $_.Current.Name }
+              "combo «$($cb.Current.Name)»: " + ($items -join " | ") | Tee-Object -Append prova-eesdr/esito.txt
+              try { $cb.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch {}
+            }
+          }
+          function Kill { Get-Process CWK-EESDR -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
+          function Titles($what) { "titolo ($what): " + ((Get-Process CWK-EESDR -ErrorAction SilentlyContinue | ForEach-Object { $_.MainWindowTitle }) -join " | ") | Tee-Object -Append prova-eesdr/esito.txt }
+          # 1. primo avvio (nessuna impostazione): configurazione iniziale, elenco radio aperto
+          Remove-Item -Force -ErrorAction SilentlyContinue $set
+          Start-Process $exe; Start-Sleep 20
+          Shot "1-primo-avvio"
+          $root = [System.Windows.Automation.AutomationElement]::RootElement
+          $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)
+          $cbs = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c)
+          "combo trovate: " + $cbs.Count | Tee-Object -Append prova-eesdr/esito.txt
+          foreach ($cb in $cbs) { try { $cb.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep 2; Shot ("2-elenco-radio-" + $cb.Current.AutomationId); $li = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem); "combo voci: " + (($cb.FindAll([System.Windows.Automation.TreeScope]::Descendants, $li) | ForEach-Object { $_.Current.Name }) -join " | ") | Tee-Object -Append prova-eesdr/esito.txt; $cb.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch { "combo: $_" | Tee-Object -Append prova-eesdr/esito.txt } }
+          Kill
+          # 2. impostazioni di CWKey 1.2 con radio Flex: torna SunSDR; SunSDR simulata collegata, titolo
+          $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001" -PassThru
+          Start-Sleep 3
+          '{"Radio":"flex","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","SkimmerOn":true,"IqRate":48000}' | Set-Content $set
+          Start-Process $exe; Start-Sleep 15
+          Shot "3-collegato-sunsdr"
+          Titles "it"
+          # 3. impostazioni: scheda Radio con l'elenco
+          Click "⚙"; Start-Sleep 4
+          Shot "4-impostazioni-radio"
+          ComboItems
+          Start-Sleep 1; Shot "5-impostazioni-elenco"
+          Kill
+          "radio nelle impostazioni dopo: " + (Get-Content $set -Raw | Select-String -Pattern '"Radio":\s*"[^"]*"' | ForEach-Object { $_.Matches[0].Value }) | Tee-Object -Append prova-eesdr/esito.txt
+          # 4. credits
+          Start-Process $exe; Start-Sleep 12
+          Click "©"; Start-Sleep 4
+          Shot "6-credits"
+          Kill
+          # 5. MB1 e lingua inglese
+          '{"Radio":"mb1","FirstRunDone":true,"SupportHidden":true,"Language":"en","MyCall":"JI0VIF","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","CatEnabled":false}' | Set-Content $set
+          Start-Process $exe; Start-Sleep 15
+          Shot "7-mb1-inglese"
+          Titles "en mb1"
+          Kill
+          # 6. aggiornamento dalla 1.2 (EndNoticeShownFor vuoto): niente avviso di fine sviluppo
+          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false}' | Set-Content $set
+          Start-Process $exe; Start-Sleep 15
+          Shot "8-niente-avviso-fine"
+          Kill
+          Stop-Process -Id $sim.Id -Force
+          (Get-Item $exe).VersionInfo.FileVersion | Tee-Object -Append prova-eesdr/esito.txt
+          Get-ChildItem -Recurse ([Environment]::GetFolderPath("MyDocuments")) -Filter "*-log*.txt" -ErrorAction SilentlyContinue | ForEach-Object { "registro: " + $_.FullName; Copy-Item $_.FullName prova-eesdr/ } | Tee-Object -Append prova-eesdr/esito.txt
+          New-Item -ItemType Directory -Force test | Out-Null
+          Compress-Archive -Path $exe -DestinationPath test\CWK-EESDR-1.3-prova.zip -Force
+      - name: Salva nel ramo
+        shell: bash
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -f prova-eesdr test/CWK-EESDR-1.3-prova.zip
+          git commit -m "Prova CWK for EESDR 1.3: foto, registri e zip dalla macchina Windows [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-yh3h8g && git push origin HEAD:claude/project-thread-yh3h8g && break; sleep 5; done

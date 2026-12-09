@@ -203,7 +203,7 @@ namespace HfSunSdr.App
             _s = s;
             _engine = new Engine(s);
             _engine.IcomDriverMissing += m => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowIcomDriver(m));
-            Title = Lang.T($"{HfSunSdr.Brand.Name} · sviluppato da IZ0JNY", $"{HfSunSdr.Brand.Name} · developed by IZ0JNY", $"{HfSunSdr.Brand.Name} · desarrollado por IZ0JNY", $"{HfSunSdr.Brand.Name} · développé par IZ0JNY", $"{HfSunSdr.Brand.Name} · разработчик IZ0JNY", $"{HfSunSdr.Brand.Name} · entwickelt von IZ0JNY");
+            Title = $"{HfSunSdr.Brand.Name} · {HfSunSdr.Brand.DevelopedBy}";
             if (AppSettings.Session.Length > 0) Title = $"{HfSunSdr.Brand.Name} · {AppSettings.Session} · " + Title[(HfSunSdr.Brand.Name.Length + 3)..];   // la sessione nel titolo, per distinguere le copie
             // build di prova riservata a una persona: la scritta (per esempio «IZ0JNY per IT9EQO, uso esclusivo») nel titolo
             foreach (var md in System.Reflection.CustomAttributeExtensions.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>(typeof(MainWindow).Assembly))
@@ -435,7 +435,7 @@ namespace HfSunSdr.App
             ToolTip.SetTip(_cluster, Lang.T("Cluster sì / no: nominativi del DX cluster (via Log4OM) sulla cascata in azzurro ◆, accanto a quelli decodificati in verde. Indirizzo e porta in ⚙", "Cluster on / off: DX cluster callsigns (via Log4OM) on the waterfall in light blue ◆, next to the decoded ones in green. Address and port in ⚙", "Cluster activado / desactivado: indicativos del DX cluster (vía Log4OM) en la cascada en azul claro ◆, junto a los decodificados en verde. Dirección y puerto en ⚙", "Cluster activé / désactivé : indicatifs du DX cluster (via Log4OM) sur la cascade en bleu clair ◆, à côté des décodés en vert. Adresse et port dans ⚙", "Кластер вкл/выкл: позывные DX-кластера (через Log4OM) на водопаде голубым ◆ рядом с декодированными зелёными. Адрес и порт в ⚙", "Cluster an / aus: Rufzeichen aus dem DX-Cluster (über Log4OM) auf dem Wasserfall in Hellblau ◆, neben den dekodierten in Grün. Adresse und Port in ⚙"));
             _cluster.Click += (_, _) => { _s.ClusterOn = _cluster.IsChecked == true; _dirty = true; _engine.StartCluster(); UpdateLabels(); };
             var rec = new Button { Content = "● Rec", Padding = new Thickness(6, 0), FontSize = 10, Opacity = 0.8, Foreground = Brushes.IndianRed };
-            ToolTip.SetTip(rec, Lang.T($"Salva l'ultimo minuto di audio in un file WAV (Documenti › {HfSunSdr.Brand.Name}): mandalo se qualcosa non decodifica bene", $"Saves the last minute of audio to a WAV file (Documents › {HfSunSdr.Brand.Name}): send it if something does not decode well", $"Guarda el último minuto de audio en un archivo WAV (Documentos › {HfSunSdr.Brand.Name}): envíalo si algo no se decodifica bien", $"Enregistre la dernière minute d'audio dans un fichier WAV (Documents › {HfSunSdr.Brand.Name}) : envoyez-le si quelque chose se décode mal", $"Сохраняет последнюю минуту звука в WAV-файл (Документы › {HfSunSdr.Brand.Name}): пришлите его, если что-то плохо декодируется", $"Speichert die letzte Minute Audio in eine WAV-Datei (Dokumente › {HfSunSdr.Brand.Name}): schick sie, wenn etwas schlecht dekodiert wird"));
+            ToolTip.SetTip(rec, Lang.T($"Salva l'ultimo minuto di audio in un file WAV (Documenti › {HfSunSdr.Brand.DocsFolder}): mandalo se qualcosa non decodifica bene", $"Saves the last minute of audio to a WAV file (Documents › {HfSunSdr.Brand.DocsFolder}): send it if something does not decode well", $"Guarda el último minuto de audio en un archivo WAV (Documentos › {HfSunSdr.Brand.DocsFolder}): envíalo si algo no se decodifica bien", $"Enregistre la dernière minute d'audio dans un fichier WAV (Documents › {HfSunSdr.Brand.DocsFolder}) : envoyez-le si quelque chose se décode mal", $"Сохраняет последнюю минуту звука в WAV-файл (Документы › {HfSunSdr.Brand.DocsFolder}): пришлите его, если что-то плохо декодируется", $"Speichert die letzte Minute Audio in eine WAV-Datei (Dokumente › {HfSunSdr.Brand.DocsFolder}): schick sie, wenn etwas schlecht dekodiert wird"));
             rec.Click += (_, _) => SaveRecording();
             var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 2, 0) };
             clear.Margin = new Thickness(0);
@@ -680,7 +680,8 @@ namespace HfSunSdr.App
                 if (!(_s.FirstRunDone && _s.MyCall.Length > 0)) await ShowFirstRunAsync();
                 // 1.2: una volta sola, l'avviso che lo sviluppo si ferma qui (con il grazie ai sostenitori)
                 string ver = typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "";
-                if (_s.EndNoticeShownFor != ver)
+                // CWK for EESDR (1.3): lo sviluppo continua, l'avviso di fine sviluppo pubblico della 1.2 non si mostra
+                if (!HfSunSdr.Brand.OnlyExpertSdr && _s.EndNoticeShownFor != ver)
                 {
                     var en = new EndNoticeWindow { Topmost = Topmost };
                     en.Opened += (_, _) => en.Activate();
@@ -1449,7 +1450,7 @@ namespace HfSunSdr.App
                 string path = System.IO.Path.Combine(dir, $"rx-{DateTime.Now:yyyyMMdd-HHmmss}-{qrg / 1000.0:0.00}kHz-pitch{_engine.Receiver.PitchHz:0}.wav".Replace(',', '.'));
                 HfSunSdr.Dsp.WavFile.WriteMono16(path, a, HfSunSdr.Dsp.CwReceiver.Rate);
                 Log(Lang.T($"Registrato: {path}", $"Recorded: {path}", $"Grabado: {path}", $"Enregistré : {path}", $"Записано: {path}", $"Aufgenommen: {path}"));
-                _flash = Lang.T($"Salvato in Documenti › {HfSunSdr.Brand.Name}: ", $"Saved in Documents › {HfSunSdr.Brand.Name}: ", $"Guardado en Documentos › {HfSunSdr.Brand.Name}: ", $"Enregistré dans Documents › {HfSunSdr.Brand.Name} : ", $"Сохранено в Документы › {HfSunSdr.Brand.Name}: ", $"Gespeichert in Dokumente › {HfSunSdr.Brand.Name}: ") + System.IO.Path.GetFileName(path);
+                _flash = Lang.T($"Salvato in Documenti › {HfSunSdr.Brand.DocsFolder}: ", $"Saved in Documents › {HfSunSdr.Brand.DocsFolder}: ", $"Guardado en Documentos › {HfSunSdr.Brand.DocsFolder}: ", $"Enregistré dans Documents › {HfSunSdr.Brand.DocsFolder} : ", $"Сохранено в Документы › {HfSunSdr.Brand.DocsFolder}: ", $"Gespeichert in Dokumente › {HfSunSdr.Brand.DocsFolder}: ") + System.IO.Path.GetFileName(path);
                 _flashUntil = DateTime.UtcNow.AddSeconds(8);
                 _status.Text = _flash;
             }

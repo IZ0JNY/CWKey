@@ -57,7 +57,7 @@ namespace HfSunSdr.Update
             try
             {
                 using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-                http.DefaultRequestHeaders.UserAgent.ParseAdd(Brand.Name);
+                http.DefaultRequestHeaders.UserAgent.ParseAdd(Brand.FileName);
                 string text = await http.GetStringAsync(Url, ct).ConfigureAwait(false);
                 var list = Parse(text);
                 if (list == null) return;
