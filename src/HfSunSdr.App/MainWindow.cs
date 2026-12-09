@@ -82,6 +82,7 @@ namespace HfSunSdr.App
         /// <summary>Sotto la frequenza, con lo split acceso: frequenza di trasmissione e scarto UP/DOWN in kHz.</summary>
         private readonly TextBlock _txInfo = new() { FontFamily = Mono, FontSize = 11, Foreground = Brushes.IndianRed, IsVisible = false };
         private ToggleButton _split = null!;
+        private ToggleButton _dualWatch = null!;
         private readonly Border _dot;
         private double _statusFixedW;
         private readonly StackPanel _modeBox = new() { Orientation = Orientation.Horizontal, Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
@@ -317,6 +318,28 @@ namespace HfSunSdr.App
                 "Split вкл / выкл. Включён: передача на частоте TX, показанной под частотой (если её нет — на 1 кГц выше). Включается также правым щелчком на скиммере",
                 "Split an / aus. An: du sendest auf der TX-Frequenz unter der Frequenz (falls keine, 1 kHz höher). Geht auch mit Rechtsklick auf den Skimmer an"));
             _split.Click += (_, _) => ToggleSplit();
+            _dualWatch = new ToggleButton
+            {
+                Content = "DUAL-W",
+                Padding = new Thickness(6, 1),
+                FontSize = 11,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(4, 0, 0, 0),
+                IsEnabled = false
+            };
+            ToolTip.SetTip(_dualWatch, "Dual Watch ON / OFF");
+            _dualWatch.Click += async (_, _) =>
+            {
+                if (_engine.Tci is IcomClient icom && icom.Ready && !icom.Trx)
+                {
+                    await icom.SetDualWatchAsync(!icom.DualWatch);
+                    _dualWatch.IsChecked = icom.DualWatch;
+                }
+                else
+                {
+                    _dualWatch.IsChecked = false;
+                }
+            };
             _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new Thickness(6, 1), FontSize = 11 };
             ToolTip.SetTip(_b599, HfSunSdr.Brand.N(Lang.T("Funzione 599: acceso, CWKey segna con le frecce rossa (1, ultimo) e arancione (2, penultimo) dove ha sentito gli ultimi rapporti 599 o 5NN, e li usa per il Pile Up. Spento: niente frecce, niente spot 599 e niente analisi dei 599", "599 function: on, CWKey marks with the red (1, last) and orange (2, previous) arrows where it heard the last 599 or 5NN reports, and uses them for Pile Up. Off: no arrows, no 599 spots and no 599 analysis", "Función 599: activada, CWKey marca con las flechas roja (1, último) y naranja (2, penúltimo) dónde ha oído los últimos reportes 599 o 5NN, y los usa para Pile Up. Desactivada: sin flechas, sin spots 599 y sin análisis 599", "Fonction 599 : activée, CWKey marque avec les flèches rouge (1, dernier) et orange (2, avant-dernier) où il a entendu les derniers reports 599 ou 5NN, et les utilise pour Pile Up. Désactivée : pas de flèches, pas de spots 599 et pas d'analyse des 599", "Функция 599: включена — CWKey отмечает красной (1, последний) и оранжевой (2, предпоследний) стрелками, где он слышал последние рапорты 599 или 5NN, и использует их для Pile Up. Выключена: без стрелок, без спотов 599 и без анализа 599", "599-Funktion: an, markiert CWKey mit dem roten (1, letztes) und orangen (2, vorletztes) Pfeil, wo es die letzten 599- oder 5NN-Rapporte gehört hat, und nutzt sie für Pile Up. Aus: keine Pfeile, keine 599-Spots und keine 599-Auswertung")));
             _b599.Click += (_, _) =>
@@ -381,7 +404,8 @@ namespace HfSunSdr.App
             _status.VerticalAlignment = VerticalAlignment.Top;
             DockPanel.SetDock(freqBox, Dock.Left);
             DockPanel.SetDock(_split, Dock.Left);
-            left.Children.AddRange(new Control[] { linkBox, _dot, freqBox, xitBox, _split, _rxInfo });
+            DockPanel.SetDock(_dualWatch, Dock.Left);
+            left.Children.AddRange(new Control[] { linkBox, _dot, freqBox, xitBox, _split, _dualWatch, _rxInfo });
             top.Children.Add(left);
 
             // ---- decodifica
@@ -1593,6 +1617,16 @@ namespace HfSunSdr.App
                 ToolTip.SetTip(_dot, t.IsCw ? Lang.T("Collegato, modo CW", "Connected, CW mode", "Conectado, modo CW", "Connecté, mode CW", "Подключено, режим CW", "Verbunden, Betriebsart CW") : Lang.T("Collegato: per decodificare metti la radio in CW", "Connected: put the radio in CW to decode", "Conectado: pon la radio en CW para decodificar", "Connecté : mettez la radio en CW pour décoder", "Подключено: переведите трансивер в CW для декодирования", "Verbunden: Funkgerät zum Dekodieren auf CW stellen"));
                 SetLed(true, RadioModel(t));
                 UpdateTxInfo(t);
+                if (t is IcomClient icom)
+                {
+                    _dualWatch.IsEnabled = icom.Ready && !icom.Trx;
+                    _dualWatch.IsChecked = icom.DualWatch;
+                }
+                else
+                {
+                    _dualWatch.IsEnabled = false;
+                    _dualWatch.IsChecked = false;
+                }
             }
             else
             {
@@ -1605,6 +1639,16 @@ namespace HfSunSdr.App
                 ToolTip.SetTip(_dot, _lastLog ?? t.Status);
                 SetLed(false, "");
                 UpdateTxInfo(t);
+                if (t is IcomClient icom)
+                {
+                    _dualWatch.IsEnabled = icom.Ready && !icom.Trx;
+                    _dualWatch.IsChecked = icom.DualWatch;
+                }
+                else
+                {
+                    _dualWatch.IsEnabled = false;
+                    _dualWatch.IsChecked = false;
+                }
             }
             // con la radio pronta la scritta frequenza/modo ha larghezza fissa (posto per "28025.00 CW SPLIT"):
             // così la targhetta XIT resta sempre nello stesso punto, anche quando compare SPLIT o TX
@@ -1796,6 +1840,17 @@ namespace HfSunSdr.App
         {
             if (!t.Ready) { _cwChecked = false; return; }
             if (_cwChecked || string.IsNullOrEmpty(t.Modulation)) return;
+            if (t is IcomClient icom && icom.SupportsSmartCw)
+            {
+                if (t.Trx) return;
+
+                _cwChecked = true;
+                _ = icom.SetBothCwFil3Async();
+                Flash("Radio switched to CW / FIL3", 3);
+                Log("IC-7760: MAIN and SUB set to CW / FIL3");
+                return;
+            }
+
             _cwChecked = true;
             if (t.IsCw || t.Trx) return;
             string old = t.Modulation.ToUpperInvariant();

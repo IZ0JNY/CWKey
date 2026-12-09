@@ -79,6 +79,7 @@ namespace HfSunSdr.App
         public string Modulation { get; private set; } = "";
         public bool Trx { get; private set; }
         public bool Split { get; private set; }
+        public bool DualWatch { get; private set; }
         public bool Xit => false;
         public bool IsCw => Modulation is "cw" or "cwr";
         public bool IsCwLower => Modulation == "cwr";
@@ -285,6 +286,7 @@ namespace HfSunSdr.App
                 // IC-7760: la riga verde è sempre la banda Main (25 00), anche quando sulla radio è selezionato il Sub
                 Send(0x03); if (Is7760) Send(0x25, 0x00);
                 if (!Ic7300) Send(0x07, 0xD2);
+                if (Is7760 && !Trx && tick % 4 == 0) Send(0x07, 0xC2);
                 if (tick % 4 == 0) { Send(0x04); Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split) Send(0x1C, 0x03); }
                 if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (scope) Send(0x27, 0x11, 0x01); }
                 tick++;
@@ -333,6 +335,15 @@ namespace HfSunSdr.App
             switch (f.Cmd)
             {
                 case 0x07:
+                    if (f.Sub == 0xC2 && f.Data.Length >= 2 && f.Data[1] <= 1)
+                    {
+                        bool dual = f.Data[1] == 1;
+                        if (dual != DualWatch)
+                        {
+                            DualWatch = dual;
+                            changed = true;
+                        }
+                    }
                     // 07 D2: banda selezionata sulla radio (00 Main, 01 Sub)
                     if (f.Sub == 0xD2 && f.Data.Length >= 2 && f.Data[1] <= 1)
                     {
@@ -444,7 +455,28 @@ namespace HfSunSdr.App
             return Task.FromResult(_port != null);
         }
 
-        public Task<bool> SetSplitAsync(bool on) { Send(0x0F, (byte)(on ? 1 : 0)); Split = on; return Task.FromResult(_port != null); }
+        public Task<bool> SetDualWatchAsync(bool on)
+        {
+            if (!Ready || Trx || !Is7760 || _port == null)
+                return Task.FromResult(false);
+
+            Send(0x07, (byte)(on ? 0xC1 : 0xC0));
+            Send(0x07, 0xC2);
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> SetSplitAsync(bool on)
+        {
+            if (Is7760 && (!Ready || Trx || _port == null))
+                return Task.FromResult(false);
+
+            if (Is7760 && on && !Split)
+                Send(0x26, 0x01, 0x03, 0x00, 0x03);
+
+            Send(0x0F, (byte)(on ? 1 : 0));
+            Split = on;
+            return Task.FromResult(_port != null);
+        }
 
         /// <summary>XIT della radio (ΔTX, comandi 21 00 e 21 02); il programma usa lo split, qui serve solo a spegnerlo.</summary>
         public Task<bool> SetXitAsync(bool on, int hz)
@@ -453,7 +485,19 @@ namespace HfSunSdr.App
             return Task.FromResult(_port != null);
         }
 
-        public Task<bool> SetModulationAsync(string mode)
+        public bool SupportsSmartCw => Is7760;
+
+        public Task<bool> SetBothCwFil3Async()
+        {
+            if (!Is7760 || !Ready || Trx || _port == null)
+                return Task.FromResult(false);
+
+            Send(0x26, 0x00, 0x03, 0x00, 0x03);
+            Send(0x26, 0x01, 0x03, 0x00, 0x03);
+            return Task.FromResult(true);
+        }
+
+public Task<bool> SetModulationAsync(string mode)
         {
             if (string.IsNullOrWhiteSpace(mode)) return Task.FromResult(false);
             Send(0x06, CiV.ModeCode(mode));
