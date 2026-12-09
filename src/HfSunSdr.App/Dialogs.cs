@@ -356,8 +356,9 @@ namespace HfSunSdr.App
             string shownKey = AppSettings.RadioKeys[Math.Clamp(s.RadioIndex, 0, AppSettings.RadioKeys.Length - 1)];
             void Help()
             {
-                bool flex = radio.SelectedIndex == 2, mb1 = radio.SelectedIndex == 1, icom = radio.SelectedIndex == 3, ic7300 = radio.SelectedIndex == 4, ftdx10 = radio.SelectedIndex == 5,
-                     thetis = radio.SelectedIndex == 6, otherTci = radio.SelectedIndex == 7;
+                string selectedKey = AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)];
+                bool flex = selectedKey == "flex", mb1 = selectedKey == "mb1", icom = selectedKey == "icom", ic7300 = selectedKey == "ic7300", ftdx10 = selectedKey == "ftdx10",
+                     thetis = selectedKey == "thetis", otherTci = selectedKey == "tci";
                 portRow.IsVisible = !flex && !icom && !ic7300 && !ftdx10;
                 limit.IsVisible = ic7300 || ftdx10;
                 limit.Text = ftdx10 ? Ftdx10Text.Limit : Ic7300Text.Limit;
@@ -865,7 +866,8 @@ namespace HfSunSdr.App
             var icomRows = new Control[] { icomHead, icomPort, icomNote };
             void ShowRadio()
             {
-                bool flex = radio.SelectedIndex == 2, ic7300 = radio.SelectedIndex == 4, icom = radio.SelectedIndex == 3 || ic7300, ftdx10 = radio.SelectedIndex == 5;
+                string radioKey = AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)];
+                bool flex = radioKey == "flex", ic7300 = radioKey == "ic7300", icom = radioKey == "icom" || ic7300, ftdx10 = radioKey == "ftdx10";
                 foreach (var c in tciRows) SetRowVisible(c, !flex && !icom && !ftdx10);
                 string key = AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)];
                 tciHead.Text = key switch
@@ -908,8 +910,8 @@ namespace HfSunSdr.App
             var catAuto = Add(Lang.T("Invio automatico", "Automatic send", "Envío automático", "Envoi automatique", "Автоматическая передача", "Automatisch senden"), new CheckBox { IsChecked = s.CatAutoSend, Content = Lang.T("manda la frequenza di continuo", "send the frequency continuously", "enviar la frecuencia continuamente", "envoyer la fréquence en continu", "передавать частоту постоянно", "Frequenz ständig senden") });
             ToolTip.SetTip(catAuto, Lang.T("Oltre a rispondere quando l'ampli chiede (FA; IF;), manda IF; da solo di continuo, ogni mezzo secondo e subito quando cambi frequenza, modo o banda: serve agli apparati che ascoltano senza chiedere", "Besides answering when the amp asks (FA; IF;), sends IF; by itself continuously, every half second and at once when you change frequency, mode or band: needed by devices that listen without asking", "Además de responder cuando el amplificador pregunta (FA; IF;), envía IF; por sí mismo continuamente, cada medio segundo y enseguida cuando cambias frecuencia, modo o banda: lo necesitan los aparatos que escuchan sin preguntar", "En plus de répondre quand l'ampli le demande (FA; IF;), envoie IF; de lui-même en continu, toutes les demi-secondes et aussitôt quand vous changez de fréquence, de mode ou de bande : nécessaire pour les appareils qui écoutent sans demander", "Кроме ответа на запросы усилителя (FA; IF;), сам постоянно передаёт IF; каждые полсекунды и сразу при смене частоты, вида излучения или диапазона: нужно устройствам, которые слушают без запросов", "Außer auf Anfragen der PA zu antworten (FA; IF;), sendet es IF; ständig von selbst, jede halbe Sekunde und sofort, wenn du Frequenz, Betriebsart oder Band wechselst: nötig für Geräte, die nur zuhören, ohne zu fragen"));
             var catRows = new Control[] { catHead, catOn, catPort, catBaud, catId, catAuto };
-            void ShowCat() { foreach (var c in catRows) SetRowVisible(c, radio.SelectedIndex == 1); }
-            radio.SelectionChanged += (_, _) => { ShowCat(); if (radio.SelectedIndex == 1 && !s.IsMb1) catOn.IsChecked = true; };
+            void ShowCat() { foreach (var c in catRows) SetRowVisible(c, AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)] == "mb1"); }
+            radio.SelectionChanged += (_, _) => { ShowCat(); if (AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)] == "mb1" && !s.IsMb1) catOn.IsChecked = true; };
             ShowCat();
 
 
@@ -1289,7 +1291,7 @@ namespace HfSunSdr.App
             {
                 int selTab = tabs.SelectedIndex, selRadio = radio.SelectedIndex;
                 bool catWas = catOn.IsChecked == true;
-                radio.SelectedIndex = 1;
+                if (!HfSunSdr.Brand.OnlyIcom) radio.SelectedIndex = 1;
                 double need = 0;
                 for (int i = 0; i < tabs.ItemCount; i++)
                 {
