@@ -39,8 +39,9 @@ jobs:
           $root = [System.Windows.Automation.AutomationElement]::RootElement
           function Click($name) {
             $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
-            $e = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c)
-            if ($e -eq $null) { Say "tasto «$name» NON trovato"; return }
+            $e = $null
+            for ($k = 0; $k -lt 8 -and $e -eq $null; $k++) { $e = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c); if ($e -eq $null) { Start-Sleep 2 } }
+            if ($e -eq $null) { Say "tasto «$name» NON trovato"; Say ("nomi visibili: " + (($root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -and $_.Length -lt 25 } | Select-Object -First 60) -join " | ")); return }
             try { $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Say "clic «$name»" } catch { Say "clic «$name» non riuscito: $_" }
           }
           function Edits() {
@@ -53,7 +54,7 @@ jobs:
             Say "casella con «$old» NON trovata"
           }
           function Zones() { $j = Get-Content $set -Raw | ConvertFrom-Json; return "CQ=" + $j.CqZone + " ITU=" + $j.ItuZone + " (nominativo " + $j.MyCall + ")" }
-          function Start($exe) { Start-Process $exe; Start-Sleep 12 }
+          function Start($exe) { Start-Process $exe; Start-Sleep 15 }
           function Stop() { Get-Process CWKey -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
           foreach ($v in @(@{dir="publish-orig"; tag="orig"}, @{dir="publish"; tag="nuova"})) {
             $exe = Join-Path $v.dir "CWKey.exe"; $t = $v.tag
