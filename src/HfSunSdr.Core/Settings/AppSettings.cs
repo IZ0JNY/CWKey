@@ -112,6 +112,10 @@ namespace HfSunSdr.Settings
         public bool SkimmerMirror { get; set; }
         /// <summary>SunSDR: trascinando la striscia dello skimmer CWKey sposta il centro del panorama di ExpertSDR3 (DDS). Spenta di serie: la radio comanda.</summary>
         public bool MoveDdsCenter { get; set; }
+        /// <summary>Solo MB1: al clic su una stazione, se è lontana dal centro del panorama, CWKey porta lì anche il centro (DDS) di ExpertSDR3. Spenta di serie.</summary>
+        public bool CenterOnClick { get; set; }
+        /// <summary>Solo MB1: distanza dal centro (kHz) oltre la quale il clic sposta anche il centro del panorama.</summary>
+        public int CenterOnClickKHz { get; set; } = 10;
         /// <summary>Dove si vedono i nominativi decodificati: 0 solo SunKey, 1 solo ExpertSDR3 (SPOT), 2 entrambi.</summary>
         public int SpotsWhere { get; set; } = ShowBoth;
         /// <summary>Dove si vedono l'ultimo e il penultimo 599: 0 solo SunKey, 1 solo ExpertSDR3 (SPOT rosso/arancione), 2 entrambi.</summary>
