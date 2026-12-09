@@ -19,7 +19,7 @@ namespace HfSunSdr.Update
     public static class Donors
     {
         public const string Url = "https://raw.githubusercontent.com/" + UpdateCheck.Repo + "/HEAD/donors.txt";
-        public static readonly string[] BuiltIn = { "Antonio I0NUM", "Claudio IK0ZIO", "Jabi EA2ARU", "Franco I1FQH", "Yasu JI0VIF", "Gianni IS0CAK", "Felix EA4HOS", "Domenico IZ8JAI", "Stu N7QJP" };
+        public static readonly string[] BuiltIn = { "Antonio I0NUM", "Claudio IK0ZIO", "Jabi EA2ARU", "Franco I1FQH", "Yasu JI0VIF", "Gianni IS0CAK", "Felix EA4HOS", "Domenico IZ8JAI", "Stu N7QJP", "John NI0K", "Bruce" };
 
         private static string[]? _list;
         /// <summary>Lista attuale (copia salvata o lista interna).</summary>
