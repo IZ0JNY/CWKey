@@ -579,7 +579,7 @@ namespace HfSunSdr.App
                     await tci.SetDdsAsync(to);
                 }
             };
-            _strip.LeftClicked += async hz => { if (_engine.Tci != null) await _engine.Tci.SetFreqAAsync(hz); };
+            _strip.LeftClicked += async hz => { if (_engine.Tci != null) { await _engine.Tci.SetFreqAAsync(hz); await CenterOnClickAsync(hz); } };
             _strip.RightClicked += async hz =>
             {
                 if (_engine.Tci == null) return;
@@ -779,8 +779,20 @@ namespace HfSunSdr.App
                 _afcHold = DateTime.UtcNow.AddSeconds(2);
                 SelfQsy();
                 await _engine.Tci.SetFreqAAsync(r.FrequencyHz);
+                await CenterOnClickAsync(r.FrequencyHz);
             }
             }
+
+        /// <summary>Solo MB1, con la casella accesa: se la stazione cliccata è lontana dal centro del panorama, porta lì anche il centro (DDS) di ExpertSDR3.</summary>
+        private async System.Threading.Tasks.Task CenterOnClickAsync(long hz)
+        {
+            if (!_s.IsMb1 || !_s.CenterOnClick || hz <= 0) return;
+            if (_engine.Tci is not HfSunSdr.Tci.TciClient tci || tci.DdsHz <= 0) return;
+            long limit = Math.Clamp(_s.CenterOnClickKHz, 1, 100) * 1000L;
+            if (Math.Abs(hz - tci.DdsHz) <= limit) return;
+            Engine.LogToFile($"Clic su {hz} Hz, a più di {limit / 1000} kHz dal centro: centro del panorama {tci.DdsHz} → {hz} Hz");
+            await tci.SetDdsAsync(hz);
+        }
 
         /// <summary>Aggiunge allo schermo di decodifica il testo che lo skimmer aveva già decodificato su quella frequenza.</summary>
         private void CopyFromSkimmer(long hz, string? call, string text)

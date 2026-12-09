@@ -14,6 +14,7 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - run: dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish -p:Edition=EESDR
+      - run: dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish-is0cak -p:Edition=EESDR "-p:TestMark=versione test per IS0CAK"
       - run: dotnet publish src/HfSunSdr.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o cli
       - name: Prove sull'exe con foto dello schermo
         shell: pwsh
@@ -32,6 +33,7 @@ jobs:
           function Click($name) {
             $e = Find $name
             if ($e -eq $null) { "tasto «$name» NON trovato" | Tee-Object -Append prova-eesdr/esito.txt; return }
+            try { $e.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Write-Host "scelto «$name»"; return } catch { }
             try { $p = $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern); $p.Invoke(); Write-Host "clic «$name»" }
             catch { try { $p = $e.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern); $p.Toggle() } catch { Write-Host "«$name» senza pattern" } }
           }
@@ -90,16 +92,25 @@ jobs:
           Start-Process $exe; Start-Sleep 15
           Shot "8-niente-avviso-fine"
           KillApp
+          # 7. versione per Gianni (IS0CAK): MB1, titolo con la scritta, casella del panorama in ⚙ › Skimmer e spot
+          '{"Radio":"mb1","CatEnabled":false,"FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IS0CAK","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","WinX":0,"WinY":0,"WinW":1100,"WinH":760,"IqRate":48000,"SkimmerOn":true}' | Set-Content $set
+          Start-Process publish-is0cak\CWK-EESDR.exe; Start-Sleep 15
+          Shot "9-is0cak-mb1"
+          Titles "is0cak"
+          Click "⚙"; Start-Sleep 3; Click "Skimmer e spot"; Start-Sleep 2
+          Shot "10-is0cak-casella-panorama"
+          KillApp
           Stop-Process -Id $sim.Id -Force
           (Get-Item $exe).VersionInfo.FileVersion | Tee-Object -Append prova-eesdr/esito.txt
           Get-ChildItem -Recurse ([Environment]::GetFolderPath("MyDocuments")) -Filter "*-log*.txt" -ErrorAction SilentlyContinue | ForEach-Object { "registro: " + $_.FullName; Copy-Item $_.FullName prova-eesdr/ } | Tee-Object -Append prova-eesdr/esito.txt
           New-Item -ItemType Directory -Force test | Out-Null
           Compress-Archive -Path $exe -DestinationPath test\CWK-EESDR-1.3-prova.zip -Force
+          Compress-Archive -Path publish-is0cak\CWK-EESDR.exe -DestinationPath test\CWK-EESDR-1.3-IS0CAK-prova.zip -Force
       - name: Salva nel ramo
         shell: bash
         run: |
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
-          git add -f prova-eesdr test/CWK-EESDR-1.3-prova.zip
+          git add -f prova-eesdr test/CWK-EESDR-1.3-prova.zip test/CWK-EESDR-1.3-IS0CAK-prova.zip
           git commit -m "Prova CWK for EESDR 1.3: foto, registri e zip dalla macchina Windows [skip ci]"
           for i in 1 2 3; do git pull --rebase origin claude/project-thread-yh3h8g && git push origin HEAD:claude/project-thread-yh3h8g && break; sleep 5; done
-# run 4: nome nei testi, chiusura tra le prove
+# run 5: + casella panorama MB1 (IS0CAK) e zip per Gianni
