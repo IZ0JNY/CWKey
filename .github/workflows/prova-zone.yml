@@ -1,4 +1,4 @@
-name: Prova zone CQ/ITU per N7QJP (temporaneo)
+name: Prova zone CQ/ITU per N7QJP (temporanea)
 on:
   push:
     branches: [claude/project-thread-h1eflz]
