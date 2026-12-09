@@ -926,7 +926,16 @@ namespace HfSunSdr.App
             Add(Lang.T("Le mie zone", "My zones", "Mis zonas", "Mes zones", "Мои зоны", "Meine Zonen"), zoneRow);
             ToolTip.SetTip(zoneRow, Lang.T("Si riconoscono da sole dal nominativo; correggile solo se sei in una zona diversa da quella del prefisso", "Detected automatically from the callsign; change them only if you are in a different zone from your prefix", "Se detectan automáticamente a partir del indicativo; cámbialas solo si estás en una zona distinta de la de tu prefijo", "Détectées automatiquement d'après l'indicatif ; changez-les seulement si vous êtes dans une zone différente de celle de votre préfixe", "Определяются автоматически по позывному; меняйте их, только если вы в другой зоне, чем ваш префикс", "Werden automatisch aus dem Rufzeichen ermittelt; nur ändern, wenn du in einer anderen Zone bist als dein Präfix"));
             if (s.CqZone.Length == 0 && FirstRunWindow.Zones(s.MyCall) is { } z0) { cqz.Text = z0.cq; ituz.Text = z0.itu; }
-            my.TextChanged += (_, _) => { if (FirstRunWindow.Zones(my.Text ?? "") is { } z) { cqz.Text = z.cq; ituz.Text = z.itu; } };
+            // le zone si ricalcolano solo quando il nominativo cambia davvero: Avalonia manda TextChanged anche un attimo
+            // dopo l'apertura della finestra, e prima rimetteva le zone del prefisso sopra quelle salvate dall'utente
+            string lastCall = (s.MyCall ?? "").Trim().ToUpperInvariant();
+            my.TextChanged += (_, _) =>
+            {
+                string c = (my.Text ?? "").Trim().ToUpperInvariant();
+                if (c == lastCall) return;
+                lastCall = c;
+                if (FirstRunWindow.Zones(c) is { } z) { cqz.Text = z.cq; ituz.Text = z.itu; }
+            };
             var name = Add(Lang.T("Il mio nome", "My name", "Mi nombre", "Mon nom", "Моё имя", "Mein Name"), new TextBox { Text = s.Name });
             var rst = Add(Lang.T("Rapporto", "Report", "Reporte", "Report", "Рапорт", "Rapport"), new TextBox { Text = s.Rst });
             Tab("contest");

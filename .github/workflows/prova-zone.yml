@@ -1,0 +1,88 @@
+name: Prova zone CQ/ITU per N7QJP (temporaneo)
+on:
+  push:
+    branches: [claude/project-thread-h1eflz]
+    paths: ['.github/workflows/prova-zone.yml']
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test -c Release
+      - name: Compila la versione corretta e la 1.2 originale (per confronto)
+        shell: bash
+        run: |
+          dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish "-p:TestMark=test version for N7QJP"
+          git worktree add orig v1.2
+          dotnet publish orig/src/HfSunSdr.App -c Release -r win-x64 -o publish-orig
+      - name: Prove sull'exe con foto dello schermo
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          New-Item -ItemType Directory -Force provazone | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing,UIAutomationClient,UIAutomationTypes
+          $d = Join-Path $env:APPDATA "HF-Sun-SDR"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          $set = Join-Path $d "settings.json"
+          $log = "provazone/esito.txt"
+          function Say($t) { $t | Tee-Object -Append $log }
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("provazone/$n.png"); Write-Host "foto $n" }
+          $root = [System.Windows.Automation.AutomationElement]::RootElement
+          function Click($name) {
+            $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
+            $e = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c)
+            if ($e -eq $null) { Say "tasto «$name» NON trovato"; return }
+            try { $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Say "clic «$name»" } catch { Say "clic «$name» non riuscito: $_" }
+          }
+          function Edits() {
+            $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+            return $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c)
+          }
+          function Val($e) { try { return $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value } catch { return $null } }
+          function SetEdit($old, $new) {
+            foreach ($e in Edits) { if ((Val $e) -eq $old) { $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($new); Say "casella «$old» → «$new»"; return } }
+            Say "casella con «$old» NON trovata"
+          }
+          function Zones() { $j = Get-Content $set -Raw | ConvertFrom-Json; return "CQ=" + $j.CqZone + " ITU=" + $j.ItuZone + " (nominativo " + $j.MyCall + ")" }
+          function Start($exe) { Start-Process $exe; Start-Sleep 12 }
+          function Stop() { Get-Process CWKey -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
+          foreach ($v in @(@{dir="publish-orig"; tag="orig"}, @{dir="publish"; tag="nuova"})) {
+            $exe = Join-Path $v.dir "CWKey.exe"; $t = $v.tag
+            Say "===== $t ====="
+            '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"en","MyCall":"N7QJP","CqZone":"03","ItuZone":"06","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","WinX":0,"WinY":0,"WinW":1000,"WinH":700}' | Set-Content $set
+            # 1) cambio le zone a 04 / 07 e salvo
+            Start $exe; Click "⚙"; Start-Sleep 4
+            SetEdit "03" "04"; SetEdit "06" "07"; Start-Sleep 1
+            Shot "$t-1-zone-cambiate"; Click "Save"; Start-Sleep 2; Stop
+            Say "dopo Save: $(Zones)"
+            # 2) riavvio, riapro le impostazioni: cosa c'è nelle caselle? poi Save
+            Start $exe; Click "⚙"; Start-Sleep 4
+            Shot "$t-2-riaperte-dopo-riavvio"
+            Say ("caselle alla riapertura: " + ((Edits | ForEach-Object { Val $_ } | Where-Object { $_ -match '^\d\d$' }) -join " "))
+            Click "Save"; Start-Sleep 2; Stop
+            Say "dopo riavvio + Save: $(Zones)"
+            # 3) cambio nominativo: le zone devono seguire il nuovo prefisso (IZ0JNY → 15 / 28)
+            Start $exe; Click "⚙"; Start-Sleep 4
+            SetEdit "N7QJP" "IZ0JNY"; Start-Sleep 3
+            Shot "$t-3-nominativo-cambiato"
+            Say ("caselle dopo cambio nominativo: " + ((Edits | ForEach-Object { Val $_ } | Where-Object { $_ -match '^\d\d$' }) -join " "))
+            Stop
+          }
+          (Get-Item publish\CWKey.exe).VersionInfo.FileVersion | Tee-Object -Append $log
+          New-Item -ItemType Directory -Force test | Out-Null
+          Compress-Archive -Path publish\CWKey.exe -DestinationPath test\CWKey-1.2-N7QJP-prova.zip -Force
+      - name: Salva nel ramo
+        shell: bash
+        run: |
+          git worktree remove --force orig || true
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -f provazone test/CWKey-1.2-N7QJP-prova.zip
+          git commit -m "Prova zone N7QJP: foto e zip Windows [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-h1eflz && git push origin HEAD:claude/project-thread-h1eflz && break; sleep 5; done
