@@ -681,7 +681,7 @@ namespace HfSunSdr.App
                 // 1.2: una volta sola, l'avviso che lo sviluppo si ferma qui (con il grazie ai sostenitori)
                 string ver = typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "";
                 // CWK for EESDR (1.3): lo sviluppo continua, l'avviso di fine sviluppo pubblico della 1.2 non si mostra
-                if (!HfSunSdr.Brand.OnlyExpertSdr && _s.EndNoticeShownFor != ver)
+                if (!HfSunSdr.Brand.OnlyExpertSdr && !HfSunSdr.Brand.OnlyIcom && _s.EndNoticeShownFor != ver)
                 {
                     var en = new EndNoticeWindow { Topmost = Topmost };
                     en.Opened += (_, _) => en.Activate();

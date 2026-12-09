@@ -63,8 +63,8 @@ namespace HfSunSdr.Settings
         /// <summary>La porta CAT per l'amplificatore lavora solo con la radio MB1 scelta e la porta accesa.</summary>
         public bool CatActive => IsMb1 && CatEnabled;
         /// <summary>Le radio nell'ordine dei menu (prima apertura e ⚙ › Connessione).</summary>
-        public static readonly string[] RadioKeys = { "sunsdr", "mb1", "flex", "icom", "ic7300", "ftdx10", "thetis", "tci" };
-        public static string[] RadioNames => new[] { Lang.T("SunSDR con ExpertSDR3 (TCI)", "SunSDR with ExpertSDR3 (TCI)", "SunSDR con ExpertSDR3 (TCI)", "SunSDR avec ExpertSDR3 (TCI)", "SunSDR с ExpertSDR3 (TCI)", "SunSDR mit ExpertSDR3 (TCI)"), Lang.T("SunSDR MB1 (TCI + CAT per l'amplificatore)", "SunSDR MB1 (TCI + CAT for the amplifier)", "SunSDR MB1 (TCI + CAT para el amplificador)", "SunSDR MB1 (TCI + CAT pour l'amplificateur)", "SunSDR MB1 (TCI + CAT для усилителя)", "SunSDR MB1 (TCI + CAT für die Endstufe)"), "FlexRadio (SmartSDR)", "Icom IC-7610 / IC-7760 (USB)", "Icom IC-7300 (USB)", "Yaesu FTDX10 (USB, CAT)", "Hermes Lite 2 / ANAN / Red Pitaya (Thetis, TCI)", Lang.T("Altro programma con server TCI", "Other program with a TCI server", "Otro programa con servidor TCI", "Autre programme avec serveur TCI", "Другая программа с сервером TCI", "Anderes Programm mit TCI-Server") }.Take(Brand.OnlyExpertSdr ? 2 : RadioKeys.Length).ToArray();
+        public static readonly string[] RadioKeys = Brand.OnlyIcom ? new[] { "icom", "ic7300" } : new[] { "sunsdr", "mb1", "flex", "icom", "ic7300", "ftdx10", "thetis", "tci" };
+        public static string[] RadioNames => new[] { Lang.T("SunSDR con ExpertSDR3 (TCI)", "SunSDR with ExpertSDR3 (TCI)", "SunSDR con ExpertSDR3 (TCI)", "SunSDR avec ExpertSDR3 (TCI)", "SunSDR с ExpertSDR3 (TCI)", "SunSDR mit ExpertSDR3 (TCI)"), Lang.T("SunSDR MB1 (TCI + CAT per l'amplificatore)", "SunSDR MB1 (TCI + CAT for the amplifier)", "SunSDR MB1 (TCI + CAT para el amplificador)", "SunSDR MB1 (TCI + CAT pour l'amplificateur)", "SunSDR MB1 (TCI + CAT для усилителя)", "SunSDR MB1 (TCI + CAT für die Endstufe)"), "FlexRadio (SmartSDR)", "Icom IC-7610 / IC-7760 (USB)", "Icom IC-7300 (USB)", "Yaesu FTDX10 (USB, CAT)", "Hermes Lite 2 / ANAN / Red Pitaya (Thetis, TCI)", Lang.T("Altro programma con server TCI", "Other program with a TCI server", "Otro programa con servidor TCI", "Autre programme avec serveur TCI", "Другая программа с сервером TCI", "Anderes Programm mit TCI-Server") }.Skip(Brand.OnlyIcom ? 3 : 0).Take(Brand.OnlyIcom ? 2 : Brand.OnlyExpertSdr ? 2 : RadioKeys.Length).ToArray();
         public int RadioIndex => Math.Max(0, Array.IndexOf(RadioKeys, (Radio ?? "").ToLowerInvariant()));
 
         public string TciHost { get; set; } = "127.0.0.1";
@@ -452,6 +452,7 @@ namespace HfSunSdr.Settings
             if (fromMb1) { s.Radio = "mb1"; s.CatEnabled = true; }
             // CWK for EESDR: solo SunSDR e SunSDR MB1; una radio di un'altra famiglia (impostazioni di CWKey) torna SunSDR
             if (Brand.OnlyExpertSdr && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) is not (0 or 1)) s.Radio = "sunsdr";
+            if (Brand.OnlyIcom && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) < 0) s.Radio = "icom";
             if (newSession) { s.SpotServerPort = FreeSpotPort(); s.WinX = double.NaN; s.WinY = double.NaN; }
             var def = DefaultMacros();
             while (s.Macros.Count < MacroCount) s.Macros.Add(def[s.Macros.Count]);

@@ -20,7 +20,8 @@
     <OutputType>WinExe</OutputType>
     <AssemblyName Condition="'$(Edition)' == 'MB1'">CWKeyMB1</AssemblyName>
     <AssemblyName Condition="'$(Edition)' == 'EESDR'">CWK-EESDR</AssemblyName>
-    <AssemblyName Condition="'$(Edition)' != 'MB1' And '$(Edition)' != 'EESDR'">CWKey</AssemblyName>
+    <AssemblyName Condition="'$(Edition)' == 'ICOM'">CWK-ICOM</AssemblyName>
+    <AssemblyName Condition="'$(Edition)' != 'MB1' And '$(Edition)' != 'EESDR' And '$(Edition)' != 'ICOM'">CWKey</AssemblyName>
     <RootNamespace>HfSunSdr.App</RootNamespace>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>

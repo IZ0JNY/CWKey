@@ -13,6 +13,11 @@
     <BaseOutputPath>bin-eesdr\</BaseOutputPath>
   </PropertyGroup>
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-icom/**;bin-icom/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Edition)' == 'ICOM'">
+    <DefineConstants>$(DefineConstants);ICOM</DefineConstants>
+    <BaseIntermediateOutputPath>obj-icom\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-icom\</BaseOutputPath>
   </PropertyGroup>
 </Project>
