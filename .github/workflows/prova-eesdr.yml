@@ -48,7 +48,7 @@ jobs:
               try { $cb.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch {}
             }
           }
-          function Kill { Get-Process CWK-EESDR -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
+          function KillApp { Stop-Process -Name "CWK-EESDR" -Force -ErrorAction SilentlyContinue; Start-Sleep 3; "processi rimasti: " + @(Get-Process -Name "CWK-EESDR" -ErrorAction SilentlyContinue).Count | Tee-Object -Append prova-eesdr/esito.txt }
           function Titles($what) { "titolo ($what): " + ((Get-Process CWK-EESDR -ErrorAction SilentlyContinue | ForEach-Object { $_.MainWindowTitle }) -join " | ") | Tee-Object -Append prova-eesdr/esito.txt }
           # 1. primo avvio (nessuna impostazione): configurazione iniziale, elenco radio aperto
           Remove-Item -Force -ErrorAction SilentlyContinue $set
@@ -59,7 +59,7 @@ jobs:
           $cbs = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c)
           "combo trovate: " + $cbs.Count | Tee-Object -Append prova-eesdr/esito.txt
           foreach ($cb in $cbs) { try { $cb.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep 2; Shot ("2-elenco-radio-" + $cb.Current.AutomationId); $li = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem); "combo voci: " + (($cb.FindAll([System.Windows.Automation.TreeScope]::Descendants, $li) | ForEach-Object { $_.Current.Name }) -join " | ") | Tee-Object -Append prova-eesdr/esito.txt; $cb.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch { "combo: $_" | Tee-Object -Append prova-eesdr/esito.txt } }
-          Kill
+          KillApp
           # 2. impostazioni di CWKey 1.2 con radio Flex: torna SunSDR; SunSDR simulata collegata, titolo
           $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001" -PassThru
           Start-Sleep 3
@@ -72,24 +72,24 @@ jobs:
           Shot "4-impostazioni-radio"
           ComboItems
           Start-Sleep 1; Shot "5-impostazioni-elenco"
-          Kill
+          KillApp
           "radio nelle impostazioni dopo: " + (Get-Content $set -Raw | Select-String -Pattern '"Radio":\s*"[^"]*"' | ForEach-Object { $_.Matches[0].Value }) | Tee-Object -Append prova-eesdr/esito.txt
           # 4. credits
           Start-Process $exe; Start-Sleep 12
           Click "©"; Start-Sleep 4
           Shot "6-credits"
-          Kill
+          KillApp
           # 5. MB1 e lingua inglese
           '{"Radio":"mb1","FirstRunDone":true,"SupportHidden":true,"Language":"en","MyCall":"JI0VIF","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","CatEnabled":false}' | Set-Content $set
           Start-Process $exe; Start-Sleep 15
           Shot "7-mb1-inglese"
           Titles "en mb1"
-          Kill
+          KillApp
           # 6. aggiornamento dalla 1.2 (EndNoticeShownFor vuoto): niente avviso di fine sviluppo
           '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false}' | Set-Content $set
           Start-Process $exe; Start-Sleep 15
           Shot "8-niente-avviso-fine"
-          Kill
+          KillApp
           Stop-Process -Id $sim.Id -Force
           (Get-Item $exe).VersionInfo.FileVersion | Tee-Object -Append prova-eesdr/esito.txt
           Get-ChildItem -Recurse ([Environment]::GetFolderPath("MyDocuments")) -Filter "*-log*.txt" -ErrorAction SilentlyContinue | ForEach-Object { "registro: " + $_.FullName; Copy-Item $_.FullName prova-eesdr/ } | Tee-Object -Append prova-eesdr/esito.txt
@@ -102,5 +102,4 @@ jobs:
           git add -f prova-eesdr test/CWK-EESDR-1.3-prova.zip
           git commit -m "Prova CWK for EESDR 1.3: foto, registri e zip dalla macchina Windows [skip ci]"
           for i in 1 2 3; do git pull --rebase origin claude/project-thread-yh3h8g && git push origin HEAD:claude/project-thread-yh3h8g && break; sleep 5; done
-# run 2: crediti Ivan IZ0JNY e Yasu JI0VIF
-# run 3: spagnolo «y Yasu»
+# run 4: nome nei testi, chiusura tra le prove

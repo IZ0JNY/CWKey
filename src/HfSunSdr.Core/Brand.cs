@@ -66,6 +66,8 @@ namespace HfSunSdr
         /// <summary>La radio scelta è collegata via TCI a un altro programma (deskHPSDR, piHPSDR, Quisk…).</summary>
         public static volatile bool OtherTci;
         public static string RadioApp => Flex ? "SmartSDR" : Icom ? "Icom" : Yaesu ? "FTDX10" : Thetis ? "Thetis" : OtherTci ? Lang.T("il programma TCI", "the TCI program", "el programa TCI", "le programme TCI", "программа TCI", "das TCI-Programm") : "ExpertSDR3";
+        /// <summary>Testi con «CWKey» scritto dentro: nelle altre edizioni diventa il loro nome (CWK for EESDR).</summary>
+        public static string N(string s) => Name == "CWKey" ? s : s.Replace("CWKey", Name);
         /// <summary>«sviluppato da …» sotto il nome e nel titolo: dalla 1.3 (CWK for EESDR) Ivan IZ0JNY e Yasu JI0VIF.</summary>
         public static string DevelopedBy => OnlyExpertSdr
             ? Lang.T("sviluppato da Ivan IZ0JNY e Yasu JI0VIF", "developed by Ivan IZ0JNY and Yasu JI0VIF", "desarrollado por Ivan IZ0JNY y Yasu JI0VIF", "développé par Ivan IZ0JNY et Yasu JI0VIF", "разработчики Ivan IZ0JNY и Yasu JI0VIF", "entwickelt von Ivan IZ0JNY und Yasu JI0VIF")
