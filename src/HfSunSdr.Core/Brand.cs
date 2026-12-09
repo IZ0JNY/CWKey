@@ -66,9 +66,9 @@ namespace HfSunSdr
         /// <summary>La radio scelta è collegata via TCI a un altro programma (deskHPSDR, piHPSDR, Quisk…).</summary>
         public static volatile bool OtherTci;
         public static string RadioApp => Flex ? "SmartSDR" : Icom ? "Icom" : Yaesu ? "FTDX10" : Thetis ? "Thetis" : OtherTci ? Lang.T("il programma TCI", "the TCI program", "el programa TCI", "le programme TCI", "программа TCI", "das TCI-Programm") : "ExpertSDR3";
-        /// <summary>«sviluppato da …» sotto il nome e nel titolo: dalla 1.3 (CWK for EESDR) Yasu JI0VIF e Ivan IZ0JNY.</summary>
+        /// <summary>«sviluppato da …» sotto il nome e nel titolo: dalla 1.3 (CWK for EESDR) Ivan IZ0JNY e Yasu JI0VIF.</summary>
         public static string DevelopedBy => OnlyExpertSdr
-            ? Lang.T("sviluppato da Yasu JI0VIF e Ivan IZ0JNY", "developed by Yasu JI0VIF and Ivan IZ0JNY", "desarrollado por Yasu JI0VIF e Ivan IZ0JNY", "développé par Yasu JI0VIF et Ivan IZ0JNY", "разработчики Yasu JI0VIF и Ivan IZ0JNY", "entwickelt von Yasu JI0VIF und Ivan IZ0JNY")
+            ? Lang.T("sviluppato da Ivan IZ0JNY e Yasu JI0VIF", "developed by Ivan IZ0JNY and Yasu JI0VIF", "desarrollado por Ivan IZ0JNY e Yasu JI0VIF", "développé par Ivan IZ0JNY et Yasu JI0VIF", "разработчики Ivan IZ0JNY и Yasu JI0VIF", "entwickelt von Ivan IZ0JNY und Yasu JI0VIF")
             : Lang.T("sviluppato da IZ0JNY", "developed by IZ0JNY", "desarrollado por IZ0JNY", "développé par IZ0JNY", "разработчик IZ0JNY", "entwickelt von IZ0JNY");
         /// <summary>Il collegamento con la radio: TCI o l'API di SmartSDR.</summary>
         public static string Link => Flex ? "SmartSDR" : Icom ? "CI-V" : Yaesu ? "CAT" : "TCI";
