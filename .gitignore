@@ -11,3 +11,7 @@ obj-mb1/
 CWKey/
 SunKeyMB1/
 __pycache__/
+
+# ICOM edition build output
+bin-icom/
+obj-icom/
