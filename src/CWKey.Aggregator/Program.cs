@@ -65,6 +65,12 @@ namespace CWKey.Aggregator
         {
             using var s = new Session(Settings.Load());
             s.Start();
+            if (int.TryParse(Environment.GetEnvironmentVariable("AGG_STOP"), out int stopIdx))
+            {
+                System.Threading.Thread.Sleep(4000); s.StopSource(stopIdx); Console.WriteLine($"fermata {stopIdx}: running={s.Clients[stopIdx].Running}");
+                System.Threading.Thread.Sleep(4000); s.StartSource(stopIdx); Console.WriteLine($"riavviata {stopIdx}: running={s.Clients[stopIdx].Running}");
+                seconds = Math.Max(0, seconds - 8);
+            }
             System.Threading.Thread.Sleep(seconds * 1000);
             for (int i = 0; i < s.Clients.Count; i++) Console.WriteLine($"#{i + 1} {s.Names[i]}: {s.Clients[i].Status}");
             Console.WriteLine(s.Summary());

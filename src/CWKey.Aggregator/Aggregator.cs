@@ -15,10 +15,11 @@ namespace CWKey.Aggregator
 
     /// <summary>Uno spot da mandare al programma di log. <see cref="Sources"/> = quante sorgenti diverse lo confermano;
     /// <see cref="Source"/> = la sorgente (da 0) quando è una sola.</summary>
-    public sealed record OutSpot(double Khz, string Call, int Source, int Sources, string Comment, DateTime Utc)
+    public sealed record OutSpot(double Khz, string Call, int Source, int Sources, string Comment, DateTime Utc, string? SourceName = null)
     {
-        /// <summary>«#1», «#2»… se lo vede una sola sorgente; «++», «+++», «++++»… se lo confermano 2, 3, 4 sorgenti.</summary>
-        public string Mark => Sources <= 1 ? "#" + (Source + 1) : new string('+', Sources);
+        /// <summary>Il nome della sorgente (es. 40RUN; «#1» se non ha nome) se lo vede una sola sorgente;
+        /// «++», «+++», «++++»… se lo confermano 2, 3, 4 sorgenti.</summary>
+        public string Mark => Sources <= 1 ? (string.IsNullOrWhiteSpace(SourceName) ? "#" + (Source + 1) : SourceName!) : new string('+', Sources);
     }
 
     /// <summary>
@@ -52,6 +53,9 @@ namespace CWKey.Aggregator
         private readonly object _lock = new();
 
         public int SourceCount { get; }
+        /// <summary>Nomi delle sorgenti, per il marchio degli spot di una sola sorgente.</summary>
+        public string[]? Names { get; set; }
+        private string? NameOf(int i) => Names != null && i < Names.Length ? Names[i] : null;
         public double ToleranceKhz { get; set; } = 0.5;
         public TimeSpan Window { get; set; } = TimeSpan.FromMinutes(10);
         public TimeSpan Repeat { get; set; } = TimeSpan.FromMinutes(10);
@@ -170,7 +174,7 @@ namespace CWKey.Aggregator
                 }
                 e.Level = level;
 
-                var o = new OutSpot(s.Khz, s.Call, src, level, s.Comment, now);
+                var o = new OutSpot(s.Khz, s.Call, src, level, s.Comment, now, NameOf(src));
                 if (Trace != null)
                 {
                     var who = new List<string>();

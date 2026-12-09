@@ -18,7 +18,8 @@ namespace CWKey.Aggregator
     /// <summary>Cliente Telnet di una sorgente di spot (CWKey o SDC): login con il nominativo, legge le righe, si ricollega da solo.</summary>
     public sealed class SourceClient : IDisposable
     {
-        private readonly CancellationTokenSource _cts = new();
+        private CancellationTokenSource? _cts;
+        public bool Running => _cts != null;
         public string Host { get; }
         public int Port { get; }
         public string Login { get; }
@@ -30,7 +31,19 @@ namespace CWKey.Aggregator
 
         public SourceClient(string host, int port, string login) { Host = host; Port = port; Login = login; }
 
-        public void Start() => _ = Task.Run(() => Loop(_cts.Token));
+        public void Start()
+        {
+            if (_cts != null) return;
+            var c = new CancellationTokenSource(); _cts = c;
+            _ = Task.Run(() => Loop(c.Token));
+        }
+
+        public void Stop()
+        {
+            var c = _cts; _cts = null;
+            if (c == null) return;
+            c.Cancel(); Connected = false; Ev("Ferma (fermata a mano)");
+        }
 
         private async Task Loop(CancellationToken ct)
         {
@@ -85,7 +98,7 @@ namespace CWKey.Aggregator
             await s.WriteAsync(Encoding.ASCII.GetBytes(Login.Trim().ToUpperInvariant() + "\r\n"), ct);
         }
 
-        public void Dispose() { _cts.Cancel(); Connected = false; }
+        public void Dispose() { _cts?.Cancel(); _cts = null; Connected = false; }
     }
 
     /// <summary>Server Telnet in stile DX cluster per il programma di log (DXLog, N1MM+, Log4OM…).</summary>
@@ -187,6 +200,8 @@ namespace CWKey.Aggregator
         public double HoldSeconds { get; set; } = 15;
         public bool DebugLog { get; set; } = true;
         public bool FragmentFilter { get; set; } = true;
+        /// <summary>Allarme se una sorgente avviata resta senza spot per tanti minuti (0 = solo quando si scollega).</summary>
+        public double SilenceAlarmMin { get; set; } = 10;
         public List<string> Blacklist { get; set; } = new();
 
         public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "CWKey-SpotFusion");
@@ -249,6 +264,8 @@ namespace CWKey.Aggregator
                 Clients.Add(c);
                 Names.Add(string.IsNullOrWhiteSpace(used[i].Name) ? $"Sorgente {i + 1}" : used[i].Name.Trim());
             }
+            Agg.Names = Names.Select(n => System.Text.RegularExpressions.Regex.Replace(n, @"\s+", "-")).ToArray();
+            LastSpot = new DateTime[used.Count];
             Out = new OutServer(st.OutHost, st.OutPort, st.Login);
             Out.Event += t => Dbg("LOG: " + t);
             if (st.DebugLog)
@@ -277,9 +294,15 @@ namespace CWKey.Aggregator
 
         private System.Threading.Timer? _flush;
 
+        /// <summary>Ora dell'ultimo spot di ogni sorgente (o di quando è stata avviata).</summary>
+        public DateTime[] LastSpot = Array.Empty<DateTime>();
+
+        public void StartSource(int i) { if (i < 0 || i >= Clients.Count) return; LastSpot[i] = DateTime.UtcNow; Clients[i].Start(); Dbg($"SORGENTE #{i + 1} {Names[i]}: avviata"); }
+        public void StopSource(int i) { if (i < 0 || i >= Clients.Count) return; Clients[i].Stop(); Dbg($"SORGENTE #{i + 1} {Names[i]}: fermata a mano"); }
+
         public void Start()
         {
-            Out.Start(); foreach (var c in Clients) c.Start();
+            Out.Start(); for (int i = 0; i < Clients.Count; i++) { LastSpot[i] = DateTime.UtcNow; Clients[i].Start(); }
             _flush = new System.Threading.Timer(_ => { foreach (var o in Agg.Flush(DateTime.UtcNow)) Emit(o); }, null, 1000, 1000);
         }
 
@@ -302,6 +325,7 @@ namespace CWKey.Aggregator
             var s = Aggregator.Parse(line);
             if (s == null) return;
             var now = DateTime.UtcNow;
+            if (src < LastSpot.Length) LastSpot[src] = now;
             var o = Agg.Add(src, s, now);
             lock (_csvLock)
                 _csv?.WriteLine(string.Join(";", now.ToString("yyyy-MM-dd HH:mm:ss"), $"#{src + 1} {Names[src]}",

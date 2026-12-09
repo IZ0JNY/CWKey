@@ -19,15 +19,21 @@ namespace CWKey.Aggregator
         private readonly Settings _st = Settings.Load();
         private Session? _session;
         private readonly StackPanel _srcPanel = new() { Spacing = 4 };
-        private readonly List<(TextBox name, TextBox host, TextBox port, TextBox login, Ellipse led, TextBlock status)> _rows = new();
-        private readonly TextBox _outHost = Box(130), _outPort = Box(60), _tol = Box(45), _win = Box(45), _login = Box(80), _hold = Box(45);
+        private readonly List<(TextBox name, TextBox host, TextBox port, TextBox login, Ellipse led, TextBlock status, Button run)> _rows = new();
+        private readonly TextBox _outHost = Box(130), _outPort = Box(60), _tol = Box(45), _win = Box(45), _login = Box(80), _hold = Box(45), _silence = Box(45);
+        private readonly Border _alarm = new() { Background = new SolidColorBrush(Color.Parse("#c0392b")), Padding = new Thickness(10, 6), IsVisible = false, CornerRadius = new CornerRadius(3) };
+        private readonly TextBlock _alarmText = new() { Foreground = Brushes.White, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        private readonly Button _alarmOk = new() { Content = "Ho visto" };
+        private readonly HashSet<int> _alarmed = new();
+        private bool _alarmMuted;
+        private DateTime _lastBeep = DateTime.MinValue;
         private readonly TextBox _black = new() { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 60, Width = 560,
             Watermark = "un nominativo per riga o separati da spazi, es. EI9P TI9P" };
         private readonly Ellipse _outLed = Led();
         private readonly TextBlock _outStatus = new() { VerticalAlignment = VerticalAlignment.Center };
         private readonly WrapPanel _stats = new();
         private readonly StackPanel _list = new();
-        private readonly CheckBox _sendSingle = new() { Content = "Manda al log gli spot di una sola sorgente (#1, #2…)" };
+        private readonly CheckBox _sendSingle = new() { Content = "Manda al log gli spot di una sola sorgente (marcati col suo nome, es. 40RUN)" };
         private readonly CheckBox _sendConf = new() { Content = "Manda al log gli spot confermati (++, +++…)" };
         private readonly Button _start = new() { Content = "Avvia" }, _stop = new() { Content = "Ferma", IsEnabled = false };
         private readonly Button _add = new() { Content = "+ Aggiungi sorgente" };
@@ -63,6 +69,11 @@ namespace CWKey.Aggregator
             _win.Text = _st.WindowMin.ToString("0", CultureInfo.InvariantCulture);
             _login.Text = _st.Login;
             _hold.Text = _st.HoldSeconds.ToString("0", CultureInfo.InvariantCulture);
+            _silence.Text = _st.SilenceAlarmMin.ToString("0", CultureInfo.InvariantCulture);
+            _alarmOk.Click += (_, _) => { _alarmMuted = true; };
+            var ag = new DockPanel();
+            DockPanel.SetDock(_alarmOk, Dock.Right); ag.Children.Add(_alarmOk); ag.Children.Add(_alarmText);
+            _alarm.Child = ag;
             _black.Text = string.Join(" ", _st.Blacklist);
             _debug.IsChecked = _st.DebugLog;
             _frag.IsChecked = _st.FragmentFilter;
@@ -76,6 +87,7 @@ namespace CWKey.Aggregator
             var root = new StackPanel { Margin = new Thickness(14), Spacing = 8 };
             root.Children.Add(new TextBlock { Text = "CWKey SpotFusion · special version for IT9EQO · developed by IZ0JNY", FontWeight = FontWeight.Bold,
                 Foreground = new SolidColorBrush(Color.Parse("#c0392b")), FontSize = 14 });
+            root.Children.Add(_alarm);
             root.Children.Add(Lbl("Sorgenti di spot (Telnet): skimmer locali o remoti. Indirizzo = IP o nome del PC, porta = quella del suo server Telnet."));
             root.Children.Add(_srcPanel);
             root.Children.Add(_add);
@@ -84,6 +96,8 @@ namespace CWKey.Aggregator
                 Lbl("   Login generale"), _login));
             root.Children.Add(Row(Lbl("Attesa conferma", 150), _hold,
                 Lbl("secondi: uno spot di una sola sorgente aspetta; se arriva la conferma va al log solo ++ / +++")));
+            root.Children.Add(Row(Lbl("Allarme", 150), Lbl("se una sorgente avviata resta senza spot per"), _silence,
+                Lbl("minuti (0 = solo quando si scollega)")));
             root.Children.Add(Row(Lbl("Black list", 150), _black, Lbl("questi nominativi\nnon vanno mai al log")));
             root.Children.Add(Row(_frag));
             root.Children.Add(Row(_debug));
@@ -99,7 +113,7 @@ namespace CWKey.Aggregator
             Content = new ScrollViewer { Content = root };
 
             _foot.Text = "Nel log (DXLog, N1MM+…) aggiungi un cluster Telnet con questo indirizzo e porta; si possono collegare più programmi di log insieme. "
-                + "#1, #2… = visto da una sola sorgente (quella con quel numero); ++ / +++ / ++++ = confermato da 2 / 3 / 4 sorgenti.";
+                + "nome della sorgente (es. 40RUN) = visto solo da quella sorgente; ++ / +++ / ++++ = confermato da 2 / 3 / 4 sorgenti.";
             RefreshStats();
             DispatcherTimer.Run(() => { Tick(); return true; }, TimeSpan.FromSeconds(1));
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--start") >= 0) Dispatcher.UIThread.Post(Start);
@@ -114,8 +128,11 @@ namespace CWKey.Aggregator
             name.Text = s.Name; host.Text = s.Host; port.Text = s.Port.ToString(); login.Text = s.Login;
             var num = Lbl("", 28); num.FontWeight = FontWeight.Bold;
             var del = new Button { Content = "✕", Padding = new Thickness(6, 1) };
-            var row = Row(num, name, host, port, login, led, status, del);
-            var tuple = (name, host, port, login, led, status);
+            var run = new Button { Content = "Ferma", Padding = new Thickness(6, 1), IsVisible = false, MinWidth = 60 };
+            ToolTip.SetTip(run, "Avvia o ferma solo questa sorgente");
+            var row = Row(num, name, host, port, login, led, status, run, del);
+            var tuple = (name, host, port, login, led, status, run);
+            run.Click += (_, _) => ToggleSource(_rows.IndexOf(tuple));
             del.Click += (_, _) => { if (_session != null) return; _rows.Remove(tuple); _srcPanel.Children.Remove(row); Renumber(); };
             _rows.Add(tuple); _srcPanel.Children.Add(row);
             Renumber();
@@ -138,6 +155,7 @@ namespace CWKey.Aggregator
             _st.ToleranceKhz = double.TryParse((_tol.Text ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double t) ? t : 0.5;
             _st.WindowMin = double.TryParse((_win.Text ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double w) ? w : 10;
             _st.Login = string.IsNullOrWhiteSpace(_login.Text) ? "AGG" : _login.Text.Trim().ToUpperInvariant();
+            _st.SilenceAlarmMin = double.TryParse((_silence.Text ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double sm) ? sm : 10;
             _st.HoldSeconds = double.TryParse((_hold.Text ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double h) ? h : 15;
             _st.Blacklist = new List<string>((_black.Text ?? "").Split(new[] { ' ', '\n', '\r', ',', ';', '\t' }, StringSplitOptions.RemoveEmptyEntries));
             _st.DebugLog = _debug.IsChecked == true;
@@ -156,6 +174,8 @@ namespace CWKey.Aggregator
                 s.Start();
                 _session = s;
                 _start.IsEnabled = false; _stop.IsEnabled = true; _add.IsEnabled = false;
+                _alarmed.Clear(); _alarmMuted = false;
+                for (int i = 0; i < _rows.Count; i++) { _rows[i].run.IsVisible = UsedIndex(i) >= 0; _rows[i].run.Content = "Ferma"; }
                 _list.Children.Clear();
                 _foot.Text = "File della serata: " + s.CsvPath + (s.DebugPath != "" ? "\nRegistro dettagliato: " + s.DebugPath : "");
                 _debug.IsEnabled = false; _frag.IsEnabled = false;
@@ -166,6 +186,8 @@ namespace CWKey.Aggregator
         private void Stop()
         {
             _session?.Dispose(); _session = null;
+            foreach (var r in _rows) r.run.IsVisible = false;
+            _alarm.IsVisible = false; _alarmed.Clear();
             _start.IsEnabled = true; _stop.IsEnabled = false; _add.IsEnabled = true; _debug.IsEnabled = true; _frag.IsEnabled = true;
         }
 
@@ -194,9 +216,46 @@ namespace CWKey.Aggregator
             while (_list.Children.Count > 300) _list.Children.RemoveAt(_list.Children.Count - 1);
         }
 
+        private void ToggleSource(int row)
+        {
+            var s = _session; if (s == null || row < 0) return;
+            int idx = UsedIndex(row); if (idx < 0) return;
+            if (s.Clients[idx].Running) { s.StopSource(idx); _rows[row].run.Content = "Avvia"; _alarmed.Remove(idx); }
+            else { s.StartSource(idx); _rows[row].run.Content = "Ferma"; }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool MessageBeep(uint type);
+
+        private void CheckAlarms(Session s)
+        {
+            var now = DateTime.UtcNow;
+            var msgs = new List<string>();
+            for (int i = 0; i < s.Clients.Count; i++)
+            {
+                var c = s.Clients[i];
+                string? why = null;
+                if (!c.Running) { _alarmed.Remove(i); continue; }
+                if (!c.Connected && now - s.LastSpot[i] > TimeSpan.FromSeconds(15)) why = "non è collegata";
+                else if (c.Connected && _st.SilenceAlarmMin > 0 && now - s.LastSpot[i] > TimeSpan.FromMinutes(_st.SilenceAlarmMin))
+                    why = $"nessuno spot da {(now - s.LastSpot[i]).TotalMinutes:0} min";
+                if (why == null) { if (_alarmed.Remove(i)) s.Dbg($"ALLARME FINITO #{i + 1} {s.Names[i]}"); continue; }
+                msgs.Add($"#{i + 1} {s.Names[i]}: {why}");
+                if (_alarmed.Add(i)) { s.Dbg($"ALLARME #{i + 1} {s.Names[i]}: {why}"); _alarmMuted = false; }
+            }
+            _alarm.IsVisible = msgs.Count > 0;
+            _alarmText.Text = "⚠ Sorgente ferma: " + string.Join(" · ", msgs);
+            if (msgs.Count > 0 && !_alarmMuted && now - _lastBeep > TimeSpan.FromSeconds(20))
+            {
+                _lastBeep = now;
+                if (OperatingSystem.IsWindows()) { try { MessageBeep(0x30); } catch { } }
+            }
+        }
+
         private void Tick()
         {
             var s = _session;
+            if (s != null) CheckAlarms(s);
             for (int i = 0; i < _rows.Count; i++)
             {
                 var r = _rows[i];
@@ -205,7 +264,7 @@ namespace CWKey.Aggregator
                 int idx = UsedIndex(i);
                 if (idx < 0) { r.led.Fill = Brushes.Gray; r.status.Text = "Non usata (manca indirizzo o porta)"; continue; }
                 var c = s.Clients[idx];
-                r.led.Fill = c.Connected ? Brushes.LimeGreen : Brushes.Red;
+                r.led.Fill = !c.Running ? Brushes.Gray : _alarmed.Contains(idx) ? Brushes.Red : c.Connected ? Brushes.LimeGreen : Brushes.Red;
                 r.status.Text = c.Status + (c.Connected ? $" · {s.Agg.SpotsIn[idx]} spot" : "");
             }
             if (s == null) { _outLed.Fill = Brushes.Gray; if (_outStatus.Text?.StartsWith("Non parte") != true) _outStatus.Text = "Fermo"; }
