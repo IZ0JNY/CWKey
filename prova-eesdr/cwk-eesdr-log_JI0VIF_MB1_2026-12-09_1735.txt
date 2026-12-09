@@ -1,6 +1,0 @@
-2026-12-09 17:35:00 Avvio · CWK for EESDR 1.3.0 · Microsoft Windows 10.0.26100 · X64 · .NET 8.0.34
-2026-12-09 17:35:01 Log per i colori: C:\Users\runneradmin\Documents\CWKey\cwkey.adi (0 QSO, 0 nominativi)
-2026-12-09 17:35:01 TCI connected to 127.0.0.1:40001
-2026-12-09 17:35:01 TCI ready: SunSDR2DX ExpertSDR3 2.1
-2026-12-09 17:35:01 TCI audio di ricezione avviato (chiesti 8000 Hz mono float32)
-2026-12-09 17:35:01 TCI: audio arriving (8000 Hz, 1 ch, format 3)
