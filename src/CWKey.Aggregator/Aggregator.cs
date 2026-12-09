@@ -43,6 +43,7 @@ namespace CWKey.Aggregator
             public int Level;          // numero più alto di sorgenti raggiunto (0 = non ancora mandato)
             public string SentMark = "";
             public DateTime Sent = DateTime.MinValue;
+            public bool Dropped;       // tolto perché frammento di un nominativo più lungo
             public OutSpot? Pending;   // spot di una sola sorgente in attesa di conferma
             public DateTime PendingSince;
         }
@@ -60,6 +61,12 @@ namespace CWKey.Aggregator
         private readonly HashSet<string> _black = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Spot scartati perché il nominativo è nella black list.</summary>
         public long Blacklisted { get; private set; }
+        /// <summary>Scarta i frammenti: un nominativo che è un pezzo di un altro visto sulla stessa frequenza
+        /// (entro la tolleranza) negli ultimi <see cref="FragmentWindow"/> (G9O quando c'è G9OBI).</summary>
+        public bool FragmentFilter { get; set; } = true;
+        public TimeSpan FragmentWindow { get; set; } = TimeSpan.FromMinutes(2);
+        /// <summary>Spot scartati o tolti perché frammenti.</summary>
+        public long Fragments { get; private set; }
         /// <summary>Spiega ogni decisione (per il registro dettagliato).</summary>
         public Action<string>? Trace { get; set; }
 
@@ -114,9 +121,32 @@ namespace CWKey.Aggregator
                 if (_black.Contains(s.Call)) { Blacklisted++; Trace?.Invoke($"BLACKLIST #{src + 1} {s.Call} {s.Khz:0.00}: scartato"); return null; }
                 if (_entries.Count > 1000) _entries.RemoveAll(e => now - e.Last > Repeat + Window);
 
+                if (FragmentFilter)
+                {
+                    // è un pezzo di un nominativo più lungo appena visto qui vicino?
+                    foreach (var x in _entries)
+                        if (!x.Dropped && x.Call.Length > s.Call.Length && x.Call.Contains(s.Call, StringComparison.Ordinal)
+                            && Math.Abs(x.Khz - s.Khz) <= ToleranceKhz && now - x.Last <= FragmentWindow)
+                        {
+                            Fragments++;
+                            Trace?.Invoke($"FRAMMENTO #{src + 1} {s.Call} {s.Khz:0.00}: pezzo di {x.Call} visto {Math.Max(0, (now - x.Last).TotalSeconds):0}s fa: scartato");
+                            return null;
+                        }
+                    // è più lungo di frammenti già visti da una sola sorgente: quelli si tolgono
+                    foreach (var x in _entries)
+                        if (!x.Dropped && x.Level == 1 && x.Call.Length < s.Call.Length && s.Call.Contains(x.Call, StringComparison.Ordinal)
+                            && Math.Abs(x.Khz - s.Khz) <= ToleranceKhz && now - x.Last <= FragmentWindow)
+                        {
+                            x.Dropped = true; Only[x.First]--; Fragments++;
+                            Trace?.Invoke($"FRAMMENTO {x.Call} {x.Khz:0.00}: pezzo di {s.Call} (#{src + 1}): tolto"
+                                + (x.Pending != null ? " prima di andare al log" : x.SentMark.Length > 0 ? " (era già andato al log)" : ""));
+                            x.Pending = null;
+                        }
+                }
+
                 Entry? e = null;
                 foreach (var x in _entries)
-                    if (x.Call == s.Call && Math.Abs(x.Khz - s.Khz) <= ToleranceKhz && now - x.Last <= Repeat + Window)
+                    if (!x.Dropped && x.Call == s.Call && Math.Abs(x.Khz - s.Khz) <= ToleranceKhz && now - x.Last <= Repeat + Window)
                     { e = x; break; }
                 if (e == null)
                 {

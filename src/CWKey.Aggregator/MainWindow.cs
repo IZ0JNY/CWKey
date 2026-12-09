@@ -32,6 +32,7 @@ namespace CWKey.Aggregator
         private readonly Button _start = new() { Content = "Avvia" }, _stop = new() { Content = "Ferma", IsEnabled = false };
         private readonly Button _add = new() { Content = "+ Aggiungi sorgente" };
         private readonly CheckBox _debug = new() { Content = "Registro dettagliato (ogni spot ricevuto, ogni decisione, collegamenti ed errori): da mandarci dopo la prova" };
+        private readonly CheckBox _frag = new() { Content = "Scarta i frammenti: un nominativo che è un pezzo di un altro sulla stessa frequenza (es. G9O quando c'è G9OBI)" };
         private readonly Button _folder = new() { Content = "Apri la cartella dei registri" };
         private readonly TextBlock _foot = new() { Foreground = Brushes.DimGray, TextWrapping = TextWrapping.Wrap };
 
@@ -64,6 +65,7 @@ namespace CWKey.Aggregator
             _hold.Text = _st.HoldSeconds.ToString("0", CultureInfo.InvariantCulture);
             _black.Text = string.Join(" ", _st.Blacklist);
             _debug.IsChecked = _st.DebugLog;
+            _frag.IsChecked = _st.FragmentFilter;
             _folder.Click += (_, _) => OpenFolder();
             _sendSingle.IsChecked = _st.SendSingle; _sendConf.IsChecked = _st.SendConfirmed;
 
@@ -83,6 +85,7 @@ namespace CWKey.Aggregator
             root.Children.Add(Row(Lbl("Attesa conferma", 150), _hold,
                 Lbl("secondi: uno spot di una sola sorgente aspetta; se arriva la conferma va al log solo ++ / +++")));
             root.Children.Add(Row(Lbl("Black list", 150), _black, Lbl("questi nominativi\nnon vanno mai al log")));
+            root.Children.Add(Row(_frag));
             root.Children.Add(Row(_debug));
             root.Children.Add(Row(_start, _stop, _folder));
             root.Children.Add(_stats);
@@ -138,6 +141,7 @@ namespace CWKey.Aggregator
             _st.HoldSeconds = double.TryParse((_hold.Text ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double h) ? h : 15;
             _st.Blacklist = new List<string>((_black.Text ?? "").Split(new[] { ' ', '\n', '\r', ',', ';', '\t' }, StringSplitOptions.RemoveEmptyEntries));
             _st.DebugLog = _debug.IsChecked == true;
+            _st.FragmentFilter = _frag.IsChecked == true;
             _st.SendSingle = _sendSingle.IsChecked == true; _st.SendConfirmed = _sendConf.IsChecked == true;
             _st.Save();
         }
@@ -154,7 +158,7 @@ namespace CWKey.Aggregator
                 _start.IsEnabled = false; _stop.IsEnabled = true; _add.IsEnabled = false;
                 _list.Children.Clear();
                 _foot.Text = "File della serata: " + s.CsvPath + (s.DebugPath != "" ? "\nRegistro dettagliato: " + s.DebugPath : "");
-                _debug.IsEnabled = false;
+                _debug.IsEnabled = false; _frag.IsEnabled = false;
             }
             catch (Exception ex) { _outStatus.Text = "Non parte: " + ex.Message; _outLed.Fill = Brushes.Red; }
         }
@@ -162,7 +166,7 @@ namespace CWKey.Aggregator
         private void Stop()
         {
             _session?.Dispose(); _session = null;
-            _start.IsEnabled = true; _stop.IsEnabled = false; _add.IsEnabled = true; _debug.IsEnabled = true;
+            _start.IsEnabled = true; _stop.IsEnabled = false; _add.IsEnabled = true; _debug.IsEnabled = true; _frag.IsEnabled = true;
         }
 
         private static void OpenFolder()
@@ -238,6 +242,8 @@ namespace CWKey.Aggregator
                 _stats.Children.Add(Tile($"#{i + 1} {name}", s == null ? "–" : s.Agg.SpotsIn[i].ToString(),
                     s == null ? "spot" : $"spot · {s.Agg.Only[i]} solo suoi", SrcColors[i % SrcColors.Length]));
             }
+            if (s != null && s.Agg.Fragments > 0)
+                _stats.Children.Add(Tile("Frammenti", s.Agg.Fragments.ToString(), "scartati", Brushes.Gray));
             if (s != null && s.Agg.Blacklisted > 0)
                 _stats.Children.Add(Tile("Black list", s.Agg.Blacklisted.ToString(), "spot scartati", Brushes.Gray));
             for (int k = 2; k <= Math.Max(2, n); k++)

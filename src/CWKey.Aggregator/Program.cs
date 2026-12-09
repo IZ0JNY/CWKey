@@ -20,6 +20,7 @@ namespace CWKey.Aggregator
         public static int Main(string[] args)
         {
             if (args.Length >= 2 && args[0] == "--replay") return Replay(args.Skip(1).ToArray());
+            if (args.Length >= 2 && args[0] == "--replay-registro") return ReplayLog(args[1], args.Length > 2 && args[2] == "nofrag", args.Length > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : 15);
             if (args.Length >= 1 && args[0] == "--headless") return Headless(args.Length > 1 ? int.Parse(args[1]) : 60);
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
             return 0;
@@ -27,6 +28,37 @@ namespace CWKey.Aggregator
 
         public static AppBuilder BuildAvaloniaApp() =>
             AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().LogToTrace();
+
+        /// <summary>Prova senza rete: rilegge un registro dettagliato (righe «RX #n») con le ore vere.</summary>
+        private static int ReplayLog(string file, bool noFrag, double hold)
+        {
+            var rx = new System.Text.RegularExpressions.Regex(@"^(\d\d):(\d\d):(\d\d)\.(\d+)Z RX #(\d+): (.*)$");
+            var lines = new List<(DateTime t, int src, string l)>();
+            int maxSrc = 0; DateTime prev = DateTime.MinValue; var day = new DateTime(2026, 1, 1);
+            foreach (var l in File.ReadLines(file))
+            {
+                var m = rx.Match(l);
+                if (!m.Success) continue;
+                var t = day.AddHours(int.Parse(m.Groups[1].Value)).AddMinutes(int.Parse(m.Groups[2].Value)).AddSeconds(int.Parse(m.Groups[3].Value)).AddMilliseconds(int.Parse(m.Groups[4].Value));
+                if (prev != DateTime.MinValue && t < prev - TimeSpan.FromHours(6)) { day = day.AddDays(1); t = t.AddDays(1); }
+                prev = t;
+                int src = int.Parse(m.Groups[5].Value) - 1; maxSrc = Math.Max(maxSrc, src + 1);
+                lines.Add((t, src, m.Groups[6].Value));
+            }
+            var agg = new Aggregator(maxSrc) { FragmentFilter = !noFrag, Hold = TimeSpan.FromSeconds(hold) };
+            agg.Trace = t => { if (t.StartsWith("FRAMMENTO")) Console.WriteLine(t); };
+            var marks = new Dictionary<string, int>();
+            foreach (var x in lines.OrderBy(a => a.t))
+            {
+                foreach (var f in agg.Flush(x.t)) marks[f.Mark] = marks.GetValueOrDefault(f.Mark) + 1;
+                var s = Aggregator.Parse(x.l); if (s == null) continue;
+                var o = agg.Add(x.src, s, x.t); if (o != null) marks[o.Mark] = marks.GetValueOrDefault(o.Mark) + 1;
+            }
+            foreach (var f in agg.Flush(DateTime.MaxValue.AddDays(-1))) marks[f.Mark] = marks.GetValueOrDefault(f.Mark) + 1;
+            for (int i = 0; i < maxSrc; i++) if (agg.SpotsIn[i] > 0) Console.WriteLine($"#{i + 1}: {agg.SpotsIn[i]} spot, {agg.Only[i]} solo suoi");
+            Console.WriteLine($"frammenti {agg.Fragments}; righe al log: " + string.Join(", ", marks.OrderBy(k => k.Key).Select(k => $"{k.Key}={k.Value}")));
+            return 0;
+        }
 
         /// <summary>Senza finestra, con le impostazioni salvate, per <paramref name="seconds"/> secondi (per le prove).</summary>
         private static int Headless(int seconds)

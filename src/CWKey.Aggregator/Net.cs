@@ -186,6 +186,7 @@ namespace CWKey.Aggregator
         public bool SendConfirmed { get; set; } = true;
         public double HoldSeconds { get; set; } = 15;
         public bool DebugLog { get; set; } = true;
+        public bool FragmentFilter { get; set; } = true;
         public List<string> Blacklist { get; set; } = new();
 
         public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "CWKey-SpotFusion");
@@ -238,6 +239,7 @@ namespace CWKey.Aggregator
             var used = st.Sources.FindAll(x => x.Enabled && !string.IsNullOrWhiteSpace(x.Host) && x.Port > 0);
             Agg = new Aggregator(used.Count) { ToleranceKhz = st.ToleranceKhz, Window = TimeSpan.FromMinutes(st.WindowMin), Hold = TimeSpan.FromSeconds(st.HoldSeconds) };
             Agg.SetBlacklist(st.Blacklist);
+            Agg.FragmentFilter = st.FragmentFilter;
             for (int i = 0; i < used.Count; i++)
             {
                 int idx = i;
@@ -258,7 +260,7 @@ namespace CWKey.Aggregator
                     _dbg = new StreamWriter(DebugPath, false, new UTF8Encoding(false)) { AutoFlush = true };
                     Agg.Trace = Dbg;
                     Dbg($"AVVIO CWKey SpotFusion (special version for IT9EQO) · {Environment.OSVersion} · tolleranza {st.ToleranceKhz} kHz, finestra {st.WindowMin} min, attesa {st.HoldSeconds} s, "
-                        + $"manda singoli {st.SendSingle}, manda confermati {st.SendConfirmed}, uscita {st.OutHost}:{st.OutPort}, login {st.Login}, black list [{string.Join(" ", st.Blacklist)}]");
+                        + $"manda singoli {st.SendSingle}, manda confermati {st.SendConfirmed}, filtro frammenti {st.FragmentFilter}, uscita {st.OutHost}:{st.OutPort}, login {st.Login}, black list [{string.Join(" ", st.Blacklist)}]");
                     for (int i = 0; i < used.Count; i++) Dbg($"SORGENTE #{i + 1} {Names[i]} = {used[i].Host}:{used[i].Port} login {(string.IsNullOrWhiteSpace(used[i].Login) ? st.Login : used[i].Login)}");
                 }
                 catch { _dbg = null; }
@@ -312,7 +314,7 @@ namespace CWKey.Aggregator
             var sb = new StringBuilder();
             for (int i = 0; i < Names.Count; i++) sb.Append($"#{i + 1} {Names[i]}: {Agg.SpotsIn[i]} spot, {Agg.Only[i]} solo suoi; ");
             for (int k = 2; k < Agg.Confirmed.Length; k++) sb.Append($"{new string('+', k)}: {Agg.Confirmed[k]}; ");
-            sb.Append($"scartati dalla black list: {Agg.Blacklisted}");
+            sb.Append($"scartati dalla black list: {Agg.Blacklisted}; frammenti scartati: {Agg.Fragments}");
             return sb.ToString();
         }
 
