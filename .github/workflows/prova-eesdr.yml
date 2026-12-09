@@ -103,3 +103,4 @@ jobs:
           git commit -m "Prova CWK for EESDR 1.3: foto, registri e zip dalla macchina Windows [skip ci]"
           for i in 1 2 3; do git pull --rebase origin claude/project-thread-yh3h8g && git push origin HEAD:claude/project-thread-yh3h8g && break; sleep 5; done
 # run 2: crediti Ivan IZ0JNY e Yasu JI0VIF
+# run 3: spagnolo «y Yasu»
