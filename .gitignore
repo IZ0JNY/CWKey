@@ -15,3 +15,7 @@ __pycache__/
 # ICOM edition build output
 bin-icom/
 obj-icom/
+
+# EESDR edition build output
+bin-eesdr/
+obj-eesdr/
