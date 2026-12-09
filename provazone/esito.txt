@@ -1,0 +1,27 @@
+===== orig =====
+tasto «⚙» NON trovato
+casella con «03» NON trovata
+casella con «06» NON trovata
+tasto «Save» NON trovato
+dopo Save: CQ=03 ITU=06 (nominativo N7QJP)
+tasto «⚙» NON trovato
+caselle alla riapertura: 22
+tasto «Save» NON trovato
+dopo riavvio + Save: CQ=03 ITU=06 (nominativo N7QJP)
+tasto «⚙» NON trovato
+casella con «N7QJP» NON trovata
+caselle dopo cambio nominativo: 22
+===== nuova =====
+tasto «⚙» NON trovato
+casella con «03» NON trovata
+casella con «06» NON trovata
+tasto «Save» NON trovato
+dopo Save: CQ=03 ITU=06 (nominativo N7QJP)
+tasto «⚙» NON trovato
+caselle alla riapertura: 22
+tasto «Save» NON trovato
+dopo riavvio + Save: CQ=03 ITU=06 (nominativo N7QJP)
+tasto «⚙» NON trovato
+casella con «N7QJP» NON trovata
+caselle dopo cambio nominativo: 22
+1.2.0.0
