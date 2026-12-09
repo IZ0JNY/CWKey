@@ -10,7 +10,7 @@ jobs:
     runs-on: windows-latest
     env:
       # punti della striscia dello skimmer da cliccare (coordinate dello schermo)
-      CLICKS: ""
+      CLICKS: "549,118;217,118;520,118"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -54,12 +54,12 @@ jobs:
           function Stop() { Get-Process CWKey -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
           function Dds() { return (Get-Content provacentro/sim.txt | Where-Object { $_ -match '^← dds:' }) }
           # radio finta ExpertSDR3 (TCI) su 127.0.0.1:40001: centro 7.025, stazioni IQ a -14 / -6,2 / -1,5 / +2,3 / +8 / +15,5 kHz
-          $sim = Start-Process -FilePath "cli\HfSunSdr.Cli.exe" -ArgumentList "simulate" -RedirectStandardOutput provacentro/sim.txt -PassThru -NoNewWindow
+          $sim = Start-Process -FilePath "cli\sunkey-cli.exe" -ArgumentList "simulate" -RedirectStandardOutput provacentro/sim.txt -PassThru -NoNewWindow
           Start-Sleep 4
           $exe = "publish\CWKey.exe"
 
           # 1) radio SunSDR (non MB1): la casella nuova NON deve esserci
-          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IS0CAK","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","WinX":0,"WinY":0,"WinW":1100,"WinH":760,"IqRate":48000}' | Set-Content $set
+          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IS0CAK","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","WinX":0,"WinY":0,"WinW":1000,"WinH":740,"IqRate":48000}' | Set-Content $set
           Start-Process $exe; Start-Sleep 15
           Click "⚙"; Start-Sleep 3; Click "Skimmer e spot"; Start-Sleep 2
           Shot "1-sunsdr-impostazioni-skimmer"
@@ -67,7 +67,7 @@ jobs:
           Stop
 
           # 2) radio MB1: la casella c'è, la spunto e salvo
-          '{"Radio":"mb1","CatEnabled":false,"FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IS0CAK","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","WinX":0,"WinY":0,"WinW":1100,"WinH":760,"IqRate":48000,"SkimmerOn":true}' | Set-Content $set
+          '{"Radio":"mb1","CatEnabled":false,"FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IS0CAK","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","WinX":0,"WinY":0,"WinW":1000,"WinH":740,"IqRate":48000,"SkimmerOn":true}' | Set-Content $set
           Start-Process $exe; Start-Sleep 15
           Click "⚙"; Start-Sleep 3; Click "Skimmer e spot"; Start-Sleep 2
           Shot "2-mb1-impostazioni-prima"
@@ -78,7 +78,7 @@ jobs:
           Say "salvato: CenterOnClick=$($j.CenterOnClick) CenterOnClickKHz=$($j.CenterOnClickKHz)"
 
           # 3) collego alla radio finta, skimmer acceso, clic sulla striscia
-          Click "Collega"; Start-Sleep 25
+          if (Find "Collega") { Click "Collega" }; Start-Sleep 25
           Shot "4-mb1-collegato-skimmer"
           Say ("dds inviati prima dei clic: " + ((Dds) -join " "))
           if ($env:CLICKS) {
