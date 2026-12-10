@@ -29,6 +29,8 @@ namespace HfSunSdr.Dsp
         internal readonly StringBuilder DeepWord = new();
         /// <summary>Questo canale è decodificato anche da DeepCW.</summary>
         public bool HasDeep => Deep != null;
+        /// <summary>Il flusso DeepCW del canale, se ha già dato testo (per rileggere i nominativi nel Core).</summary>
+        public DeepCwStream? DeepStream => DeepChars > 0 ? Deep : null;
         /// <summary>Caratteri tenuti per ogni segnale (si riportano nella decodifica con il doppio clic).</summary>
         public const int MaxText = 400;
         /// <summary>Ultimi caratteri decodificati (al più <see cref="MaxText"/>): quelli di DeepCW se il canale ce l'ha e ha già dato testo.</summary>
