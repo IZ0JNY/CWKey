@@ -154,7 +154,7 @@ namespace HfSunSdr.App
         // nominativi già collegati, dal proprio file .adi (in memoria)
         private readonly HfSunSdr.Logging.WorkedLog _worked = new();
         private readonly SolidColorBrush _newBrush = new(Colors.LawnGreen), _bandBrush = new(Colors.Yellow), _dupeBrush = new(Colors.Gray);
-        private readonly ToggleButton _contest, _b599, _onlyCq, _onlyNew, _pileBtn;
+        private readonly ToggleButton _contest, _b599, _onlyCq, _onlyNew, _onlyCalls, _pileBtn;
         // pile-up: riconosciuto dallo skimmer (si spegne da solo un minuto dopo) oppure acceso/spento a mano col tasto
         private bool? _pileManual;
         private HfSunSdr.Spots.PileupInfo? _pileInfo;
@@ -598,6 +598,23 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _onlyCq = new ToggleButton { Content = "CQ only", IsChecked = s.SkimOnlyCq, FontSize = 10, Padding = new Thickness(6, 1), Margin = new Thickness(0, 0, 3, 0) };
             ToolTip.SetTip(_onlyCq, Lang.T("Mostra solo le stazioni che chiamano CQ (o TEST)", "Shows only stations calling CQ (or TEST)", "Muestra solo las estaciones que llaman CQ (o TEST)", "N'affiche que les stations qui appellent CQ (ou TEST)", "Показывает только станции, дающие CQ (или TEST)", "Zeigt nur Stationen, die CQ (oder TEST) rufen"));
             _onlyCq.Click += (_, _) => { _s.SkimOnlyCq = _onlyCq.IsChecked == true; _dirty = true; UpdateSkimmer(); };
+            _onlyCalls = new ToggleButton
+            {
+                Content = "Trust",
+                IsChecked = s.SkimTrust,
+                FontSize = 10,
+                Padding = new Thickness(6, 1),
+                Margin = new Thickness(0, 0, 3, 0)
+            };
+            ToolTip.SetTip(_onlyCalls, "Trust: show reliable decoded rows. OFF: show all rows.");
+            _onlyCalls.Click += (_, _) =>
+            {
+                _s.SkimTrust = _onlyCalls.IsChecked == true;
+                _dirty = true;
+                UpdateSkimmer();
+            };
+            DockPanel.SetDock(_onlyCalls, Dock.Right);
+            skBar.Children.Add(_onlyCalls);
             DockPanel.SetDock(_onlyNew, Dock.Right);
             DockPanel.SetDock(_onlyCq, Dock.Right);
             skBar.Children.Add(_onlyNew);
@@ -962,7 +979,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     VerticalAlignment = VerticalAlignment.Center
                 });
 
-                foreach (var b in new[] { _onlyCq, _onlyNew, _skimOn })
+                foreach (var b in new[] { _onlyCalls, _onlyCq, _onlyNew, _skimOn })
                 {
                     skBar.Children.Remove(b);
                     b.Margin = new Thickness(0);
@@ -1555,7 +1572,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 if (ch != null)
                 {
                     string text = ch.Text.Trim();
-                    CopyFromSkimmer(ch.FrequencyHz, Callsign.Find(text, _engine.Calls), text);
+                    CopyFromSkimmer(ch.FrequencyHz, _engine.CallOf(ch, text), text);
                 }
                 Log(Lang.T($"Nuova frequenza {Qrg(f)}: schermo pulito", $"New frequency {Qrg(f)}: screen cleared", $"Nueva frecuencia {Qrg(f)}: pantalla borrada", $"Nouvelle fréquence {Qrg(f)} : écran effacé", $"Новая частота {Qrg(f)}: экран очищен", $"Neue Frequenz {Qrg(f)}: Anzeige gelöscht") + (ch != null ? Lang.T(", testo dallo skimmer", ", text from the skimmer", ", texto desde el skimmer", ", texte depuis le skimmer", ", текст из скиммера", ", Text vom Skimmer") : ""));
             }
@@ -1705,7 +1722,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             catch (Exception ex) { Log(Lang.T("Stato a Log4OM: ", "Status to Log4OM: ", "Estado a Log4OM: ", "État vers Log4OM : ", "Состояние в Log4OM: ", "Status an Log4OM: ") + ex.Message); }
         }
 
-        private void ClearDecode() { _rxText.Clear(); _rxPending.Text = ""; RenderRx(); _wf.ClearChars(); }
+        private void ClearDecode()
+        {
+            _rxText.Clear(); _rxPending.Text = ""; RenderRx(); _wf.ClearChars();
+            if (_engine.Receiver.Deep is { } d)
+                _engine.MainFromFrame = HfSunSdr.Morse.CallReader.LastFrame(d) + 1;
+        }
 
         private void Log(string l) => _engine.LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}");
 
@@ -2064,12 +2086,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     {
                         double a = Audio(c.FrequencyHz);
                         if (a < HWaterfall.MinHz || a > HWaterfall.MaxHz) continue;
-                        if (show && Callsign.Find(c.Text, _engine.Calls) is { } call) _wf.Labels.Add((a, call, false));
+                        if (show && _engine.CallOf(c, c.Text) is { } call) _wf.Labels.Add((a, call, false));
                     }
             }
             // il decodificatore principale: l'ultimo nominativo nel testo recente, sul segnale che sta seguendo
             int n = Math.Min(_rxText.Length, 160);
-            if (n > 0 && AppSettings.InSunKey(_s.SpotsWhere) && Callsign.Find(_rxText.ToString(_rxText.Length - n, n), _engine.Calls) is { } mine
+            if (n > 0 && AppSettings.InSunKey(_s.SpotsWhere) && _engine.MainCall(_rxText.ToString(_rxText.Length - n, n)) is { } mine
                 && !_wf.Labels.Any(l => !l.cluster && l.call == mine))
                 _wf.Labels.Add((_engine.Receiver.DecodeHz, mine, false));
             if (_decodePanel.IsVisible) _wf.InvalidateVisual();
@@ -2132,7 +2154,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             {
                 if (c.CharCount < 3) continue;   // niente righe per i segnali che non hanno ancora dato testo
                 string text0 = c.Text;
-                string? call0 = Callsign.Find(text0.Trim(), _engine.Calls);
+                string? call0 = _engine.CallOf(c, text0.Trim());
                 if (call0 != null) stationCalls[c.Id] = call0;
                 // righe di solo rumore («I EI EEE EE IE»): non si mostrano
                 {
@@ -2143,6 +2165,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 bool isCq = IsCq(text0);
                 // filtri «solo CQ» e «solo nuovi» (i doppi su questa banda spariscono)
                 if (_s.SkimOnlyCq && !isCq) continue;
+                if (_s.SkimTrust &&
+                    HfSunSdr.Morse.DecodeQuality.Score(text0, c.DeepStream, _engine.Calls) <
+                    (call0 != null
+                        ? HfSunSdr.Morse.DecodeQuality.CallThreshold
+                        : HfSunSdr.Morse.DecodeQuality.Threshold))
+                    continue;
                 if (_s.SkimOnlyNew && (call0 == null || _worked.Status(call0, HfSunSdr.Logging.Adif.Band(c.FrequencyHz)) == HfSunSdr.Logging.WorkedStatus.Dupe)) continue;
                 seen.Add(c.Id);
                 if (!_rowById.TryGetValue(c.Id, out var r))
@@ -2156,7 +2184,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 r.FrequencyHz = c.FrequencyHz;
                 r.Freq = Qrg(c.FrequencyHz);
                 string text = c.Text.Trim();
-                string? call = Callsign.Find(text, _engine.Calls);
+                string? call = _engine.CallOf(c, text);
                 r.Call = call ?? "";
                 r.IsDx = _dx.Length > 0 && (call == _dx || System.Text.RegularExpressions.Regex.IsMatch(text.Length > 80 ? text[^80..] : text, $@"(?<![A-Z0-9/]){System.Text.RegularExpressions.Regex.Escape(_dx)}(?![A-Z0-9/])"));
                 if (r.IsDx) { call = _dx; r.Call = _dx; _dxHz = c.FrequencyHz; _dxSeen = DateTime.UtcNow; }

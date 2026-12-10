@@ -206,6 +206,7 @@ namespace HfSunSdr.Settings
         /// <summary>Skimmer: mostra solo chi chiama CQ / solo i nominativi mai collegati.</summary>
         public bool SkimOnlyCq { get; set; }
         public bool SkimOnlyNew { get; set; }
+        public bool SkimTrust { get; set; }
         /// <summary>Modo contest: Invio manda la macro giusta (CQ → scambio → TU e log), il progressivo sale dopo il log.</summary>
         public bool ContestMode { get; set; }
         /// <summary>Funzione 599: frecce 1 e 2 dell'ultimo e penultimo 599, spot 599 e analisi del Pile Up. Tasto «599».</summary>

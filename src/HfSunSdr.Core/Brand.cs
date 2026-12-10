@@ -10,6 +10,12 @@ namespace HfSunSdr
     /// </summary>
     public static class Brand
     {
+#if OLD_ENGINE
+        public const bool NewEngine = false;
+#else
+        public const bool NewEngine = true;
+#endif
+
 #if MB1
         /// <summary>Dalla 0.7 si chiama CWKeyMB1 (prima SunKeyMB1); impostazioni e installazione restano dov'erano.</summary>
         public const string Name = "CWKeyMB1";

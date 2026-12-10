@@ -103,6 +103,22 @@ namespace HfSunSdr.App
         public string? ModelError { get; }
         /// <summary>Il testo viene da DeepCW (modello caricato e acceso).</summary>
         public bool DeepActive => Receiver.Deep != null && Receiver.UseDeep;
+
+        public string? CallOf(SkimmerChannel c, string text)
+        {
+            if (HfSunSdr.Brand.NewEngine && c.DeepStream is { } d)
+                return Morse.CallReader.Read(d, Calls)?.Call;
+            return Morse.Callsign.Find(text, Calls);
+        }
+
+        public int MainFromFrame;
+
+        public string? MainCall(string recentText)
+        {
+            if (HfSunSdr.Brand.NewEngine && DeepActive)
+                return Morse.CallReader.Read(Receiver.Deep!, Calls, MainFromFrame)?.Call;
+            return Morse.Callsign.Find(recentText, Calls);
+        }
         public bool SkimmerOn { get; private set; }
         /// <summary>Rapporti 599 decodificati dallo skimmer: frequenza e nominativo del canale.</summary>
         public readonly ConcurrentQueue<(long hz, string call)> Reports = new();
@@ -152,6 +168,7 @@ namespace HfSunSdr.App
             HfSunSdr.Brand.OtherTci = s.IsOtherTci;
             try { Model = DeepCwModel.TryLoad(); if (Model == null) ModelError = Lang.T("modello DeepCW non trovato", "DeepCW model not found", "Modelo DeepCW no encontrado", "Modèle DeepCW introuvable", "Модель DeepCW не найдена", "DeepCW-Modell nicht gefunden"); }
             catch (Exception ex) { ModelError = ex.Message; }
+            DeepCwStream.DefaultBlanker = HfSunSdr.Brand.NewEngine;
             Receiver = new CwReceiver(s.PitchHz, s.FilterHz, Model) { AutoTrack = s.AutoTrack, UseDeep = s.UseDeep };
             Receiver.Decoder.ThresholdFactor = s.Threshold;
             Receiver.Decoder.FixedWpm = s.FixedRxWpm;
@@ -386,7 +403,7 @@ namespace HfSunSdr.App
                 // IC-7610: l'IQ ridotto da 1,92 MHz cala negli ultimi kHz dei bordi; lì non si cercano segnali
                 if (Tci is IcomClient { Ic7300: false }) sk.EdgeFraction = 0.10;
                 sk.SpectrumRow += r => LastSkimmerRow = (float[])r.Clone();
-                sk.Report599 += (ch, _) => Reports.Enqueue((ch.FrequencyHz, Morse.Callsign.Find(ch.Text) ?? ""));
+                sk.Report599 += (ch, _) => Reports.Enqueue((ch.FrequencyHz, (HfSunSdr.Brand.NewEngine ? CallOf(ch, ch.Text) : Morse.Callsign.Find(ch.Text)) ?? ""));
                 Skimmer = sk;
             }
             if (sk.CenterHz != center) { sk.Clear(); sk.SetCenter(center); }
