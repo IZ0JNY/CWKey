@@ -24,7 +24,7 @@ jobs:
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("esito-setup-auto/$n.png") }
           $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
-          $setup = "test\CWK-EESDR-$v-Setup.exe"
+          $setup = "test\CWK-EESDR-Setup.exe"
           "installer: $setup $([math]::Round((Get-Item $setup).Length/1MB,1)) MB" | Tee-Object -Append $out
           $d = Join-Path $env:APPDATA "HF-Sun-SDR"; New-Item -ItemType Directory -Force $d | Out-Null
           $set = Join-Path $d "settings.json"
