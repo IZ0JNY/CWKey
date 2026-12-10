@@ -99,6 +99,73 @@ namespace HfSunSdr.Cli
             return (double)d[a.Length, b.Length] / a.Length;
         }
 
+        /// <summary>
+        /// Carico del nuovo motore nello skimmer: stazioni simulate, ogni 0,5 s si rileggono i nominativi di tutti i canali
+        /// come fa la finestra. sunkey-cli bench-load [--stations 100] [--rate 96000] [--seconds 30] [--snr 3]
+        /// </summary>
+        public static int Load(Dictionary<string, string> o)
+        {
+            string scp = o.TryGetValue("scp", out var sp) ? sp : "data/SCP.DB";
+            var db = CallDatabase.Load(scp)!;
+            int rate = (int)D(o, "rate", 96000), count = (int)D(o, "stations", 100);
+            double seconds = D(o, "seconds", 30), snr = D(o, "snr", 3);
+            var calls = db.All.Where(kv => kv.Value > 20 && !kv.Key.Contains('/')).Select(kv => kv.Key).Take(5000).ToList();
+            var rnd = new Random(5);
+            var iq = new float[(int)(rate * seconds) * 2];
+            double span = rate * 0.9, step = span / count;
+            var truth = new List<(double off, string call)>();
+            for (int i = 0; i < count; i++)
+            {
+                double off = -span / 2 + step * (i + 0.5) + rnd.Next(-20, 20);
+                if (Math.Abs(off) < 150) off += 300;
+                string call = calls[rnd.Next(calls.Count)];
+                truth.Add((off, call));
+                new MorseSynth { SampleRate = rate, Wpm = 18 + rnd.Next(18), Amplitude = 0.02, Seed = i + 1, Jitter = 0.03 }
+                    .AddToIq(iq, $"CQ TEST {call} {call} TEST CQ TEST {call} {call} TEST CQ TEST {call} {call} TEST", off, rnd.Next(3000));
+            }
+            MorseSynth.AddNoise(iq, rate, 0.02, snr);
+            DeepCwStream.DefaultBlanker = true;
+            var sk = new Skimmer(rate) { DeepModel = DeepCwModel.TryLoad(), MaxDeepChannels = (int)D(o, "deep", 48) };
+            int block = rate / 2;
+            var swRead = new System.Diagnostics.Stopwatch(); var swAll = System.Diagnostics.Stopwatch.StartNew();
+            double worst = 0; int reads = 0;
+            for (int i = 0; i < iq.Length / 2; i += block)
+            {
+                int n = Math.Min(block, iq.Length / 2 - i);
+                for (int k = 0; k < n; k += rate / 50) sk.Process(iq.AsSpan(2 * (i + k), 2 * Math.Min(rate / 50, n - k)), Math.Min(rate / 50, n - k));
+                var t0 = swRead.Elapsed.TotalMilliseconds;
+                swRead.Start();
+                foreach (var c in sk.Channels) { if (c.DeepStream is { } d) { CallReader.Read(d, db); reads++; } else Callsign.Find(c.Text, db); }
+                swRead.Stop();
+                worst = Math.Max(worst, swRead.Elapsed.TotalMilliseconds - t0);
+            }
+            int okOld = 0, okNew = 0, badOld = 0, badNew = 0;
+            foreach (var c in sk.Channels)
+            {
+                var tr = truth.OrderBy(t => Math.Abs(t.off - c.OffsetHz)).First();
+                if (Math.Abs(tr.off - c.OffsetHz) > 60) continue;
+                string? a = Callsign.Find(c.Text.Trim(), db), b = c.DeepStream is { } d ? CallReader.Read(d, db)?.Call : a;
+                if (a == tr.call) okOld++; else if (a != null) badOld++;
+                if (b == tr.call) okNew++; else if (b != null) badNew++;
+                if (a != b && o.ContainsKey("v"))
+                {
+                    Console.WriteLine($"  {tr.call}: oggi {a ?? "-"} · Core {b ?? "-"} | {c.Text.Trim()}");
+                    if (c.DeepStream is { } ds)
+                    {
+                        var snap = ds.Snapshot();
+                        Console.WriteLine($"    spans {snap.Spans.Count} rowEnd {snap.RowEnd} last {snap.LastFrame}: {string.Concat(snap.Spans.Select(x => x.Char))}");
+                        foreach (var oc in new CallReader(db).Occurrences(snap.Spans, snap.Row, 0, snap.RowEnd - 25))
+                            Console.WriteLine($"    [{oc.From}-{oc.To}] «{oc.Greedy}» " + string.Join(" ", oc.Scores.Keys.Select(k => $"{k}={CallReader.SpotScore(k, oc.From, oc.To, snap.Row):0.0}")));
+                        Console.WriteLine($"    fresh: {new CallReader(db).Best(snap)}");
+                    }
+                }
+            }
+            Console.WriteLine($"{count} stazioni, {seconds} s, canali {sk.ChannelCount} (DeepCW {sk.DeepChannelCount})");
+            Console.WriteLine($"rilettura nominativi: {swRead.Elapsed.TotalMilliseconds:0} ms in tutto ({swRead.Elapsed.TotalMilliseconds / (seconds * 10):0.0} % di un core), giro peggiore {worst:0} ms, {reads} letture");
+            Console.WriteLine($"nominativi alla fine: oggi {okOld} giusti / {badOld} sbagliati · Core {okNew} giusti / {badNew} sbagliati");
+            return 0;
+        }
+
         public sealed record Trial(string Call, bool Known, string Template, double Snr, int Seed, double Wpm);
 
         public static int Run(Dictionary<string, string> o)
@@ -129,7 +196,7 @@ namespace HfSunSdr.Cli
             }
             if (o.TryGetValue("debug", out var dbg))
             {
-                var x = new MorseSynth { SampleRate = DeepCwModel.SampleRate, Wpm = 26, SnrDb = D(o, "dsnr", 0), Jitter = 0.06, Seed = 7, PitchHz = 600 }.Generate($"CQ TEST {dbg} {dbg} TEST");
+                var x = new MorseSynth { SampleRate = DeepCwModel.SampleRate, Wpm = 26, SnrDb = D(o, "dsnr", 0), Jitter = 0.06, Seed = 7, PitchHz = 600 }.Generate(o.ContainsKey("long") ? $"CQ TEST {dbg} {dbg} TEST CQ TEST {dbg} {dbg} TEST CQ TEST {dbg} {dbg} TEST" : $"CQ TEST {dbg} {dbg} TEST");
                 var st = new DeepCwStream(model, 600, 0.5);
                 var sb = new System.Text.StringBuilder(); st.Text += s => sb.Append(s);
                 st.Process(x); st.Flush();

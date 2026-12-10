@@ -142,7 +142,7 @@ namespace HfSunSdr.Morse
                 int seen = 0;
                 foreach (var site in g) if (site.Occ.Exists(o => o.Greedy == gb)) seen++;
                 // letto uguale in due posti: vale anche se un nominativo noto gli somiglia (come oggi)
-                bool sure = seen >= 2 && seen == g.Count;
+                bool sure = seen >= 2;
                 if (!sure && ((gs - Prior(gb)) / g.Count < -MaxCost || gs - second < MinMargin)) continue;
                 var w = winners.TryGetValue(gb, out var prev) ? prev : (sites: 0, score: 0.0, known, margin: 0.0);
                 winners[gb] = (w.sites + g.Count, w.score + gs, known, Math.Max(w.margin, gs - second));
@@ -219,6 +219,7 @@ namespace HfSunSdr.Morse
                         }
                     }
                     if (w.Length < 3 || w.Length > 10) continue;
+                    if (spans[cj].End > completeFrame) continue;   // la parola unita alla vicina non è ancora finita
                     var key = (spans[ci].Start, spans[cj].End, w);
                     if (_occCache.TryGetValue(key, out var cached))
                     {
