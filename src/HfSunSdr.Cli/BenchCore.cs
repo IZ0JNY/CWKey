@@ -88,6 +88,44 @@ namespace HfSunSdr.Cli
             return 0;
         }
 
+        /// <summary>
+        /// Taratura del pulsante «Trust»: punteggio di qualità della riga contro l'errore vero sui caratteri.
+        /// sunkey-cli bench-trust [--n 8]
+        /// </summary>
+        public static int Trust(Dictionary<string, string> o)
+        {
+            using var model = DeepCwModel.TryLoad() ?? throw new System.IO.FileNotFoundException("model_narrow.onnx");
+            const int R = DeepCwModel.SampleRate;
+            int n = (int)D(o, "n", 8);
+            string[] msgs = { "CQ CQ DE IZ0JNY IZ0JNY K", "TU 5NN 14 TEST EA1EYL", "R TNX FER QSO NAME IVAN QTH ROMA HW CPY BK", "UR RST 579 579 ANT DIPOLE PWR 100 W ES WX SUNNY 73 TU", "TEST DL1ABC DL1ABC TEST" };
+            Console.WriteLine("SNR      CER     testo   DeepCW  punteggio  mostrate(>=" + DecodeQuality.Threshold + ")");
+            foreach (double snr in new[] { 6.0, 0, -3, -6, -9, -12, -40 })
+            {
+                double cer = 0, ws = 0, cf = 0, sc = 0; int shown = 0, nw = 0, nc = 0;
+                object lk = new();
+                Parallel.For(0, n, k =>
+                {
+                    string msg = msgs[k % msgs.Length] + " " + msgs[(k + 2) % msgs.Length];
+                    var x = new MorseSynth { SampleRate = R, Wpm = 22 + k % 8, SnrDb = snr, Jitter = 0.06, Seed = k + 1, PitchHz = 600 }.Generate(msg);
+                    var st = new DeepCwStream(model, 600, 0.5);
+                    var sb = new System.Text.StringBuilder();
+                    st.Text += t => sb.Append(t);
+                    st.Process(x); st.Flush();
+                    string txt = string.Join(' ', sb.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+                    double w = DecodeQuality.WordScore(txt), c = DecodeQuality.Confidence(st.Snapshot()), s = DecodeQuality.Score(txt, st);
+                    lock (lk)
+                    {
+                        cer += Math.Min(1, Cer(msg, txt)); sc += s; if (s >= DecodeQuality.Threshold) shown++;
+                        if (!double.IsNaN(w)) { ws += w; nw++; }
+                        if (!double.IsNaN(c)) { cf += c; nc++; }
+                    }
+                    if (o.ContainsKey("v")) Console.WriteLine($"   {snr,4} {s,5:0} {txt}");
+                });
+                Console.WriteLine($"{(snr < -30 ? "rumore" : snr + " dB"),-7} {cer / n * 100,5:0} %  {(nw > 0 ? ws / nw * 100 : 0),5:0}   {(nc > 0 ? cf / nc * 100 : 0),5:0}   {sc / n,6:0}     {shown}/{n}");
+            }
+            return 0;
+        }
+
         private static double Cer(string a, string b)
         {
             var d = new int[a.Length + 1, b.Length + 1];

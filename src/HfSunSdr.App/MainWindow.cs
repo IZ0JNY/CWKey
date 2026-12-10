@@ -156,7 +156,7 @@ namespace HfSunSdr.App
         // nominativi già collegati, dal proprio file .adi (in memoria)
         private readonly HfSunSdr.Logging.WorkedLog _worked = new();
         private readonly SolidColorBrush _newBrush = new(Colors.LawnGreen), _bandBrush = new(Colors.Yellow), _dupeBrush = new(Colors.Gray);
-        private readonly ToggleButton _contest, _b599, _onlyCq, _onlyNew, _pileBtn;
+        private readonly ToggleButton _contest, _b599, _onlyCq, _onlyNew, _onlyCalls, _pileBtn;
         // pile-up: riconosciuto dallo skimmer (si spegne da solo un minuto dopo) oppure acceso/spento a mano col tasto
         private bool? _pileManual;
         private HfSunSdr.Spots.PileupInfo? _pileInfo;
@@ -520,10 +520,15 @@ namespace HfSunSdr.App
             _onlyCq = new ToggleButton { Content = "CQ only", IsChecked = s.SkimOnlyCq, FontSize = 10, Padding = new Thickness(6, 1), Margin = new Thickness(0, 0, 3, 0) };
             ToolTip.SetTip(_onlyCq, Lang.T("Mostra solo le stazioni che chiamano CQ (o TEST)", "Shows only stations calling CQ (or TEST)", "Muestra solo las estaciones que llaman CQ (o TEST)", "N'affiche que les stations qui appellent CQ (ou TEST)", "Показывает только станции, дающие CQ (или TEST)", "Zeigt nur Stationen, die CQ (oder TEST) rufen"));
             _onlyCq.Click += (_, _) => { _s.SkimOnlyCq = _onlyCq.IsChecked == true; _dirty = true; UpdateSkimmer(); };
+            _onlyCalls = new ToggleButton { Content = "Trust", IsChecked = s.SkimTrust, FontSize = 10, Padding = new Thickness(6, 1), Margin = new Thickness(0, 0, 3, 0) };
+            ToolTip.SetTip(_onlyCalls, Lang.T("Trust: mostra solo le righe decodificate bene (nominativo affidabile, oppure testo leggibile secondo la sicurezza di DeepCW e le parole sensate). Spento: si vedono tutte", "Trust: shows only well decoded rows (trusted callsign, or readable text by DeepCW confidence and sensible words). Off: all rows are shown", "Trust: muestra solo las filas bien decodificadas (indicativo fiable, o texto legible según la seguridad de DeepCW y las palabras con sentido). Apagado: se ven todas", "Trust : n'affiche que les lignes bien décodées (indicatif fiable, ou texte lisible selon la confiance de DeepCW et les mots sensés). Éteint : toutes les lignes s'affichent", "Trust: показывает только хорошо декодированные строки (надёжный позывной или читаемый текст по уверенности DeepCW и осмысленным словам). Выкл.: видны все", "Trust: zeigt nur gut dekodierte Zeilen (verlässliches Rufzeichen oder lesbarer Text nach DeepCW-Sicherheit und sinnvollen Wörtern). Aus: alle Zeilen sichtbar"));
+            _onlyCalls.Click += (_, _) => { _s.SkimTrust = _onlyCalls.IsChecked == true; _dirty = true; UpdateSkimmer(); };
             DockPanel.SetDock(_onlyNew, Dock.Right);
             DockPanel.SetDock(_onlyCq, Dock.Right);
+            DockPanel.SetDock(_onlyCalls, Dock.Right);
             skBar.Children.Add(_onlyNew);
             skBar.Children.Add(_onlyCq);
+            skBar.Children.Add(_onlyCalls);
             // larghezza di banda dello skimmer: un clic e riparte con la nuova larghezza
             var bwButtons = new List<(ToggleButton b, int rate)>();
             foreach (int rate in new[] { 48000, 96000, 192000 })
@@ -1848,6 +1853,7 @@ namespace HfSunSdr.App
                 bool isCq = IsCq(text0);
                 // filtri «solo CQ» e «solo nuovi» (i doppi su questa banda spariscono)
                 if (_s.SkimOnlyCq && !isCq) continue;
+                if (_s.SkimTrust && call0 == null && !HfSunSdr.Morse.DecodeQuality.Acceptable(text0, c.DeepStream)) continue;   // «Trust»: solo righe con nominativo affidabile o testo leggibile
                 if (_s.SkimOnlyNew && (call0 == null || _worked.Status(call0, band) == HfSunSdr.Logging.WorkedStatus.Dupe)) continue;
                 seen.Add(c.Id);
                 if (!_rowById.TryGetValue(c.Id, out var r))

@@ -54,6 +54,7 @@ namespace HfSunSdr.Cli
                     case "bench-core": return BenchCore.Run(opt);
                     case "bench-clean": return BenchCore.Clean(opt);
                     case "bench-load": return BenchCore.Load(opt);
+                    case "bench-trust": return BenchCore.Trust(opt);
                     case "probe": return Probe(opt);
                     case "passband":
                         {

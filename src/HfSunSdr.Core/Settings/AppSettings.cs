@@ -206,6 +206,8 @@ namespace HfSunSdr.Settings
         /// <summary>Skimmer: mostra solo chi chiama CQ / solo i nominativi mai collegati.</summary>
         public bool SkimOnlyCq { get; set; }
         public bool SkimOnlyNew { get; set; }
+        /// <summary>Skimmer: «Trust» mostra solo le righe con nominativo affidabile o testo leggibile (DecodeQuality). Acceso di serie.</summary>
+        public bool SkimTrust { get; set; } = true;
         /// <summary>Modo contest: Invio manda la macro giusta (CQ → scambio → TU e log), il progressivo sale dopo il log.</summary>
         public bool ContestMode { get; set; }
         /// <summary>Inizio del contest in corso (UTC): il pannello Contest conta i QSO del file .adi da qui in poi. Si fissa accendendo Contest dopo più di 4 giorni, o con ↺.</summary>
