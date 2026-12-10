@@ -1,0 +1,212 @@
+// HF-Sun-SDR — banco di prova del motore di decodifica di CWK Core
+// Copyright (C) 2026 IZ0JNY
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using HfSunSdr.Dsp;
+using HfSunSdr.Morse;
+
+namespace HfSunSdr.Cli
+{
+    /// <summary>
+    /// Nominativi veri (dal database SCP) e qualcuno sconosciuto, mandati in CW con rumore a vari livelli;
+    /// per ogni metodo si conta: nominativo giusto, sbagliato, nessuno.
+    /// sunkey-cli bench-core [--scp data/SCP.DB] [--n 60] [--snr -8,-6,-4,-2,0] [--unknown 0.2] [--seed 1]
+    /// </summary>
+    internal static class BenchCore
+    {
+        private static double D(Dictionary<string, string> o, string k, double def) =>
+            o.TryGetValue(k, out var v) && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out double x) ? x : def;
+
+        private static CallReader Reader(Dictionary<string, string> o, CallDatabase db, bool rep) => new(db)
+        {
+            CombineRepeats = rep, KnownBonus = D(o, "kb", 3), RateBonus = D(o, "rb", 0.5), MaxCost = D(o, "maxcost", 2), MinMargin = D(o, "margin", 1),
+        };
+
+        /// <summary>
+        /// Strada 3: segnali con disturbi (QRN, stazione forte vicina con i click) con e senza la pulizia.
+        /// sunkey-cli bench-clean [--n 6]
+        /// </summary>
+        public static int Clean(Dictionary<string, string> o)
+        {
+            using var model = DeepCwModel.TryLoad() ?? throw new System.IO.FileNotFoundException("model_narrow.onnx");
+            const string msg = "CQ TEST IZ0JNY IZ0JNY TEST EA1EYL 5NN 14 TU DL1ABC";
+            const string other = "TEST OK1RR OK1RR TEST OK1RR 5NN 15 TU QRZ TEST OK1RR TEST OK1RR OK1RR";
+            const int R = DeepCwModel.SampleRate;
+            int n = (int)D(o, "n", 6);
+            DeepCwStream.BlankerThreshold = D(o, "thr", 4); DeepCwStream.MaxBlankFrames = (int)D(o, "maxf", 4); DeepCwStream.BlankerQuantile = D(o, "q", 0.4);
+            float[] Sig(int seed, double snr) => new MorseSynth { SampleRate = R, Wpm = 26, SnrDb = snr, Jitter = 0.06, Seed = seed, PitchHz = 600 }.Generate(msg);
+            float[] Near(int seed, double off, double rise, double db) => new MorseSynth { SampleRate = R, Wpm = 32, Amplitude = 0.5 * Math.Pow(10, db / 20), RiseMs = rise, Seed = seed + 50, PitchHz = 600 + off, LeadInMs = 300 }.Generate(other + " " + other);
+            float[] Qrn(float[] x, int seed, double perSec, double db)
+            {
+                var y = (float[])x.Clone();
+                var rnd = new Random(seed + 99);
+                double amp = 0.5 * Math.Pow(10, db / 20);
+                for (int i = 0; i < y.Length; i++)
+                    if (rnd.NextDouble() < perSec / R)
+                    {
+                        double a = amp * (0.3 + rnd.NextDouble()), tau = R * (0.001 + 0.004 * rnd.NextDouble());
+                        for (int k = 0; k < tau * 5 && i + k < y.Length; k++) y[i + k] += (float)(a * Math.Exp(-k / tau) * (rnd.NextDouble() * 2 - 1));
+                    }
+                return y;
+            }
+            float[] Mix(float[] a, float[] b) { var r = (float[])a.Clone(); for (int i = 0; i < r.Length && i < b.Length; i++) r[i] += b[i]; return r; }
+            var scen = new List<(string name, Func<int, float[]> make)>
+            {
+                ("solo rumore, SNR 0 dB", s => Sig(s, 0)),
+                ("solo rumore, SNR -3 dB", s => Sig(s, -3)),
+                ("QRN 5 colpi/s +30 dB, SNR 6 dB", s => Qrn(Sig(s, 6), s, 5, 30)),
+                ("QRN 10 colpi/s +30 dB, SNR 3 dB", s => Qrn(Sig(s, 3), s, 10, 30)),
+                ("QRN 20 colpi/s +25 dB, SNR 6 dB", s => Qrn(Sig(s, 6), s, 20, 25)),
+                ("vicina +30 dB a 250 Hz, click, SNR 6", s => Mix(Sig(s, 6), Near(s, 250, 0.3, 30))),
+                ("vicina +30 dB a 150 Hz, click, SNR 6", s => Mix(Sig(s, 6), Near(s, 150, 0.3, 30))),
+                ("vicina +30 dB a 150 Hz, morbida, SNR 6", s => Mix(Sig(s, 6), Near(s, 150, 5, 30))),
+                ("vicina +20 dB a 100 Hz, click, SNR 6", s => Mix(Sig(s, 6), Near(s, 100, 0.3, 20))),
+            };
+            Console.WriteLine($"errore sui caratteri (CER), {n} prove per riga        senza    con pulizia");
+            foreach (var (name, make) in scen)
+            {
+                var e = new double[2];
+                Parallel.For(0, n * 2, k =>
+                {
+                    int seed = k / 2 + 1; bool bl = (k & 1) == 1;
+                    var x = make(seed);
+                    var st = new DeepCwStream(model, 600, 0.5) { Blanker = bl };
+                    var sb = new System.Text.StringBuilder();
+                    st.Text += t => sb.Append(t);
+                    st.Process(x); st.Flush();
+                    double c = Cer(msg, string.Join(' ', sb.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+                    lock (e) e[bl ? 1 : 0] += Math.Min(1, c);
+                    if (o.ContainsKey("v") && seed == 1) Console.WriteLine($"   {(bl ? "con" : "senza")}: {sb}");
+                });
+                Console.WriteLine($"{name,-44} {e[0] / n * 100,6:0.0} %  {e[1] / n * 100,6:0.0} %");
+            }
+            return 0;
+        }
+
+        private static double Cer(string a, string b)
+        {
+            var d = new int[a.Length + 1, b.Length + 1];
+            for (int i = 0; i <= a.Length; i++) d[i, 0] = i;
+            for (int j = 0; j <= b.Length; j++) d[0, j] = j;
+            for (int i = 1; i <= a.Length; i++)
+                for (int j = 1; j <= b.Length; j++)
+                    d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+            return (double)d[a.Length, b.Length] / a.Length;
+        }
+
+        public sealed record Trial(string Call, bool Known, string Template, double Snr, int Seed, double Wpm);
+
+        public static int Run(Dictionary<string, string> o)
+        {
+            string scp = o.TryGetValue("scp", out var sp) ? sp : "data/SCP.DB";
+            var db = CallDatabase.Load(scp) ?? throw new System.IO.FileNotFoundException(scp);
+            using var model = DeepCwModel.TryLoad() ?? throw new System.IO.FileNotFoundException("model_narrow.onnx");
+            int n = (int)D(o, "n", 60);
+            var snrs = (o.TryGetValue("snr", out var ss) ? ss : "-8,-6,-4,-2,0").Split(',').Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+            double unk = D(o, "unknown", 0.2);
+            var rnd = new Random((int)D(o, "seed", 1));
+            // nominativi attivi (pesati come capita in banda: i più attivi più spesso)
+            var all = db.All.Where(kv => kv.Value >= 5 && kv.Key.Length >= 4 && kv.Key.Length <= 7 && !kv.Key.Contains('/')).ToList();
+            string Pick()
+            {
+                for (; ; ) { var kv = all[rnd.Next(all.Count)]; if (rnd.NextDouble() < Math.Min(1, kv.Value / 200.0) + 0.2) return kv.Key; }
+            }
+            string Unknown()
+            {
+                for (; ; )
+                {
+                    string c = Pick();
+                    var ch = c.ToCharArray();
+                    ch[^1] = (char)('A' + rnd.Next(26));
+                    string u = new string(ch);
+                    if (!db.Contains(u)) return u;
+                }
+            }
+            if (o.TryGetValue("debug", out var dbg))
+            {
+                var x = new MorseSynth { SampleRate = DeepCwModel.SampleRate, Wpm = 26, SnrDb = D(o, "dsnr", 0), Jitter = 0.06, Seed = 7, PitchHz = 600 }.Generate($"CQ TEST {dbg} {dbg} TEST");
+                var st = new DeepCwStream(model, 600, 0.5);
+                var sb = new System.Text.StringBuilder(); st.Text += s => sb.Append(s);
+                st.Process(x); st.Flush();
+                Console.WriteLine(sb);
+                var rd = new CallReader(db);
+                foreach (var oc in rd.Occurrences(st.Committed, st.LogProbRow))
+                {
+                    Console.Write($"[{oc.From}-{oc.To}] «{oc.Greedy}»:");
+                    foreach (var c in oc.Scores.Keys.ToList()) Console.Write($" {c}={CallReader.SpotScore(c, oc.From, oc.To, st.LogProbRow):0.0}{(db.Contains(c) ? "*" : "")}");
+                    Console.WriteLine();
+                }
+                Console.WriteLine($"→ {rd.Best(st)}");
+                return 0;
+            }
+            var templates = new[] { "CQ TEST {0} {0} TEST", "TU {0} TEST" };
+            var trials = new List<Trial>();
+            foreach (var t in templates)
+                foreach (double snr in snrs)
+                    for (int i = 0; i < n; i++)
+                    {
+                        bool known = rnd.NextDouble() >= unk;
+                        trials.Add(new Trial(known ? Pick() : Unknown(), known, t, snr, rnd.Next(1, 1 << 30), 20 + rnd.Next(15)));
+                    }
+            var methods = new List<(string name, Func<DeepCwStream, string, string?> read)>
+            {
+                ("oggi (1.2)", (st, text) => Callsign.Find(text, db)),
+                ("1: rilettura", (st, text) => Reader(o, db, false).Best(st)?.Call),
+                ("1+2: + ripetizioni", (st, text) => Reader(o, db, true).Best(st)?.Call),
+            };
+            var res = new (int ok, int bad, int none)[methods.Count, trials.Count];
+            var texts = new string[trials.Count];
+            Parallel.For(0, trials.Count, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
+            {
+                var tr = trials[i];
+                var x = new MorseSynth { SampleRate = DeepCwModel.SampleRate, Wpm = tr.Wpm, SnrDb = tr.Snr, Jitter = 0.06, Seed = tr.Seed, PitchHz = 600 }
+                    .Generate(string.Format(CultureInfo.InvariantCulture, tr.Template, tr.Call));
+                var st = new DeepCwStream(model, 600, 0.5);
+                var sb = new System.Text.StringBuilder();
+                st.Text += s => sb.Append(s);
+                st.Process(x); st.Flush();
+                string text = sb.ToString().Trim();
+                texts[i] = text;
+                for (int m = 0; m < methods.Count; m++)
+                {
+                    string? got = methods[m].read(st, text);
+                    res[m, i] = got == null ? (0, 0, 1) : got == tr.Call ? (1, 0, 0) : (0, 1, 0);
+                }
+            });
+            foreach (var t in templates)
+            {
+                Console.WriteLine($"\n«{t}»   giusti / sbagliati su {n} per livello (SNR in 500 Hz)");
+                Console.Write($"{"metodo",-22}");
+                foreach (double snr in snrs) Console.Write($"{snr,10:0} dB");
+                Console.WriteLine("      totale");
+                for (int m = 0; m < methods.Count; m++)
+                {
+                    Console.Write($"{methods[m].name,-22}");
+                    int to = 0, tb = 0;
+                    foreach (double snr in snrs)
+                    {
+                        int ok = 0, bad = 0;
+                        for (int i = 0; i < trials.Count; i++)
+                            if (trials[i].Template == t && trials[i].Snr == snr) { ok += res[m, i].ok; bad += res[m, i].bad; }
+                        to += ok; tb += bad;
+                        Console.Write($"{ok,7} /{bad,3}");
+                    }
+                    Console.WriteLine($"   {to,5} /{tb,3}");
+                }
+            }
+            if (o.ContainsKey("v"))
+                for (int i = 0; i < trials.Count; i++)
+                {
+                    var tr = trials[i];
+                    string marks = string.Concat(Enumerable.Range(0, methods.Count).Select(m => res[m, i].ok == 1 ? "+" : res[m, i].bad == 1 ? "x" : "."));
+                    Console.WriteLine($"{tr.Snr,4} {marks} {tr.Call,-8} {(tr.Known ? "" : "(nuovo)"),-8} | {texts[i]}");
+                }
+            return 0;
+        }
+    }
+}

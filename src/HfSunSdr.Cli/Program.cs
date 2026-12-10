@@ -50,6 +50,8 @@ namespace HfSunSdr.Cli
                     case "bench-skimmer": return BenchSkimmer(opt);
                     case "deepcw": return DeepDecode(args[1], opt);
                     case "bench-hard": return BenchHard(opt);
+                    case "bench-core": return BenchCore.Run(opt);
+                    case "bench-clean": return BenchCore.Clean(opt);
                     case "probe": return Probe(opt);
                     case "passband":
                         {
