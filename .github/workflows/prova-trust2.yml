@@ -1,0 +1,64 @@
+name: Prova Trust con segnali deboli (temporaneo)
+on:
+  push:
+    branches: [claude/project-thread-mnqe23]
+    paths: ['.github/workflows/prova-trust22.yml']
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish -p:Edition=EESDR
+      - run: dotnet publish src/HfSunSdr.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o cli
+      - name: Prove sull'exe con foto dello schermo
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue prova-trust2
+          New-Item -ItemType Directory -Force prova-trust2 | Out-Null
+          $out = "prova-trust2/esito.txt"
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing,UIAutomationClient,UIAutomationTypes
+          $d = Join-Path $env:APPDATA "HF-Sun-SDR"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          $set = Join-Path $d "settings.json"
+          $docs = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "CWKey"
+          $exe = "publish\CWK-EESDR.exe"
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("prova-trust2/$n.png"); Write-Host "foto $n" }
+          function Find($name) { $root = [System.Windows.Automation.AutomationElement]::RootElement; $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name); return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c) }
+          function Click($name) {
+            $e = Find $name
+            if ($e -eq $null) { "tasto «$name» NON trovato" | Tee-Object -Append $out; return }
+            try { $p = $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern); $p.Invoke(); "clic «$name»" | Tee-Object -Append $out; return } catch { }
+            try { $p = $e.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern); $p.Toggle(); "toggle «$name»" | Tee-Object -Append $out } catch { "«$name» senza pattern" | Tee-Object -Append $out }
+          }
+          # Trust: 40 stazioni deboli (SNR 0 dB), stessa finestra con Trust acceso (di serie) e poi spento
+          $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001","--stations","40","--snr","-6","--scp","data\SCP.DB","--key","prova-trust2\nominativi-giusti.txt" -PassThru
+          Start-Sleep 5
+          Remove-Item -Force -ErrorAction SilentlyContinue $set
+          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","SkimmerOn":true,"IqRate":48000,"WinX":0,"WinY":0,"WinW":1020,"WinH":740}' | Set-Content $set
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 150
+          Shot "6-trust-acceso"
+          Click "Trust"; Start-Sleep 4
+          Shot "7-trust-spento"
+          Click "Trust"; Start-Sleep 4
+          Shot "8-trust-riacceso"
+          $p.Refresh()
+          "Trust: titolo «$($p.MainWindowTitle)», ancora vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
+          Stop-Process -Id $sim.Id -Force
+          Get-ChildItem -Recurse $docs -Filter "*-log*.txt" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName prova-trust2/ }
+          (Get-Item $exe).VersionInfo.FileVersion | Tee-Object -Append $out
+          New-Item -ItemType Directory -Force test | Out-Null
+      - name: Salva nel ramo
+        shell: bash
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A -f prova-trust2
+          git commit -m "Prova CWK for EESDR 1.3 aspetto PRO + Trust: foto, registri e zip dalla macchina Windows [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-mnqe23 && git push origin HEAD:claude/project-thread-mnqe23 && break; sleep 5; done
