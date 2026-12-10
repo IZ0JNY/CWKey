@@ -21,6 +21,21 @@ namespace HfSunSdr
         public const string AdiFile = "cwkeymb1.adi";
         /// <summary>Il log delle versioni con il vecchio nome: se c'è si continua a usare quello.</summary>
         public const string OldAdiPath = "SunKeyMB1/sunkeymb1.adi";
+#elif EESDR
+        /// <summary>CWK for EESDR (dalla 1.3): solo le radio Expert Electronics (SunSDR via TCI e SunSDR MB1).
+        /// Stesse impostazioni, stesso log e stessa cartella Documenti di CWKey: chi viene dalla 1.2 ritrova tutto.</summary>
+        public const string Name = "CWK for EESDR";
+        public const bool IsMB1 = false;
+        public const string TagPrefix = "eesdr-v";
+        public const string SettingsFolder = "HF-Sun-SDR";
+        public const string AdiFile = "cwkey.adi";
+        public const string OldAdiPath = "SunKey/sunkey.adi";
+        /// <summary>Nome senza spazi per file, cartelle e intestazioni (CWK-EESDR-1.3-Setup.exe).</summary>
+        public const string FileName = "CWK-EESDR";
+        public const string DocsFolder = "CWKey";
+        public const bool IsSideEdition = true;
+        /// <summary>Elenco delle radio ridotto ai SunSDR (prime due voci di AppSettings.RadioKeys).</summary>
+        public const bool OnlyExpertSdr = true;
 #else
         public const string Name = "CWKey";
         public const bool IsMB1 = false;
@@ -30,10 +45,14 @@ namespace HfSunSdr
         public const string AdiFile = "cwkey.adi";
         public const string OldAdiPath = "SunKey/sunkey.adi";
 #endif
+#if !EESDR
+        public const string FileName = Name;
         /// <summary>Cartella in Documenti (registrazioni, log ADIF, MASTER.SCP scaricato).</summary>
         public const string DocsFolder = Name;
         /// <summary>Edizione con release proprie (tag con prefisso), che non sono la «latest» del repository.</summary>
         public const bool IsSideEdition = IsMB1;
+        public const bool OnlyExpertSdr = false;
+#endif
 
         /// <summary>La radio scelta nelle impostazioni è un FlexRadio (API SmartSDR) invece di un SunSDR (TCI).</summary>
         public static volatile bool Flex;
@@ -47,6 +66,12 @@ namespace HfSunSdr
         /// <summary>La radio scelta è collegata via TCI a un altro programma (deskHPSDR, piHPSDR, Quisk…).</summary>
         public static volatile bool OtherTci;
         public static string RadioApp => Flex ? "SmartSDR" : Icom ? "Icom" : Yaesu ? "FTDX10" : Thetis ? "Thetis" : OtherTci ? Lang.T("il programma TCI", "the TCI program", "el programa TCI", "le programme TCI", "программа TCI", "das TCI-Programm") : "ExpertSDR3";
+        /// <summary>Testi con «CWKey» scritto dentro: nelle altre edizioni diventa il loro nome (CWK for EESDR).</summary>
+        public static string N(string s) => Name == "CWKey" ? s : s.Replace("CWKey", Name);
+        /// <summary>«sviluppato da …» sotto il nome e nel titolo: dalla 1.3 (CWK for EESDR) Ivan IZ0JNY e Yasu JI0VIF.</summary>
+        public static string DevelopedBy => OnlyExpertSdr
+            ? Lang.T("sviluppato da Ivan IZ0JNY e Yasu JI0VIF", "developed by Ivan IZ0JNY and Yasu JI0VIF", "desarrollado por Ivan IZ0JNY y Yasu JI0VIF", "développé par Ivan IZ0JNY et Yasu JI0VIF", "разработчики Ivan IZ0JNY и Yasu JI0VIF", "entwickelt von Ivan IZ0JNY und Yasu JI0VIF")
+            : Lang.T("sviluppato da IZ0JNY", "developed by IZ0JNY", "desarrollado por IZ0JNY", "développé par IZ0JNY", "разработчик IZ0JNY", "entwickelt von IZ0JNY");
         /// <summary>Il collegamento con la radio: TCI o l'API di SmartSDR.</summary>
         public static string Link => Flex ? "SmartSDR" : Icom ? "CI-V" : Yaesu ? "CAT" : "TCI";
     }

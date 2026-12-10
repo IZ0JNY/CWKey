@@ -85,7 +85,7 @@ namespace HfSunSdr.App
                 System.IO.Directory.CreateDirectory(dir);
                 string file = System.IO.Path.Combine(dir, "MASTER.SCP");
                 using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-                http.DefaultRequestHeaders.UserAgent.ParseAdd(HfSunSdr.Brand.Name + "/" + (typeof(Engine).Assembly.GetName().Version?.ToString(3) ?? "0"));
+                http.DefaultRequestHeaders.UserAgent.ParseAdd(HfSunSdr.Brand.FileName + "/" + (typeof(Engine).Assembly.GetName().Version?.ToString(3) ?? "0"));
                 byte[] data = http.GetByteArrayAsync("https://www.supercheckpartial.com/MASTER.SCP").GetAwaiter().GetResult();
                 if (data.Length < 10000) return null;
                 System.IO.File.WriteAllBytes(file + ".tmp", data);
@@ -206,7 +206,7 @@ namespace HfSunSdr.App
             if (c.Length == 0) c = "NOCALL";
             string r = (radio ?? "").Trim().ToLowerInvariant() switch { "mb1" => "MB1", "flex" => "Flex", "icom" => "Icom", "ic7300" => "IC-7300", "ftdx10" => "FTDX10", "thetis" => "Thetis", "tci" => "TCI", _ => "SunSDR" };
             if (HfSunSdr.Settings.AppSettings.Session.Length > 0) r += "_" + HfSunSdr.Settings.AppSettings.Session;   // più copie di CWKey: un registro per sessione
-            return $"{HfSunSdr.Brand.Name.ToLowerInvariant()}-log_{c}_{r}_{when:yyyy-MM-dd_HHmm}.txt";
+            return $"{HfSunSdr.Brand.FileName.ToLowerInvariant()}-log_{c}_{r}_{when:yyyy-MM-dd_HHmm}.txt";
         }
 
         /// <summary>Tiene solo gli ultimi registri (per data di modifica).</summary>
@@ -214,7 +214,7 @@ namespace HfSunSdr.App
         {
             try
             {
-                var old = new System.IO.DirectoryInfo(dir).GetFiles(HfSunSdr.Brand.Name.ToLowerInvariant() + "-log_*.txt")
+                var old = new System.IO.DirectoryInfo(dir).GetFiles(HfSunSdr.Brand.FileName.ToLowerInvariant() + "-log_*.txt")
                     .Where(x => !string.Equals(x.FullName, current, StringComparison.OrdinalIgnoreCase))
                     .OrderByDescending(x => x.LastWriteTimeUtc).Skip(9);
                 foreach (var x in old) { try { x.Delete(); } catch { } }

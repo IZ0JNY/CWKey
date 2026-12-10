@@ -203,7 +203,7 @@ namespace HfSunSdr.App
             _s = s;
             _engine = new Engine(s);
             _engine.IcomDriverMissing += m => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowIcomDriver(m));
-            Title = Lang.T($"{HfSunSdr.Brand.Name} · sviluppato da IZ0JNY", $"{HfSunSdr.Brand.Name} · developed by IZ0JNY", $"{HfSunSdr.Brand.Name} · desarrollado por IZ0JNY", $"{HfSunSdr.Brand.Name} · développé par IZ0JNY", $"{HfSunSdr.Brand.Name} · разработчик IZ0JNY", $"{HfSunSdr.Brand.Name} · entwickelt von IZ0JNY");
+            Title = $"{HfSunSdr.Brand.Name} · {HfSunSdr.Brand.DevelopedBy}";
             if (AppSettings.Session.Length > 0) Title = $"{HfSunSdr.Brand.Name} · {AppSettings.Session} · " + Title[(HfSunSdr.Brand.Name.Length + 3)..];   // la sessione nel titolo, per distinguere le copie
             // build di prova riservata a una persona: la scritta (per esempio «IZ0JNY per IT9EQO, uso esclusivo») nel titolo
             foreach (var md in System.Reflection.CustomAttributeExtensions.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>(typeof(MainWindow).Assembly))
@@ -318,7 +318,7 @@ namespace HfSunSdr.App
                 "Split an / aus. An: du sendest auf der TX-Frequenz unter der Frequenz (falls keine, 1 kHz höher). Geht auch mit Rechtsklick auf den Skimmer an"));
             _split.Click += (_, _) => ToggleSplit();
             _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new Thickness(6, 1), FontSize = 11 };
-            ToolTip.SetTip(_b599, Lang.T("Funzione 599: acceso, CWKey segna con le frecce rossa (1, ultimo) e arancione (2, penultimo) dove ha sentito gli ultimi rapporti 599 o 5NN, e li usa per il Pile Up. Spento: niente frecce, niente spot 599 e niente analisi dei 599", "599 function: on, CWKey marks with the red (1, last) and orange (2, previous) arrows where it heard the last 599 or 5NN reports, and uses them for Pile Up. Off: no arrows, no 599 spots and no 599 analysis", "Función 599: activada, CWKey marca con las flechas roja (1, último) y naranja (2, penúltimo) dónde ha oído los últimos reportes 599 o 5NN, y los usa para Pile Up. Desactivada: sin flechas, sin spots 599 y sin análisis 599", "Fonction 599 : activée, CWKey marque avec les flèches rouge (1, dernier) et orange (2, avant-dernier) où il a entendu les derniers reports 599 ou 5NN, et les utilise pour Pile Up. Désactivée : pas de flèches, pas de spots 599 et pas d'analyse des 599", "Функция 599: включена — CWKey отмечает красной (1, последний) и оранжевой (2, предпоследний) стрелками, где он слышал последние рапорты 599 или 5NN, и использует их для Pile Up. Выключена: без стрелок, без спотов 599 и без анализа 599", "599-Funktion: an, markiert CWKey mit dem roten (1, letztes) und orangen (2, vorletztes) Pfeil, wo es die letzten 599- oder 5NN-Rapporte gehört hat, und nutzt sie für Pile Up. Aus: keine Pfeile, keine 599-Spots und keine 599-Auswertung"));
+            ToolTip.SetTip(_b599, HfSunSdr.Brand.N(Lang.T("Funzione 599: acceso, CWKey segna con le frecce rossa (1, ultimo) e arancione (2, penultimo) dove ha sentito gli ultimi rapporti 599 o 5NN, e li usa per il Pile Up. Spento: niente frecce, niente spot 599 e niente analisi dei 599", "599 function: on, CWKey marks with the red (1, last) and orange (2, previous) arrows where it heard the last 599 or 5NN reports, and uses them for Pile Up. Off: no arrows, no 599 spots and no 599 analysis", "Función 599: activada, CWKey marca con las flechas roja (1, último) y naranja (2, penúltimo) dónde ha oído los últimos reportes 599 o 5NN, y los usa para Pile Up. Desactivada: sin flechas, sin spots 599 y sin análisis 599", "Fonction 599 : activée, CWKey marque avec les flèches rouge (1, dernier) et orange (2, avant-dernier) où il a entendu les derniers reports 599 ou 5NN, et les utilise pour Pile Up. Désactivée : pas de flèches, pas de spots 599 et pas d'analyse des 599", "Функция 599: включена — CWKey отмечает красной (1, последний) и оранжевой (2, предпоследний) стрелками, где он слышал последние рапорты 599 или 5NN, и использует их для Pile Up. Выключена: без стрелок, без спотов 599 и без анализа 599", "599-Funktion: an, markiert CWKey mit dem roten (1, letztes) und orangen (2, vorletztes) Pfeil, wo es die letzten 599- oder 5NN-Rapporte gehört hat, und nutzt sie für Pile Up. Aus: keine Pfeile, keine 599-Spots und keine 599-Auswertung")));
             _b599.Click += (_, _) =>
             {
                 _s.Show599 = _b599.IsChecked == true; _dirty = true;
@@ -435,7 +435,7 @@ namespace HfSunSdr.App
             ToolTip.SetTip(_cluster, Lang.T("Cluster sì / no: nominativi del DX cluster (via Log4OM) sulla cascata in azzurro ◆, accanto a quelli decodificati in verde. Indirizzo e porta in ⚙", "Cluster on / off: DX cluster callsigns (via Log4OM) on the waterfall in light blue ◆, next to the decoded ones in green. Address and port in ⚙", "Cluster activado / desactivado: indicativos del DX cluster (vía Log4OM) en la cascada en azul claro ◆, junto a los decodificados en verde. Dirección y puerto en ⚙", "Cluster activé / désactivé : indicatifs du DX cluster (via Log4OM) sur la cascade en bleu clair ◆, à côté des décodés en vert. Adresse et port dans ⚙", "Кластер вкл/выкл: позывные DX-кластера (через Log4OM) на водопаде голубым ◆ рядом с декодированными зелёными. Адрес и порт в ⚙", "Cluster an / aus: Rufzeichen aus dem DX-Cluster (über Log4OM) auf dem Wasserfall in Hellblau ◆, neben den dekodierten in Grün. Adresse und Port in ⚙"));
             _cluster.Click += (_, _) => { _s.ClusterOn = _cluster.IsChecked == true; _dirty = true; _engine.StartCluster(); UpdateLabels(); };
             var rec = new Button { Content = "● Rec", Padding = new Thickness(6, 0), FontSize = 10, Opacity = 0.8, Foreground = Brushes.IndianRed };
-            ToolTip.SetTip(rec, Lang.T($"Salva l'ultimo minuto di audio in un file WAV (Documenti › {HfSunSdr.Brand.Name}): mandalo se qualcosa non decodifica bene", $"Saves the last minute of audio to a WAV file (Documents › {HfSunSdr.Brand.Name}): send it if something does not decode well", $"Guarda el último minuto de audio en un archivo WAV (Documentos › {HfSunSdr.Brand.Name}): envíalo si algo no se decodifica bien", $"Enregistre la dernière minute d'audio dans un fichier WAV (Documents › {HfSunSdr.Brand.Name}) : envoyez-le si quelque chose se décode mal", $"Сохраняет последнюю минуту звука в WAV-файл (Документы › {HfSunSdr.Brand.Name}): пришлите его, если что-то плохо декодируется", $"Speichert die letzte Minute Audio in eine WAV-Datei (Dokumente › {HfSunSdr.Brand.Name}): schick sie, wenn etwas schlecht dekodiert wird"));
+            ToolTip.SetTip(rec, Lang.T($"Salva l'ultimo minuto di audio in un file WAV (Documenti › {HfSunSdr.Brand.DocsFolder}): mandalo se qualcosa non decodifica bene", $"Saves the last minute of audio to a WAV file (Documents › {HfSunSdr.Brand.DocsFolder}): send it if something does not decode well", $"Guarda el último minuto de audio en un archivo WAV (Documentos › {HfSunSdr.Brand.DocsFolder}): envíalo si algo no se decodifica bien", $"Enregistre la dernière minute d'audio dans un fichier WAV (Documents › {HfSunSdr.Brand.DocsFolder}) : envoyez-le si quelque chose se décode mal", $"Сохраняет последнюю минуту звука в WAV-файл (Документы › {HfSunSdr.Brand.DocsFolder}): пришлите его, если что-то плохо декодируется", $"Speichert die letzte Minute Audio in eine WAV-Datei (Dokumente › {HfSunSdr.Brand.DocsFolder}): schick sie, wenn etwas schlecht dekodiert wird"));
             rec.Click += (_, _) => SaveRecording();
             var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 2, 0) };
             clear.Margin = new Thickness(0);
@@ -579,7 +579,7 @@ namespace HfSunSdr.App
                     await tci.SetDdsAsync(to);
                 }
             };
-            _strip.LeftClicked += async hz => { if (_engine.Tci != null) await _engine.Tci.SetFreqAAsync(hz); };
+            _strip.LeftClicked += async hz => { if (_engine.Tci != null) { await _engine.Tci.SetFreqAAsync(hz); await CenterOnClickAsync(hz); } };
             _strip.RightClicked += async hz =>
             {
                 if (_engine.Tci == null) return;
@@ -680,7 +680,8 @@ namespace HfSunSdr.App
                 if (!(_s.FirstRunDone && _s.MyCall.Length > 0)) await ShowFirstRunAsync();
                 // 1.2: una volta sola, l'avviso che lo sviluppo si ferma qui (con il grazie ai sostenitori)
                 string ver = typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "";
-                if (_s.EndNoticeShownFor != ver)
+                // CWK for EESDR (1.3): lo sviluppo continua, l'avviso di fine sviluppo pubblico della 1.2 non si mostra
+                if (!HfSunSdr.Brand.OnlyExpertSdr && _s.EndNoticeShownFor != ver)
                 {
                     var en = new EndNoticeWindow { Topmost = Topmost };
                     en.Opened += (_, _) => en.Activate();
@@ -778,8 +779,20 @@ namespace HfSunSdr.App
                 _afcHold = DateTime.UtcNow.AddSeconds(2);
                 SelfQsy();
                 await _engine.Tci.SetFreqAAsync(r.FrequencyHz);
+                await CenterOnClickAsync(r.FrequencyHz);
             }
             }
+
+        /// <summary>Solo MB1, con la casella accesa: se la stazione cliccata è lontana dal centro del panorama, porta lì anche il centro (DDS) di ExpertSDR3.</summary>
+        private async System.Threading.Tasks.Task CenterOnClickAsync(long hz)
+        {
+            if (!_s.IsMb1 || !_s.CenterOnClick || hz <= 0) return;
+            if (_engine.Tci is not HfSunSdr.Tci.TciClient tci || tci.DdsHz <= 0) return;
+            long limit = Math.Clamp(_s.CenterOnClickKHz, 1, 100) * 1000L;
+            if (Math.Abs(hz - tci.DdsHz) <= limit) return;
+            Engine.LogToFile($"Clic su {hz} Hz, a più di {limit / 1000} kHz dal centro: centro del panorama {tci.DdsHz} → {hz} Hz");
+            await tci.SetDdsAsync(hz);
+        }
 
         /// <summary>Aggiunge allo schermo di decodifica il testo che lo skimmer aveva già decodificato su quella frequenza.</summary>
         private void CopyFromSkimmer(long hz, string? call, string text)
@@ -1449,7 +1462,7 @@ namespace HfSunSdr.App
                 string path = System.IO.Path.Combine(dir, $"rx-{DateTime.Now:yyyyMMdd-HHmmss}-{qrg / 1000.0:0.00}kHz-pitch{_engine.Receiver.PitchHz:0}.wav".Replace(',', '.'));
                 HfSunSdr.Dsp.WavFile.WriteMono16(path, a, HfSunSdr.Dsp.CwReceiver.Rate);
                 Log(Lang.T($"Registrato: {path}", $"Recorded: {path}", $"Grabado: {path}", $"Enregistré : {path}", $"Записано: {path}", $"Aufgenommen: {path}"));
-                _flash = Lang.T($"Salvato in Documenti › {HfSunSdr.Brand.Name}: ", $"Saved in Documents › {HfSunSdr.Brand.Name}: ", $"Guardado en Documentos › {HfSunSdr.Brand.Name}: ", $"Enregistré dans Documents › {HfSunSdr.Brand.Name} : ", $"Сохранено в Документы › {HfSunSdr.Brand.Name}: ", $"Gespeichert in Dokumente › {HfSunSdr.Brand.Name}: ") + System.IO.Path.GetFileName(path);
+                _flash = Lang.T($"Salvato in Documenti › {HfSunSdr.Brand.DocsFolder}: ", $"Saved in Documents › {HfSunSdr.Brand.DocsFolder}: ", $"Guardado en Documentos › {HfSunSdr.Brand.DocsFolder}: ", $"Enregistré dans Documents › {HfSunSdr.Brand.DocsFolder} : ", $"Сохранено в Документы › {HfSunSdr.Brand.DocsFolder}: ", $"Gespeichert in Dokumente › {HfSunSdr.Brand.DocsFolder}: ") + System.IO.Path.GetFileName(path);
                 _flashUntil = DateTime.UtcNow.AddSeconds(8);
                 _status.Text = _flash;
             }
@@ -1839,7 +1852,7 @@ namespace HfSunSdr.App
                               $"1. Откройте программу трансивера и включите её сервер TCI.\n2. Порт сервера (часто 50001) должен совпадать с ⚙ › Подключение в {HfSunSdr.Brand.Name} (сейчас {_s.TciPort}).\n3. Затем нажмите «Подключить». Журнал покажет, приходят ли звук и IQ.",
                               $"1. Öffne das Programm des Funkgeräts und schalte seinen TCI-Server ein.\n2. Der Server-Port (oft 50001) muss derselbe sein wie in ⚙ › Verbindung in {HfSunSdr.Brand.Name} (jetzt {_s.TciPort}).\n3. Dann Verbinden drücken. Das Protokoll zeigt, ob Audio und IQ ankommen.");
             return connected
-                ? Lang.T("Il TCI risponde ma la radio non è partita.\n1. In ExpertSDR3 premi il tasto Start (in alto a sinistra) per accendere la radio.\n2. Aspetta che compaia la cascata: CWKey si aggancia da solo.", "TCI answers but the radio has not started.\n1. In ExpertSDR3 press the Start button (top left) to switch the radio on.\n2. Wait for the waterfall to appear: CWKey connects by itself.", "TCI responde pero la radio no ha arrancado.\n1. En ExpertSDR3 pulsa el botón Start (arriba a la izquierda) para encender la radio.\n2. Espera a que aparezca la cascada: CWKey se conecta por sí solo.", "TCI répond mais la radio n'a pas démarré.\n1. Dans ExpertSDR3 appuyez sur le bouton Start (en haut à gauche) pour allumer la radio.\n2. Attendez que la cascade apparaisse : CWKey se connecte tout seul.", "TCI отвечает, но трансивер не запущен.\n1. В ExpertSDR3 нажмите кнопку Start (вверху слева), чтобы включить трансивер.\n2. Дождитесь появления водопада: CWKey подключится сам.", "TCI antwortet, aber das Funkgerät ist nicht gestartet.\n1. In ExpertSDR3 die Taste Start (oben links) drücken, um das Funkgerät einzuschalten.\n2. Warten, bis der Wasserfall erscheint: CWKey verbindet sich selbst.")
+                ? HfSunSdr.Brand.N(Lang.T("Il TCI risponde ma la radio non è partita.\n1. In ExpertSDR3 premi il tasto Start (in alto a sinistra) per accendere la radio.\n2. Aspetta che compaia la cascata: CWKey si aggancia da solo.", "TCI answers but the radio has not started.\n1. In ExpertSDR3 press the Start button (top left) to switch the radio on.\n2. Wait for the waterfall to appear: CWKey connects by itself.", "TCI responde pero la radio no ha arrancado.\n1. En ExpertSDR3 pulsa el botón Start (arriba a la izquierda) para encender la radio.\n2. Espera a que aparezca la cascada: CWKey se conecta por sí solo.", "TCI répond mais la radio n'a pas démarré.\n1. Dans ExpertSDR3 appuyez sur le bouton Start (en haut à gauche) pour allumer la radio.\n2. Attendez que la cascade apparaisse : CWKey se connecte tout seul.", "TCI отвечает, но трансивер не запущен.\n1. В ExpertSDR3 нажмите кнопку Start (вверху слева), чтобы включить трансивер.\n2. Дождитесь появления водопада: CWKey подключится сам.", "TCI antwortet, aber das Funkgerät ist nicht gestartet.\n1. In ExpertSDR3 die Taste Start (oben links) drücken, um das Funkgerät einzuschalten.\n2. Warten, bis der Wasserfall erscheint: CWKey verbindet sich selbst."))
                 : Lang.T($"1. Apri ExpertSDR3.\n2. In ExpertSDR3 vai in Opzioni › TCI e metti la spunta su «Enable».\n3. La porta lì deve essere la stessa di ⚙ › Radio in {HfSunSdr.Brand.Name} (adesso {_s.TciPort}); l'indirizzo è 127.0.0.1 se ExpertSDR3 è su questo PC.\n4. Poi premi Collega.", $"1. Open ExpertSDR3.\n2. In ExpertSDR3 go to Options › TCI and tick \"Enable\".\n3. The port there must be the same as in ⚙ › Radio in {HfSunSdr.Brand.Name} (now {_s.TciPort}); the address is 127.0.0.1 if ExpertSDR3 is on this PC.\n4. Then press Connect.", $"1. Abre ExpertSDR3.\n2. En ExpertSDR3 ve a Opciones › TCI y marca «Enable».\n3. El puerto allí debe ser el mismo que en ⚙ › Radio de {HfSunSdr.Brand.Name} (ahora {_s.TciPort}); la dirección es 127.0.0.1 si ExpertSDR3 está en este PC.\n4. Después pulsa Conectar.", $"1. Ouvrez ExpertSDR3.\n2. Dans ExpertSDR3 allez dans Options › TCI et cochez «Enable».\n3. Le port doit être le même que dans ⚙ › Radio de {HfSunSdr.Brand.Name} (actuellement {_s.TciPort}) ; l'adresse est 127.0.0.1 si ExpertSDR3 est sur ce PC.\n4. Puis appuyez sur Connecter.", $"1. Откройте ExpertSDR3.\n2. В ExpertSDR3 откройте Options › TCI и отметьте «Enable».\n3. Порт там должен совпадать с портом в ⚙ › Трансивер в {HfSunSdr.Brand.Name} (сейчас {_s.TciPort}); адрес 127.0.0.1, если ExpertSDR3 на этом ПК.\n4. Затем нажмите Подключить.", $"1. ExpertSDR3 öffnen.\n2. In ExpertSDR3 unter Options › TCI «Enable» anhaken.\n3. Der Port dort muss derselbe sein wie in ⚙ › Funkgerät in {HfSunSdr.Brand.Name} (jetzt {_s.TciPort}); die Adresse ist 127.0.0.1, wenn ExpertSDR3 auf diesem PC läuft.\n4. Dann Verbinden drücken.");
         }
 
