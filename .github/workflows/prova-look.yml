@@ -1,4 +1,4 @@
-name: Prova CWK for EESDR 1.3 aspetto PRO (temporaneo)
+name: Prova CWK for EESDR 1.3 aspetto PRO (temporaneo) 
 on:
   push:
     branches: [claude/project-thread-tg0l68]
