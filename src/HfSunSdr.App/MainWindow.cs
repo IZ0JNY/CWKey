@@ -446,10 +446,25 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var ledRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1, 0, 0), Children = { _led, _ledText } };
             var linkBox = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Children = { _link, ledRow, _radioName } };
             _link.Margin = new Thickness(0);
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                ledRow.HorizontalAlignment = HorizontalAlignment.Left;
+                _radioName.HorizontalAlignment = HorizontalAlignment.Left;
+                _radioName.TextAlignment = TextAlignment.Left;
+            }
             SetLed(false, "");
             // frequenza e modo, sotto (solo con lo split) la frequenza di trasmissione e lo scarto
             var freqBox = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _status, _txInfo } };
             _status.VerticalAlignment = VerticalAlignment.Top;
+
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                _status.FontSize = 16;
+                _status.FontWeight = FontWeight.Bold;
+                _txInfo.FontSize = 16;
+                _txInfo.FontWeight = FontWeight.Bold;
+                _txInfo.Foreground = new SolidColorBrush(Color.FromRgb(255, 119, 119));
+            }
             DockPanel.SetDock(freqBox, Dock.Left);
             DockPanel.SetDock(_split, Dock.Left);
             DockPanel.SetDock(_dualWatch, Dock.Left);
@@ -572,7 +587,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             ToolTip.SetTip(list, Lang.T("Doppio clic: la radio va sul segnale e si passa alla decodifica, con il testo che lo skimmer aveva già decodificato", "Double-click: the radio goes to the signal and switches to Decode, with the text the skimmer had already decoded", "Doble clic: la radio va a la señal y pasa a Decodificar, con el texto que el skimmer ya había decodificado", "Double-clic : la radio va sur le signal et passe en Décodage, avec le texte que le skimmer avait déjà décodé", "Двойной щелчок: трансивер переходит на сигнал и включает Декодер с текстом, который скиммер уже декодировал", "Doppelklick: das Funkgerät geht auf das Signal und wechselt zu Dekodieren, mit dem Text, den der Skimmer schon dekodiert hatte"));
             var skimInfo = new TextBlock { Name = "skimInfo", FontSize = 10, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
             var skBar = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
-            _skimOn = new ToggleButton { Content = "Skimmer ON", IsChecked = true, FontSize = 10, Padding = new Thickness(6, 1) };
+            _skimOn = new ToggleButton { Content = HfSunSdr.Brand.OnlyIcom ? "ON" : "Skimmer ON", IsChecked = true, FontSize = 10, Padding = new Thickness(6, 1) };
             ToolTip.SetTip(_skimOn, Lang.T("Lo skimmer continua a lavorare anche quando passi alla decodifica o alle macro (spot verdi e 599 compresi). Spegnilo qui se non ti serve", "The skimmer keeps working when you switch to Decode or Macros (green spots and 599s included). Turn it off here when you don't need it", "El skimmer sigue funcionando cuando pasas a Decodificar o Macros (spots verdes y 599 incluidos). Apágalo aquí cuando no lo necesites", "Le skimmer continue de fonctionner quand vous passez en Décodage ou Macro (spots verts et 599 compris). Éteignez-le ici quand vous n'en avez pas besoin", "Скиммер продолжает работать, когда вы переходите в Декодер или Макросы (включая зелёные споты и 599). Выключите его здесь, когда он не нужен", "Der Skimmer läuft weiter, wenn du zu Dekodieren oder Makros wechselst (grüne Spots und 599 inklusive). Hier ausschalten, wenn du ihn nicht brauchst"));
             _skimOn.Click += (_, _) => SetSkimmerOn(_skimOn.IsChecked == true);
             DockPanel.SetDock(_skimOn, Dock.Right);
@@ -600,6 +615,25 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     foreach (var (bb, rr) in bwButtons) bb.IsChecked = rr == r;
                     if (_engine.SkimmerOn) _engine.SetSkimmer(true);
                 };
+                if (HfSunSdr.Brand.OnlyIcom)
+                {
+                    b.Height = double.NaN;
+                    b.Padding = new Thickness(4, 1);
+                    b.HorizontalContentAlignment = HorizontalAlignment.Center;
+                    b.Foreground = new SolidColorBrush(Color.FromRgb(194, 222, 219));
+                    b.Background = new SolidColorBrush(Color.FromRgb(35, 62, 67));
+                    b.BorderBrush = new SolidColorBrush(Color.FromRgb(64, 94, 99));
+                    b.ClearValue(Button.BorderThicknessProperty);
+
+                    foreach (var key in new[]
+                    {
+                        "ToggleButtonBackgroundChecked",
+                        "ToggleButtonBackgroundCheckedPointerOver",
+                        "ToggleButtonBackgroundCheckedPressed"
+                    })
+                        b.Resources[key] = new SolidColorBrush(Color.FromRgb(56, 107, 112));
+                }
+
                 bwButtons.Add((b, rate));
                 DockPanel.SetDock(b, Dock.Left);
                 skBar.Children.Add(b);
@@ -763,6 +797,195 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             DockPanel.SetDock(top, Dock.Top);
             DockPanel.SetDock(bottom, Dock.Bottom);
             root.Children.Add(top);
+
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                var bandRow = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Spacing = 3,
+                    Margin = new Thickness(6, 0, 6, 3)
+                };
+
+                bandRow.Children.Add(new TextBlock
+                {
+                    Text = "RX BAND",
+                    Width = 76,
+                    FontSize = 11,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = new SolidColorBrush(Color.FromRgb(145, 190, 220)),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+
+                var bands = new (string Label, long Hz)[]
+                {
+                    ("160m", 1825000),
+                    ("80m",  3525000),
+                    ("40m",  7025000),
+                    ("30m", 10110000),
+                    ("20m", 14025000),
+                    ("17m", 18075000),
+                    ("15m", 21025000),
+                    ("12m", 24900000),
+                    ("10m", 28025000), ("6m", 50095000)
+                };
+
+                foreach (var band in bands)
+                {
+                    long hz = band.Hz;
+                    var button = new Button
+                    {
+                        Content = band.Label,
+                        FontSize = 11,
+                        Padding = new Thickness(8, 2)
+                    };
+
+                    ToolTip.SetTip(button, $"{hz / 1000.0:0.###} kHz");
+
+                    button.Click += async (_, _) =>
+                    {
+                        if (_engine.Tci is not IcomClient icom
+                            || !icom.SupportsSmartCw
+                            || !icom.Ready || icom.Trx
+                            || icom.Split || icom.Xit
+                            || _s.XitOn || _xitSplit
+                            || SubIqGuard)
+                            return;
+
+                        _afcHold = DateTime.UtcNow.AddSeconds(3);
+                        SelfQsy();
+                        await icom.SetFreqAAsync(hz);
+                    };
+
+                    button.Width = 38;
+                    button.Height = double.NaN;
+                    button.Padding = new Thickness(4, 1);
+                    button.HorizontalContentAlignment = HorizontalAlignment.Center;
+                    button.Foreground = new SolidColorBrush(Color.FromRgb(190, 215, 235));
+                    button.Background = new SolidColorBrush(Color.FromRgb(36, 60, 82));
+                    button.BorderBrush = new SolidColorBrush(Color.FromRgb(64, 92, 116));
+                    button.ClearValue(Button.BorderThicknessProperty);
+
+                    var normalBrush = button.Background;
+                    var activeBrush = new SolidColorBrush(Color.FromRgb(56, 103, 138));
+                    string bandName = band.Label;
+
+                    new DispatcherTimer(TimeSpan.FromMilliseconds(250),
+                        DispatcherPriority.Background, (_, _) =>
+                    {
+                        button.Background = _engine.Tci?.Ready == true
+                            && string.Equals(CurrentBand(), bandName, StringComparison.OrdinalIgnoreCase)
+                            ? activeBrush : normalBrush;
+                    }).Start();
+
+                    bandRow.Children.Add(button);
+                }
+
+                var spanRow = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Spacing = 3,
+                    Margin = new Thickness(6, 0, 6, 3),
+                    IsVisible = !_s.IsIc7300
+                };
+
+                spanRow.Children.Add(new TextBlock
+                {
+                    Text = "RX SPAN",
+                    Width = 76,
+                    FontSize = 11,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = new SolidColorBrush(Color.FromRgb(143, 203, 201)),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+
+                foreach (var (b, rate) in _bwButtons)
+                {
+                    skBar.Children.Remove(b);
+                    b.Width = 62;
+                    b.Margin = new Thickness(0);
+                    b.FontSize = 11;
+                    spanRow.Children.Add(b);
+                }
+
+                bandRow.Margin = new Thickness(0);
+                spanRow.Margin = new Thickness(0);
+
+                var controlRow = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Spacing = 12,
+                    Margin = new Thickness(6, 0, 6, 3)
+                };
+
+                bandRow.Width = 480;
+                controlRow.Children.Add(bandRow);
+                spanRow.Margin = new Thickness(16, 0, 0, 0);
+                controlRow.Children.Add(spanRow);
+
+                DockPanel.SetDock(controlRow, Dock.Top);
+                root.Children.Add(controlRow);
+
+                var toolRow = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Spacing = 3
+                };
+
+                toolRow.Children.Add(new TextBlock
+                {
+                    Text = "TOOLS",
+                    Width = 76,
+                    FontSize = 11,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = new SolidColorBrush(Color.FromRgb(145, 190, 220)),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+
+                skBar.Children.Remove(_modeHostSkim);
+                _modeHostSkim.Margin = new Thickness(0);
+                _modeHostSkim.Width = 401;
+                toolRow.Children.Add(_modeHostSkim);
+
+                toolRow.Children.Add(new TextBlock
+                {
+                    Text = "SKIMMER",
+                    FontSize = 11,
+                    FontWeight = FontWeight.Bold,
+                    Width = 76, Margin = new Thickness(25, 0, 0, 0),
+                    Foreground = new SolidColorBrush(Color.FromRgb(143, 203, 201)),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+
+                foreach (var b in new[] { _onlyCq, _onlyNew, _skimOn })
+                {
+                    skBar.Children.Remove(b);
+                    b.Margin = new Thickness(0);
+                    b.Padding = new Thickness(6, 1);
+                    b.FontSize = 11;
+                    toolRow.Children.Add(b);
+                }
+
+                skBar.Children.Remove(skimInfo);
+
+                var toolPanel = new StackPanel
+                {
+                    Spacing = 2,
+                    Margin = new Thickness(6, 0, 6, 2)
+                };
+
+                toolPanel.Margin = new Thickness(0, 0, 0, 2);
+                toolPanel.Children.Add(toolRow);
+                skimInfo.HorizontalAlignment = HorizontalAlignment.Left;
+                skimInfo.Margin = new Thickness(0);
+                toolPanel.Children.Add(skimInfo);
+                skBar.Children.Add(toolPanel);
+            }
             root.Children.Add(bottom);
             root.Children.Add(center);
             // ingrandimento di tutta l'interfaccia (Ctrl + «+» / «−» / «0»), per gli schermi grandi ad alta risoluzione
@@ -947,7 +1170,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _s.SkimmerOn = on;
             _dirty = true;
             if (_engine.SkimmerOn != on) _engine.SetSkimmer(on);
-            if (_skimOn != null) _skimOn.IsChecked = on;
+            if (_skimOn != null)
+            {
+                _skimOn.IsChecked = on;
+                if (HfSunSdr.Brand.OnlyIcom)
+                    _skimOn.Content = on ? "ON" : "OFF";
+            }
             _tabSkim.Content = "Skimmer";
         }
 
@@ -1344,7 +1572,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             if (!on) return;
             long d = t.FreqB - t.FreqA;
             string off = (Math.Abs(d) / 1000.0).ToString("0.00", CultureInfo.InvariantCulture);
-            _txInfo.Text = $"TX {Qrg(t.FreqB)} · {(d >= 0 ? "UP" : "DOWN")} {off}";
+            _txInfo.Text = $"TX {Qrg(t.FreqB)}{(HfSunSdr.Brand.OnlyIcom ? " / " : " · ")}{(d >= 0 ? "UP" : "DOWN")} {off}";
         }
 
         /// <summary>
@@ -1717,7 +1945,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             {
                 _notReadySince = DateTime.MaxValue;
                 string mode = t.Modulation.ToUpperInvariant();
-                _status.Text = $"{Qrg(t.FreqA)} {mode}{(t.Split ? " SPLIT" : "")}{(t.Trx ? " TX" : "")}";
+                _status.Text = $"{(HfSunSdr.Brand.OnlyIcom ? "RX " : "")}{Qrg(t.FreqA)}{(HfSunSdr.Brand.OnlyIcom ? " / " : " ")}{mode}{(t.Split ? " SPLIT" : "")}{(t.Trx ? " TX" : "")}";
+                if (HfSunSdr.Brand.OnlyIcom)
+                    _status.Foreground = Brushes.LightGreen;
                 ToolTip.SetTip(_status, $"{t.Device} via {t.LinkName} {t.Endpoint}" + (t.Split ? Lang.T($" · TX su {Qrg(t.FreqB)}", $" · TX on {Qrg(t.FreqB)}", $" · TX en {Qrg(t.FreqB)}", $" · TX sur {Qrg(t.FreqB)}", $" · TX на {Qrg(t.FreqB)}", $" · TX auf {Qrg(t.FreqB)}") : ""));
                 _dot.Background = t.Trx ? Brushes.Red : t.IsCw ? Brushes.LimeGreen : Brushes.Orange;
                 ToolTip.SetTip(_dot, t.IsCw ? Lang.T("Collegato, modo CW", "Connected, CW mode", "Conectado, modo CW", "Connecté, mode CW", "Подключено, режим CW", "Verbunden, Betriebsart CW") : Lang.T("Collegato: per decodificare metti la radio in CW", "Connected: put the radio in CW to decode", "Conectado: pon la radio en CW para decodificar", "Connecté : mettez la radio en CW pour décoder", "Подключено: переведите трансивер в CW для декодирования", "Verbunden: Funkgerät zum Dekodieren auf CW stellen"));
@@ -1794,7 +2024,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             {
                 if (_statusFixedW <= 0)
                 {
-                    var probe = new TextBlock { FontFamily = _status.FontFamily, FontSize = _status.FontSize, Text = "28025.00 CW SPLIT" };
+                    var probe = new TextBlock { FontFamily = _status.FontFamily, FontSize = _status.FontSize, FontWeight = _status.FontWeight, Text = HfSunSdr.Brand.OnlyIcom ? "RX 50095.00 / CW SPLIT TX" : "28025.00 CW SPLIT" };
                     probe.Measure(Size.Infinity);
                     _statusFixedW = Math.Ceiling(probe.DesiredSize.Width) ;
                 }
