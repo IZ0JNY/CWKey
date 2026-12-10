@@ -175,6 +175,12 @@ namespace HfSunSdr.Settings
         public int LogFormat { get; set; }
         public string LogUdpHost { get; set; } = "127.0.0.1";
         public int LogUdpPort { get; set; } = 2237;
+        /// <summary>
+        /// Edizione per Terry: al doppio clic su un nominativo dello skimmer manda subito a Log4OM (come WSJT-X,
+        /// messaggio Status) nominativo, frequenza e modo CW su questa porta UDP (Log4OM ricava la banda dalla frequenza).
+        /// </summary>
+        public bool DblClickLog4omOn { get; set; } = true;
+        public int DblClickLog4omPort { get; set; } = 2241;
         /// <summary>Log QSO: file .adi a cui si aggiungono i QSO; vuoto = Documenti\SunKey\sunkey.adi.</summary>
         public string LogFile { get; set; } = "";
         // ---- aspetto del testo (⚙ › Aspetto)

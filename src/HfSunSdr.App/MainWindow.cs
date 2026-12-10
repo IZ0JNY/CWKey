@@ -211,6 +211,8 @@ namespace HfSunSdr.App
             // nome della build di prova dopo «CWKey» (per esempio «CWKey Multi-Session»)
             foreach (var md in System.Reflection.CustomAttributeExtensions.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>(typeof(MainWindow).Assembly))
                 if (md.Key == "TestName" && !string.IsNullOrWhiteSpace(md.Value)) Title = Title.Insert(HfSunSdr.Brand.Name.Length, " " + md.Value);
+            // edizione speciale: «CWKey 1.3 · limited edition for Terry …» (anche con le sessioni)
+            Title = Title.Insert(HfSunSdr.Brand.Name.Length, " 1.3 · " + LimitedEdition);
             Width = s.WinW; Height = s.WinH;
             try { using var ico = typeof(MainWindow).Assembly.GetManifestResourceStream("SunKey.icon.png"); if (ico != null) Icon = new WindowIcon(ico); } catch { }
             MinWidth = 400; MinHeight = 300;
@@ -758,6 +760,9 @@ namespace HfSunSdr.App
             return t;
         }
 
+        /// <summary>Edizione speciale: la scritta nel titolo della finestra.</summary>
+        internal const string LimitedEdition = "limited edition for Terry ????";
+
         /// <summary>
         /// Doppio clic su un segnale dello skimmer: la radio va lì, si passa alla decodifica e nel testo compare
         /// prima quello che lo skimmer aveva già decodificato su quella frequenza.
@@ -766,6 +771,14 @@ namespace HfSunSdr.App
         {
             if (r.FrequencyHz <= 0) return;
             if (!string.IsNullOrEmpty(r.Call)) _call!.Text = r.Call;
+            // nuovo QSO: si cancella la riga arancione con il testo trasmesso prima (come il clic destro)
+            _echoText.Clear(); _echo.Text = " ";
+            // nominativo, frequenza e modo subito a Log4OM, come WSJT-X (messaggio Status sulla porta 2241)
+            if (_s.DblClickLog4omOn && !string.IsNullOrEmpty(r.Call))
+            {
+                try { await HfSunSdr.Logging.WsjtxUdp.SendStatusAsync(_s.LogUdpHost, _s.DblClickLog4omPort, r.FrequencyHz, r.Call, _s.MyCall); Log($"Log4OM (UDP {_s.DblClickLog4omPort}): {r.Call} {r.FrequencyHz / 1000.0:0.00} kHz CW"); }
+                catch (Exception ex) { Log("Log4OM (UDP " + _s.DblClickLog4omPort + "): " + ex.Message); }
+            }
             // nella decodifica: prima il testo che lo skimmer aveva già decodificato su quella frequenza,
             // poi continua la decodifica dal vivo (lo skimmer resta acceso dietro, l'elenco non si perde)
             // con il cambio di frequenza lo schermo si pulisce (se l'opzione è accesa) e riparte dal testo dello skimmer
