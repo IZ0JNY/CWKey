@@ -70,7 +70,7 @@ namespace HfSunSdr.App
     /// Finestra principale, piccola: stato della radio, cascata e testo decodificato (oppure l'elenco dello
     /// skimmer), tasti F1–F8 delle macro, riga per scrivere e trasmettere.
     /// </summary>
-    public sealed class MainWindow : Window
+    public sealed partial class MainWindow : Window
     {
         private readonly AppSettings _s;
         private readonly Engine _engine;
@@ -363,7 +363,7 @@ namespace HfSunSdr.App
                 _dx = hw.Call; _dxSeen = default; _dxHz = 0;
                 UpdateHuntLook(); Update599Info(); UpdateSkimmer();
             };
-            right.Children.AddRange(new Control[] { _update, _tabDecode, _tabSkim, _tabMacro, _opacity, _pin, credits, gear });
+            right.Children.AddRange(new Control[] { _update, BuildAutoButton(), _tabDecode, _tabSkim, _tabMacro, _opacity, _pin, credits, gear });
             DockPanel.SetDock(right, Dock.Right);
             top.Children.Add(right);
             var left = new DockPanel { ClipToBounds = true };
@@ -468,7 +468,7 @@ namespace HfSunSdr.App
             dp.RowDefinitions[3].MinHeight = 40;
             split.DragCompleted += (_, _) => { _s.WaterfallHeight = Math.Round(dp.RowDefinitions[0].ActualHeight); _dirty = true; };
             // pulsanti su un rigo loro, sopra il testo: non lo coprono più
-            var rxGrid = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+            var rxGrid = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             Grid.SetRow(tools, 0); Grid.SetRow(_rxScroll, 1);
             _modeHostDecode.Margin = new Thickness(2, 2, 0, 1);
             Grid.SetRow(_modeHostDecode, 0);
@@ -476,6 +476,11 @@ namespace HfSunSdr.App
             tools.Margin = new Thickness(0, 2, 2, 1);
             rxGrid.Children.Add(tools);
             rxGrid.Children.Add(_rxScroll);
+            // modalità AUTO: riquadro con i passi del QSO a destra del testo
+            var autoCard = BuildAutoCard();
+            Grid.SetRow(autoCard, 1); Grid.SetColumn(autoCard, 1);
+            rxGrid.Children.Add(autoCard);
+            Grid.SetColumnSpan(_modeHostDecode, 2); Grid.SetColumnSpan(tools, 2);
             Grid.SetRow(rxGrid, 3);
             dp.Children.Add(rxGrid);
             _decodePanel = dp;
@@ -623,7 +628,7 @@ namespace HfSunSdr.App
                 macros.Children.Add(b);
             }
             _tx = new TextBox { Watermark = Lang.T("Testo da trasmettere (Invio)", "Text to send (Enter)", "Texto a enviar (Intro)", "Texte à envoyer (Entrée)", "Текст для передачи (Enter)", "Zu sendender Text (Enter)"), FontFamily = Mono, Padding = new Thickness(4, 0), MinHeight = 34, VerticalContentAlignment = VerticalAlignment.Center };
-            _tx.KeyDown += (_, e) => { if (e.Key == Key.Enter) { SendText(_tx.Text ?? ""); _tx.Text = ""; e.Handled = true; } };
+            _tx.KeyDown += (_, e) => { if (e.Key == Key.Enter) { AutoManual(); SendText(_tx.Text ?? ""); _tx.Text = ""; e.Handled = true; } };
             _txWpm = new NumericUpDown { Minimum = 5, Maximum = 60, Value = s.TxWpm, Increment = 1, FormatString = "0", Width = 40, MinWidth = 40, MinHeight = 24, Padding = new Thickness(4, 0), ShowButtonSpinner = false, FontFamily = Mono, HorizontalContentAlignment = HorizontalAlignment.Center };
             ToolTip.SetTip(_txWpm, Lang.T("Velocità di trasmissione in WPM (rotella o frecce su e giù)", "Transmit speed in WPM (wheel or up/down arrows)", "Velocidad de transmisión en WPM (rueda o flechas arriba/abajo)", "Vitesse d'émission en WPM (molette ou flèches haut/bas)", "Скорость передачи в WPM (колесо или стрелки вверх/вниз)", "Sendetempo in WPM (Mausrad oder Pfeile auf/ab)"));
             _txWpm.ValueChanged += (_, _) => _s.TxWpm = (int)(_txWpm.Value ?? 22);
@@ -1136,6 +1141,9 @@ namespace HfSunSdr.App
                 return;
             }
             if ((_s.CqZone.Length == 0 || _s.ItuZone.Length == 0) && _engine.Cty?.Lookup(_s.MyCall) is { } me) { _s.CqZone = me.CqZone.ToString("D2", CultureInfo.InvariantCulture); _s.ItuZone = me.ItuZone.ToString("D2", CultureInfo.InvariantCulture); }
+            // AUTO acceso: F1 fa partire il QSO (CQ) e AUTO va avanti da solo; un'altra macro a mano lo ferma
+            if (AutoOn && i == 0) { AutoStartCq(_s.Expand(m.Text)); return; }
+            AutoManual();
             SendText(_s.Expand(m.Text));
             // in modo contest il progressivo sale solo quando il QSO si registra
             if (!_s.ContestMode && m.Text.Contains("{NR}", StringComparison.OrdinalIgnoreCase)) _s.Nr++;
@@ -1193,20 +1201,20 @@ namespace HfSunSdr.App
             }
         }
         private System.Threading.CancellationTokenSource? _txSeq;
-        private void StopTx() { _txSeq?.Cancel(); _ = _engine.Tci?.StopCwAsync(); }
+        private void StopTx() { _txSeq?.Cancel(); _ = _engine.Tci?.StopCwAsync(); AutoOff(); }
 
         /// <summary>Log QSO: finestra con i dati, poi ADIF a Log4OM via UDP e in coda al file .adi.</summary>
         private async void LogQso() => await LogQsoAsync(false);
 
         /// <summary>Registra il QSO; <paramref name="quiet"/> (modo contest) senza la finestra di conferma.</summary>
-        private async System.Threading.Tasks.Task LogQsoAsync(bool quiet)
+        private async System.Threading.Tasks.Task LogQsoAsync(bool quiet, string? rstRcvd = null)
         {
             var t = _engine.Tci;
             long rx = t?.FreqA ?? 0;
             var q = new HfSunSdr.Logging.Qso
             {
                 Call = _s.Call, StartUtc = _qsoStart, EndUtc = DateTime.UtcNow, FrequencyHz = rx,
-                TxFrequencyHz = t != null && t.Split ? t.FreqB : 0, RstSent = _s.Rst, RstRcvd = "599", StationCall = _s.MyCall,
+                TxFrequencyHz = t != null && t.Split ? t.FreqB : 0, RstSent = _s.Rst, RstRcvd = rstRcvd ?? "599", StationCall = _s.MyCall,
             };
             if (q.StartUtc > q.EndUtc || (q.EndUtc - q.StartUtc).TotalHours > 6) q.StartUtc = q.EndUtc;
             if (quiet && q.Call.Length == 0) { Flash(Lang.T("Scrivi prima il nominativo", "Type the callsign first", "Escribe primero el indicativo", "Tapez d'abord l'indicatif", "Сначала введите позывной", "Zuerst das Rufzeichen eingeben"), 4); return; }
@@ -1258,17 +1266,36 @@ namespace HfSunSdr.App
             inl.Clear();
             var db = _engine.Calls;
             int last = 0;
-            if (db != null)
+            string me = _s.MyCall.Trim().ToUpperInvariant();
+            if (db != null || me.Length > 0)
             {
                 static bool In(char c) => char.IsAsciiLetterOrDigit(c) || c == '/';
                 int i = 0;
                 while (i < text.Length)
                 {
+                    // riga trasmessa da AUTO («▶ …»): in azzurro, come nell'anteprima
+                    if (text[i] == '▶')
+                    {
+                        int eol = text.IndexOf('\n', i);
+                        if (eol < 0) eol = text.Length;
+                        if (i > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..i]));
+                        inl.Add(new Avalonia.Controls.Documents.Run(text[i..eol]) { Foreground = AutoTxBlue });
+                        last = i = eol;
+                        continue;
+                    }
                     if (!In(text[i])) { i++; continue; }
                     int s = i;
                     while (i < text.Length && In(text[i])) i++;
                     string w = text[s..i].Trim('/');
-                    if (w.Length < 3 || !w.Any(char.IsAsciiDigit) || !w.Any(char.IsAsciiLetter) || !db.Contains(w)) continue;
+                    // il mio nominativo, ogni volta che il decoder lo legge: rosso
+                    if (me.Length > 0 && string.Equals(w, me, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (s > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..s]));
+                        inl.Add(new Avalonia.Controls.Documents.Run(text[s..i]) { Foreground = MyCallRed, FontWeight = FontWeight.Bold });
+                        last = i;
+                        continue;
+                    }
+                    if (db == null || w.Length < 3 || !w.Any(char.IsAsciiDigit) || !w.Any(char.IsAsciiLetter) || !db.Contains(w)) continue;
                     if (s > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..s]));
                     inl.Add(new Avalonia.Controls.Documents.Run(text[s..i]) { Foreground = ScpBrush, FontWeight = FontWeight.Bold });
                     _scpHits.Add((s, i, w));
@@ -1313,6 +1340,7 @@ namespace HfSunSdr.App
             if (r.Valid)
             {
                 _call!.Text = r.Call;
+                AutoPicked(r.Call);
                 Flash($"✓ {r.Call} · {r.Entity!.Name} ({r.Entity.Continent}, CQ {r.Entity.CqZone})", 5);
                 Log(Lang.T($"Nominativo dal testo: {r.Call} ({r.Entity.Name})", $"Callsign from the text: {r.Call} ({r.Entity.Name})", $"Indicativo del texto: {r.Call} ({r.Entity.Name})", $"Indicatif du texte : {r.Call} ({r.Entity.Name})", $"Позывной из текста: {r.Call} ({r.Entity.Name})", $"Rufzeichen aus dem Text: {r.Call} ({r.Entity.Name})"));
             }
@@ -1525,7 +1553,10 @@ namespace HfSunSdr.App
             if (any && _decodePanel.IsVisible) _wf.InvalidateVisual();
 
             bool txt = false;
-            while (_engine.RxText.TryDequeue(out var t)) { _rxText.Append(t); txt = true; }
+            while (_engine.RxText.TryDequeue(out var t)) { _rxText.Append(t); txt = true; _auto.AddRx(t, DateTime.UtcNow); }
+            bool txBusy = !_engine.TxQueueEmpty || _engine.Tci?.Trx == true;
+            _auto.Tick(DateTime.UtcNow, txBusy);
+            AutoTick(txBusy);
             if (txt)
             {
                 if (_rxText.Length > 6000) _rxText.Remove(0, _rxText.Length - 5000);

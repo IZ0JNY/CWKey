@@ -167,7 +167,10 @@ namespace HfSunSdr.Cli
                 });
                 Console.WriteLine("scena pro: " + sim.IqStations.Count + " stazioni");
             }
+            // --partner OH2BH: stazione finta che fa il QSO con AUTO (--partner-cq: lei chiama CQ)
+            if (o.TryGetValue("partner", out var pt)) { sim.Partner = pt.ToUpperInvariant(); sim.PartnerCq = o.ContainsKey("partner-cq"); }
             sim.CommandReceived += c => Console.WriteLine("← " + c);
+            var saidTask = System.Threading.Tasks.Task.Run(async () => { while (true) { while (sim.PartnerSaid.TryDequeue(out var said)) Console.WriteLine("→ " + said); await System.Threading.Tasks.Task.Delay(200); } });
             sim.Start();
             Console.WriteLine($"Radio simulata TCI su ws://127.0.0.1:{port} (Ctrl+C per uscire)");
             var done = new ManualResetEventSlim();

@@ -1,0 +1,85 @@
+name: CWK for EESDR 1.3 AUTO - prova sull'exe Windows (temporaneo)
+on:
+  push:
+    branches: [claude/project-thread-k16qvz]
+    paths: ['.github/workflows/prova-auto.yml']
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test tests/HfSunSdr.Tests --filter AutoQsoTests
+      - run: dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish -p:Edition=EESDR
+      - run: dotnet publish src/HfSunSdr.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o cli
+      - name: QSO in AUTO con la radio simulata che risponde
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue esito-auto
+          New-Item -ItemType Directory -Force esito-auto | Out-Null
+          $out = "esito-auto/esito.txt"
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing,UIAutomationClient,UIAutomationTypes
+          $d = Join-Path $env:APPDATA "HF-Sun-SDR"; New-Item -ItemType Directory -Force $d | Out-Null
+          $set = Join-Path $d "settings.json"
+          $docs = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "CWKey"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $docs
+          $exe = "publish\CWK-EESDR.exe"
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("esito-auto/$n.png"); Write-Host "foto $n" }
+          function Find($name) { $root = [System.Windows.Automation.AutomationElement]::RootElement; $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name); return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c) }
+          function Click($name) {
+            $e = Find $name
+            if ($e -eq $null) { "tasto «$name» NON trovato" | Tee-Object -Append $out; return }
+            try { $p = $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern); $p.Invoke(); "clic «$name»" | Tee-Object -Append $out; return } catch { }
+            try { $p = $e.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern); $p.Toggle(); "toggle «$name»" | Tee-Object -Append $out } catch { "«$name» senza pattern" | Tee-Object -Append $out }
+          }
+          $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001","--partner","OH2BH","--snr","20","--wpm","22" -RedirectStandardOutput esito-auto/radio-simulata.txt -PassThru
+          Start-Sleep 5
+          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","SkimmerOn":false,"WinX":0,"WinY":0,"WinW":1020,"WinH":740}' | Set-Content $set
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 40
+          Shot "0-avvio"
+          Click "AUTO"; Start-Sleep 2
+          Shot "1-auto-acceso"
+          [System.Windows.Forms.SendKeys]::SendWait("{F1}")
+          "F1 premuto" | Tee-Object -Append $out
+          for ($i = 1; $i -le 14; $i++) { Start-Sleep 3; Shot ("2-qso-" + $i.ToString("00")) }
+          Start-Sleep 5
+          Shot "3-qso-finito"
+          # Esc mentre trasmette: si ferma e AUTO si spegne
+          [System.Windows.Forms.SendKeys]::SendWait("{F1}"); Start-Sleep 1
+          [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 3
+          Shot "4-esc"
+          Start-Sleep 20
+          Shot "5-dopo-esc"
+          $p.Refresh(); "titolo «$($p.MainWindowTitle)», vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
+          Stop-Process -Id $sim.Id -Force -ErrorAction SilentlyContinue
+          Get-ChildItem -Recurse $docs -Filter "*.adi" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName esito-auto/ }
+          Get-ChildItem -Recurse $docs -Filter "*-log*.txt" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName esito-auto/ }
+          (Get-Item $exe).VersionInfo.FileVersion | Tee-Object -Append $out
+      - name: Installer e zip
+        shell: pwsh
+        run: |
+          Copy-Item LICENSE publish/LICENSE.txt
+          Copy-Item THIRD-PARTY-NOTICES.txt publish/
+          $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DMyVersion=$v" "/DSrcDir=..\..\publish" packaging\windows\CWK-EESDR.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force test | Out-Null
+          Copy-Item "dist-installer\CWK-EESDR-$v-Setup.exe" "test\CWK-EESDR-$v-AUTO-Setup.exe"
+          Compress-Archive -Path publish\CWK-EESDR.exe -DestinationPath "test\CWK-EESDR-$v-AUTO.zip" -Force
+          Get-ChildItem test | ForEach-Object { "$($_.Name) $([math]::Round($_.Length/1MB,1)) MB" } | Tee-Object -Append esito-auto/esito.txt
+      - name: Salva nel ramo
+        shell: bash
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A -f esito-auto test/CWK-EESDR-*-AUTO-Setup.exe test/CWK-EESDR-*-AUTO.zip
+          git commit -m "CWK for EESDR 1.3 AUTO: foto, log e zip dalla macchina Windows [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-k16qvz && git push origin HEAD:claude/project-thread-k16qvz && break; sleep 5; done
