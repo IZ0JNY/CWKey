@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -132,6 +133,25 @@ namespace HfSunSdr.Cli
                 Wpm = D(o, "wpm", 20), PitchHz = D(o, "pitch", 620), SnrDb = D(o, "snr", 15),
                 Modulation = o.TryGetValue("mode", out var md) ? md.ToLowerInvariant() : "cw"
             };
+            // --stations N: stazioni del flusso IQ con nominativi veri del database (--scp), 1 su 5 inventato; --key: file con i nominativi giusti
+            if (o.TryGetValue("stations", out var ns) && int.TryParse(ns, out int nst))
+            {
+                var db = CallDatabase.Load(o.TryGetValue("scp", out var sp) ? sp : "data/SCP.DB") ?? throw new FileNotFoundException("SCP");
+                var known = db.All.Where(kv => kv.Value >= 20 && kv.Key.Length >= 4 && kv.Key.Length <= 7 && !kv.Key.Contains('/')).Select(kv => kv.Key).OrderBy(k => k, StringComparer.Ordinal).ToList();
+                var rnd = new Random((int)D(o, "seed", 1));
+                sim.IqStations.Clear();
+                var key = new List<string>();
+                for (int i = 0; i < nst; i++)
+                {
+                    string c = known[rnd.Next(known.Count)];
+                    if (rnd.Next(5) == 0) { var a = c.ToCharArray(); do a[^1] = (char)('A' + rnd.Next(26)); while (db.Contains(new string(a))); c = new string(a); }
+                    double off = -20000 + 40000.0 * (i + 0.5) / nst + rnd.Next(-30, 30);
+                    sim.IqStations.Add((off, 18 + rnd.Next(17), $"CQ TEST {c} {c} TEST"));
+                    key.Add(c);
+                }
+                if (o.TryGetValue("key", out var kf)) File.WriteAllLines(kf, key);
+                Console.WriteLine($"{nst} stazioni: {string.Join(' ', key)}");
+            }
             sim.CommandReceived += c => Console.WriteLine("← " + c);
             sim.Start();
             Console.WriteLine($"Radio simulata TCI su ws://127.0.0.1:{port} (Ctrl+C per uscire)");
