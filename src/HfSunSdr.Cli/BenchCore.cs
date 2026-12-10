@@ -97,6 +97,13 @@ namespace HfSunSdr.Cli
             using var model = DeepCwModel.TryLoad() ?? throw new System.IO.FileNotFoundException("model_narrow.onnx");
             const int R = DeepCwModel.SampleRate;
             int n = (int)D(o, "n", 8);
+            var db = o.TryGetValue("scp", out var scp) ? CallDatabase.Load(scp) : null;
+            if (o.TryGetValue("lines", out var lines))
+            {
+                foreach (var l in System.IO.File.ReadAllLines(lines))
+                    if (l.Trim().Length > 0) Console.WriteLine($"{DecodeQuality.Score(l, null, db),5:0}  {l}");
+                return 0;
+            }
             string[] msgs = { "CQ CQ DE IZ0JNY IZ0JNY K", "TU 5NN 14 TEST EA1EYL", "R TNX FER QSO NAME IVAN QTH ROMA HW CPY BK", "UR RST 579 579 ANT DIPOLE PWR 100 W ES WX SUNNY 73 TU", "TEST DL1ABC DL1ABC TEST" };
             Console.WriteLine("SNR      CER     testo   DeepCW  punteggio  mostrate(>=" + DecodeQuality.Threshold + ")");
             foreach (double snr in new[] { 6.0, 0, -3, -6, -9, -12, -40 })
@@ -112,7 +119,7 @@ namespace HfSunSdr.Cli
                     st.Text += t => sb.Append(t);
                     st.Process(x); st.Flush();
                     string txt = string.Join(' ', sb.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
-                    double w = DecodeQuality.WordScore(txt), c = DecodeQuality.Confidence(st.Snapshot()), s = DecodeQuality.Score(txt, st);
+                    double w = DecodeQuality.WordScore(txt, db), c = DecodeQuality.Confidence(st.Snapshot()), s = DecodeQuality.Score(txt, st, db);
                     lock (lk)
                     {
                         cer += Math.Min(1, Cer(msg, txt)); sc += s; if (s >= DecodeQuality.Threshold) shown++;
