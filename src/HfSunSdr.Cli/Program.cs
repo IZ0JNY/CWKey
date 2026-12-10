@@ -26,7 +26,7 @@ namespace HfSunSdr.Cli
   sunkey-cli synth <file.wav> ""TESTO"" [--wpm 20] [--pitch 600] [--snr 10] [--jitter 0] [--rate 8000] [--seed 1]
       genera un file WAV di prova con il CW del testo, con rumore e irregolarità a scelta
 
-  sunkey-cli simulate [--port 40001] [--text ""CQ DE IK0ABC K""] [--wpm 20] [--pitch 620] [--snr 15] [--mode usb]
+  sunkey-cli simulate [--scene pro] [--port 40001] [--text ""CQ DE IK0ABC K""] [--wpm 20] [--pitch 620] [--snr 15] [--mode usb]
       radio finta TCI su questo PC, per provare il programma senza la SunSDR
 
   sunkey-cli bench
@@ -151,6 +151,20 @@ namespace HfSunSdr.Cli
                 }
                 if (o.TryGetValue("key", out var kf)) File.WriteAllLines(kf, key);
                 Console.WriteLine($"{nst} stazioni: {string.Join(' ', key)}");
+            }
+            // --scene pro: la scena dello screenshot di CW Key PRO (pile-up del DX VP8DX, chi passa con 5NN, stazioni in CQ)
+            if (o.TryGetValue("scene", out var scene) && scene == "pro")
+            {
+                sim.IqStations.Clear();
+                sim.IqStations.AddRange(new (double, double, string)[]
+                {
+                    (-21000, 24, "CQ TEST JA1XYZ JA1XYZ TEST"), (-18500, 31, "CQ TEST K3ZO K3ZO TEST K3ZO"), (-16000, 19, "CQ CQ DE OK1XX OK1XX K"),
+                    (-13500, 22, "CQ TEST SP9ZZ SP9ZZ TEST"), (-11000, 29, "TEST G4ABC G4ABC CQ TEST G4ABC"), (-8700, 35, "VP8DX UP 5NN TU VP8DX UP"),
+                    (-7150, 28, "UA3ABC 599 15 TU UA3ABC 599 15"), (-6400, 26, "TU 5NN 14 HB9XYZ R TU"), (-4000, 18, "CQ DE IK0ABC IK0ABC K"),
+                    (-1500, 27, "CQ DE EA4ZZ EA4ZZ K CQ"), (1200, 32, "TEST OH2BH OH2BH TEST OH2BH"), (3600, 23, "YO7AB 599 20 YO7AB 599"),
+                    (6000, 25, "CQ TEST S57AA S57AA CQ"), (8500, 38, "CQ TEST F5XX F5XX CQ TEST"), (11000, 21, "LZ1QQ 5NN 13 TU LZ1QQ"),
+                });
+                Console.WriteLine("scena pro: " + sim.IqStations.Count + " stazioni");
             }
             sim.CommandReceived += c => Console.WriteLine("← " + c);
             sim.Start();
