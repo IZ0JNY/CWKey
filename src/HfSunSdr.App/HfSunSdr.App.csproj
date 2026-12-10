@@ -19,7 +19,8 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName Condition="'$(Edition)' == 'MB1'">CWKeyMB1</AssemblyName>
-    <AssemblyName Condition="'$(Edition)' == 'EESDR'">CWK-EESDR</AssemblyName>
+    <AssemblyName Condition="'$(Edition)' == 'EESDR' And '$(Pro)' != 'true'">CWK-EESDR</AssemblyName>
+    <AssemblyName Condition="'$(Edition)' == 'EESDR' And '$(Pro)' == 'true'">CWK-Pro-EESDR</AssemblyName>
     <AssemblyName Condition="'$(Edition)' != 'MB1' And '$(Edition)' != 'EESDR'">CWKey</AssemblyName>
     <RootNamespace>HfSunSdr.App</RootNamespace>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>

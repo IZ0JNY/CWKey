@@ -12,7 +12,13 @@
     <BaseIntermediateOutputPath>obj-eesdr\</BaseIntermediateOutputPath>
     <BaseOutputPath>bin-eesdr\</BaseOutputPath>
   </PropertyGroup>
+  <!-- CWK Pro for EESDR (prova): EESDR con il nuovo motore di decodifica del Core: ... -p:Edition=EESDR -p:Pro=true -->
+  <PropertyGroup Condition="'$(Edition)' == 'EESDR' And '$(Pro)' == 'true'">
+    <DefineConstants>$(DefineConstants);PRO</DefineConstants>
+    <BaseIntermediateOutputPath>obj-eesdrpro\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-eesdrpro\</BaseOutputPath>
+  </PropertyGroup>
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-eesdrpro/**;bin-eesdrpro/**</DefaultItemExcludes>
   </PropertyGroup>
 </Project>
