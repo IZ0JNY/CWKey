@@ -1,0 +1,17 @@
+Radio simulata TCI su ws://127.0.0.1:40001 (Ctrl+C per uscire)
+ rx_sensors_enable:true,200
+ audio_samplerate:8000
+ audio_stream_sample_type:float32
+ audio_stream_channels:1
+ audio_start:0
+ cw_macros_speed:22
+ cw_macros_delay:30
+ cw_macros:0,CQ CQ DE IZ0JNY IZ0JNY K
+ IZ0JNY DE OH2BH OH2BH K
+ cw_macros:0,OH2BH DE IZ0JNY UR 599 599 BK
+ BK IZ0JNY UR 5NN 5NN TU
+ cw_macros:0,TU 73 DE IZ0JNY EE
+ TU 73 EE
+ cw_macros:0,CQ CQ DE IZ0JNY IZ0JNY K
+ cw_macros_stop
+ IZ0JNY DE OH2BH OH2BH K
