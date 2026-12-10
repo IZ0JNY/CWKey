@@ -161,6 +161,7 @@ namespace HfSunSdr.Cli
             };
             var res = new (int ok, int bad, int none)[methods.Count, trials.Count];
             var texts = new string[trials.Count];
+            var stream = new (int ok, int bad, int none)[2, trials.Count];
             Parallel.For(0, trials.Count, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
             {
                 var tr = trials[i];
@@ -169,14 +170,28 @@ namespace HfSunSdr.Cli
                 var st = new DeepCwStream(model, 600, 0.5);
                 var sb = new System.Text.StringBuilder();
                 st.Text += s => sb.Append(s);
-                st.Process(x); st.Flush();
+                // come nel programma: si chiede il nominativo mentre il testo arriva; conta come sbagliato
+                // anche un nominativo sbagliato mostrato per un momento (sarebbe già partito come spot)
+                var seenOld = new HashSet<string>(); var seenNew = new HashSet<string>();
+                for (int k = 0; k < x.Length; k += 1600)
+                {
+                    st.Process(x.AsSpan(k, Math.Min(1600, x.Length - k)));
+                    if (Callsign.Find(sb.ToString().Trim(), db) is { } a) seenOld.Add(a);
+                    if (CallReader.Read(st, db)?.Call is { } b) seenNew.Add(b);
+                }
+                st.Process(new float[DeepCwModel.SampleRate * 2]);   // 2 s di silenzio dopo
+                st.Flush();
                 string text = sb.ToString().Trim();
                 texts[i] = text;
+                if (Callsign.Find(text, db) is { } a2) seenOld.Add(a2);
+                if (CallReader.Read(st, db)?.Call is { } b2) seenNew.Add(b2);
                 for (int m = 0; m < methods.Count; m++)
                 {
                     string? got = methods[m].read(st, text);
                     res[m, i] = got == null ? (0, 0, 1) : got == tr.Call ? (1, 0, 0) : (0, 1, 0);
                 }
+                stream[0, i] = (seenOld.Contains(tr.Call) ? 1 : 0, seenOld.Count(c => c != tr.Call) > 0 ? 1 : 0, 0);
+                stream[1, i] = (seenNew.Contains(tr.Call) ? 1 : 0, seenNew.Count(c => c != tr.Call) > 0 ? 1 : 0, 0);
             });
             foreach (var t in templates)
             {
@@ -198,6 +213,13 @@ namespace HfSunSdr.Cli
                     }
                     Console.WriteLine($"   {to,5} /{tb,3}");
                 }
+            }
+            Console.WriteLine("\nIn diretta (nominativo chiesto ogni 0,5 s mentre arriva il testo; «sbagliato» = mostrato almeno una volta)");
+            for (int m = 0; m < 2; m++)
+            {
+                int ok = 0, bad = 0;
+                for (int i = 0; i < trials.Count; i++) { ok += stream[m, i].ok; bad += stream[m, i].bad; }
+                Console.WriteLine($"{(m == 0 ? "oggi (1.2)" : "Core 1+2"),-22} giusti {ok}  con almeno un nominativo sbagliato {bad}  (su {trials.Count})");
             }
             if (o.ContainsKey("v"))
                 for (int i = 0; i < trials.Count; i++)

@@ -76,6 +76,21 @@ namespace HfSunSdr.Dsp
         public void Dispose() => _session.Dispose();
     }
 
+    /// <summary>Caratteri decisi e probabilità di un flusso DeepCW in un certo istante (non cambia più).</summary>
+    public sealed class DecodedSnapshot
+    {
+        private readonly List<float[]> _rows;
+        private readonly int _base;
+        public IReadOnlyList<DecodedSpan> Spans { get; }
+        public long Version { get; }
+        public DecodedSnapshot(List<DecodedSpan> spans, List<float[]> rows, int rowBase, long version) { Spans = spans; _rows = rows; _base = rowBase; Version = version; }
+        /// <summary>Colonne già decise (anche le pause dopo l'ultimo carattere).</summary>
+        public int RowEnd => _base + _rows.Count;
+        public float[]? Row(int frame) => frame >= _base && frame < _base + _rows.Count ? _rows[frame - _base] : null;
+        /// <summary>Ultima colonna dei caratteri decisi (0 se nessuno).</summary>
+        public int LastFrame => Spans.Count > 0 ? Spans[^1].End : 0;
+    }
+
     /// <summary>Un carattere deciso da DeepCW con le colonne del modello che occupa (30 ms l'una).</summary>
     public readonly record struct DecodedSpan(char Char, int Start, int End);
 
@@ -139,16 +154,30 @@ namespace HfSunSdr.Dsp
 
         /// <summary>Colonne di uscita del modello al secondo (una ogni 30 ms).</summary>
         public const double FramesPerSecond = Stitcher.Fps;
-        /// <summary>Log-probabilità (42 classi) della colonna <paramref name="frame"/> già decisa, se è ancora in memoria (ultimi 120 s).</summary>
+        /// <summary>Log-probabilità (42 classi) della colonna <paramref name="frame"/> già decisa, se è ancora in memoria (ultimi 60 s).</summary>
         public float[]? LogProbRow(int frame) => _st.HistoryRow(frame);
-        /// <summary>Caratteri già decisi con le loro colonne (ultimi 120 s), spazi compresi.</summary>
+        /// <summary>Caratteri già decisi con le loro colonne (ultimi 60 s), spazi compresi.</summary>
         public IReadOnlyList<DecodedSpan> Committed => _committedSpans;
         private readonly List<DecodedSpan> _committedSpans = new();
 
+        private readonly object _sync = new();
+        /// <summary>Cresce ogni volta che arrivano caratteri decisi (per non rileggere i nominativi senza motivo).</summary>
+        public long Version { get; private set; }
+
+        /// <summary>Copia dei caratteri decisi e delle loro probabilità, da leggere da un altro thread.</summary>
+        public DecodedSnapshot Snapshot()
+        {
+            lock (_sync)
+            {
+                var rows = new List<float[]>(_st.HistoryEnd - _st.HistoryStart);
+                for (int f = _st.HistoryStart; f < _st.HistoryEnd; f++) rows.Add(_st.HistoryRow(f)!);
+                return new DecodedSnapshot(new List<DecodedSpan>(_committedSpans), rows, _st.HistoryStart, Version);
+            }
+        }
+
         public void Reset()
         {
-            _committedSpans.Clear();
-            _st.Reset();
+            lock (_sync) { _committedSpans.Clear(); _st.Reset(); Version++; }
             _total = 0;
             _nextEnd = (long)(MinPendingSeconds * DeepCwModel.SampleRate);
             _transcript.Clear();
@@ -213,8 +242,22 @@ namespace HfSunSdr.Dsp
             var spec = Spectrogram(seg, out int frames);
             var logits = _model.Run(spec, frames, out int outFrames);
             LastRunMs = sw.Elapsed.TotalMilliseconds;
-            _st.AddWindow((int)(startSample / Stitcher.Hop), logits, outFrames, final);
-            var (text, spans, prepend) = _st.Take(final);
+            string text; List<Stitcher.Span> spans; bool prepend;
+            lock (_sync)
+            {
+                _st.AddWindow((int)(startSample / Stitcher.Hop), logits, outFrames, final);
+                (text, spans, prepend) = _st.Take(final);
+                if (spans.Count > 0)
+                {
+                    if (prepend && _committedSpans.Count > 0 && _committedSpans[^1].Char != ' ')
+                        _committedSpans.Add(new DecodedSpan(' ', spans[0].Start, spans[0].Start));
+                    foreach (var sp in spans) _committedSpans.Add(new DecodedSpan(sp.Char, sp.Start, sp.End));
+                    int keep = _st.HistoryStart, k = 0;
+                    while (k < _committedSpans.Count && _committedSpans[k].Start < keep) k++;
+                    if (k > 0) _committedSpans.RemoveRange(0, k);
+                    Version++;
+                }
+            }
             if (PendingChanged != null)
             {
                 string pend = _st.PendingText;
@@ -222,15 +265,6 @@ namespace HfSunSdr.Dsp
                 foreach (var sp in _st.Pending) if (sp.Char != ' ') pl.Add(new DeepCwChar(sp.Char.ToString(), (double)sp.Start * Stitcher.Hop / DeepCwModel.SampleRate));
                 _pendingNow = (pend, pl);
                 _pendingFire = true;   // parte dopo Text: l'interfaccia aggiunge il definitivo, poi sostituisce il provvisorio
-            }
-            if (spans.Count > 0)
-            {
-                if (prepend && _committedSpans.Count > 0 && _committedSpans[^1].Char != ' ')
-                    _committedSpans.Add(new DecodedSpan(' ', spans[0].Start, spans[0].Start));
-                foreach (var sp in spans) _committedSpans.Add(new DecodedSpan(sp.Char, sp.Start, sp.End));
-                int keep = _st.HistoryStart, k = 0;
-                while (k < _committedSpans.Count && _committedSpans[k].Start < keep) k++;
-                if (k > 0) _committedSpans.RemoveRange(0, k);
             }
             if (string.IsNullOrEmpty(text)) return;
             string s = (prepend && _transcript.Length > 0 ? " " : "") + text;
@@ -403,7 +437,7 @@ namespace HfSunSdr.Dsp
             private readonly List<float[]> _raw = new();     // come _sums ma senza la dilatazione: servono le probabilità vere
             private readonly List<float> _weights = new();
             // probabilità (log) delle colonne già decise, per rileggere i nominativi (ultimi HistoryFrames)
-            public const int HistoryFrames = 4000;            // 120 s
+            public const int HistoryFrames = 2000;            // 60 s
             private readonly List<float[]> _hist = new();
             private int _histBase;
             public int HistoryStart => _histBase;

@@ -61,11 +61,48 @@ namespace HfSunSdr.Morse
         /// Il nominativo più probabile negli ultimi <see cref="WindowSeconds"/> del flusso; null se nessuno è abbastanza sicuro
         /// (un nominativo sconosciuto serve visto almeno due volte, come oggi).
         /// </summary>
-        public Result? Best(DeepCwStream st) => Best(st.Committed, st.LogProbRow);
+        public Result? Best(DeepCwStream st) => Best(st.Snapshot());
 
-        public Result? Best(IReadOnlyList<DecodedSpan> spans, Func<int, float[]?> row)
+        /// <summary>Una parola è finita quando dopo di lei ci sono almeno queste colonne decise (pausa o altri caratteri).</summary>
+        public int CompleteFrames { get; set; } = 25;
+
+        public Result? Best(DecodedSnapshot snap, int minFrame = 0) => Best(snap.Spans, snap.Row, minFrame, snap.RowEnd - CompleteFrames);
+
+        // un lettore per flusso, con il risultato dell'ultima versione: lo skimmer chiede spesso, il testo cambia di rado
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DeepCwStream, Cached> _perStream = new();
+        private sealed class Cached { public CallReader? Reader; public long Version = -1; public int MinFrame; public Result? Result; }
+
+        /// <summary>
+        /// Il nominativo del flusso <paramref name="st"/> con il database <paramref name="db"/>, ricalcolato solo quando arrivano
+        /// caratteri nuovi. <paramref name="minFrame"/>: si ignora quel che viene prima (schermo pulito, cambio di frequenza).
+        /// Si può chiamare da qualunque thread.
+        /// </summary>
+        public static Result? Read(DeepCwStream st, CallDatabase? db, int minFrame = 0)
         {
-            var occ = Occurrences(spans, row);
+            var c = _perStream.GetOrCreateValue(st);
+            lock (c)
+            {
+                if (c.Reader == null || c.Reader._db != db) { c.Reader = new CallReader(db); c.Version = -1; }
+                long v = st.Version;
+                if (v == c.Version && minFrame == c.MinFrame) return c.Result;
+                var snap = st.Snapshot();
+                c.Result = c.Reader.Best(snap, minFrame);
+                c.Version = snap.Version; c.MinFrame = minFrame;
+                return c.Result;
+            }
+        }
+
+        /// <summary>Ultima colonna decisa del flusso (per <see cref="Read"/>: «da qui in poi»).</summary>
+        public static int LastFrame(DeepCwStream st) => st.Snapshot().LastFrame;
+
+        // parole già rilette (le colonne decise non cambiano più): non si ricalcolano
+        private readonly Dictionary<(int, int, string), Occurrence> _occCache = new();
+        // nominativi vicini a un pezzo di testo: uguali per tutti i flussi
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, List<string>> _candCache = new();
+
+        public Result? Best(IReadOnlyList<DecodedSpan> spans, Func<int, float[]?> row, int minFrame = 0, int completeFrame = int.MaxValue)
+        {
+            var occ = Occurrences(spans, row, minFrame, completeFrame);
             if (occ.Count == 0) return null;
             // posti nel tempo: un posto letto in più modi (parola sola o unita alla vicina) è uno solo
             var sites = new List<Site>();
@@ -142,7 +179,7 @@ namespace HfSunSdr.Morse
         /// Tratti del testo dove può esserci un nominativo: ogni parola (e ogni coppia di parole vicine, per i nominativi
         /// spezzati in due), senza TEST/CQ/TU attaccati; per ognuno i nominativi noti vicini e quello letto così com'è.
         /// </summary>
-        public List<Occurrence> Occurrences(IReadOnlyList<DecodedSpan> spans, Func<int, float[]?> row)
+        public List<Occurrence> Occurrences(IReadOnlyList<DecodedSpan> spans, Func<int, float[]?> row, int minFrame0 = 0, int completeFrame = int.MaxValue)
         {
             var words = new List<(string w, int i, int j)>();   // caratteri [i, j]
             for (int i = 0; i < spans.Count;)
@@ -156,11 +193,14 @@ namespace HfSunSdr.Morse
                 i = j + 1;
             }
             int last = spans.Count > 0 ? spans[^1].End : 0;
-            int minFrame = last - (int)(WindowSeconds * DeepCwStream.FramesPerSecond);
+            int minFrame = Math.Max(minFrame0, last - (int)(WindowSeconds * DeepCwStream.FramesPerSecond));
             var res = new List<Occurrence>();
+            var used = new HashSet<(int, int, string)>();
             for (int k = 0; k < words.Count; k++)
             {
-                if (spans[words[k].j].End < minFrame) continue;
+                if (spans[words[k].i].Start < minFrame) continue;
+                // l'ultima parola può essere ancora in arrivo (EA1EY… di EA1EYL): si aspetta la pausa dopo
+                if (spans[words[k].j].End > completeFrame) continue;
                 // la parola, e la parola unita alla successiva se insieme non sono troppo lunghe
                 for (int glue = 0; glue <= 1; glue++)
                 {
@@ -179,6 +219,13 @@ namespace HfSunSdr.Morse
                         }
                     }
                     if (w.Length < 3 || w.Length > 10) continue;
+                    var key = (spans[ci].Start, spans[cj].End, w);
+                    if (_occCache.TryGetValue(key, out var cached))
+                    {
+                        used.Add(key);
+                        if (cached.Scores.Count > 0) res.Add(cached);
+                        continue;
+                    }
                     var o = new Occurrence
                     {
                         Greedy = LooksLikeCall(w) ? w : "",
@@ -194,11 +241,14 @@ namespace HfSunSdr.Morse
                             if (w.Length - a - b < 3) continue;
                             foreach (var c in Candidates(w.Substring(a, w.Length - a - b))) o.Scores[c] = double.NaN;
                         }
+                    // la parola vicina non è ancora arrivata: il tratto può cambiare, non si conserva
+                    if (o.To != int.MaxValue && o.To < spans[^1].Start) { _occCache[key] = o; used.Add(key); }
                     if (o.Scores.Count == 0) continue;
-                    if (glue == 1 && o.Greedy.Length == 0 && res.Count > 0 && res[^1].From == o.From) { }
                     res.Add(o);
                 }
             }
+            if (_occCache.Count > used.Count + 200)
+                foreach (var k in new List<(int, int, string)>(_occCache.Keys)) if (!used.Contains(k)) _occCache.Remove(k);
             return res;
         }
 
@@ -231,6 +281,16 @@ namespace HfSunSdr.Morse
 
         /// <summary>Nominativi noti vicini al pezzo letto: lui stesso, un elemento Morse diverso, una E/T in più o in meno, un pezzo in più all'inizio o alla fine.</summary>
         private List<string> Candidates(string b)
+        {
+            if (_db == null) return new List<string>();
+            if (_candCache.TryGetValue(b, out var hit)) return hit;
+            var res = CandidatesCore(b);
+            if (_candCache.Count > 50000) _candCache.Clear();
+            _candCache[b] = res;
+            return res;
+        }
+
+        private List<string> CandidatesCore(string b)
         {
             var list = new List<string>();
             if (_db == null) return list;
