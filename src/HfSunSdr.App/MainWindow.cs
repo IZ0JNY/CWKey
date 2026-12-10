@@ -1371,7 +1371,16 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             else
             {
                 long d = t.FreqB - t.FreqA;
-                if (t.FreqB <= 0 || d == 0 || Math.Abs(d) > 20_000) await t.SetFreqBAsync(t.FreqA + 1000);
+                if (t is IcomClient icom && icom.SupportsSmartCw)
+                {
+                    if (icom.Trx || !await t.SetFreqBAsync(t.FreqA + 1000))
+                    {
+                        _split.IsChecked = t.Split;
+                        return;
+                    }
+                }
+                else if (t.FreqB <= 0 || d == 0 || Math.Abs(d) > 20_000)
+                    await t.SetFreqBAsync(t.FreqA + 1000);
                 await t.SetSplitAsync(true);
                 Log(Lang.T("Split acceso", "Split on", "Split activado", "Split activé", "Split включён", "Split an"));
             }
