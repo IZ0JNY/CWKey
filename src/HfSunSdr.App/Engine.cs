@@ -362,10 +362,23 @@ namespace HfSunSdr.App
             t.Start();
         }
 
+        private volatile bool _lastSkimmerSub;
+        public bool SkimmerSubIq => _lastSkimmerSub;
+
         private void OnIq(float[] iq, int pairs, int rate, long center)
         {
             if (!SkimmerOn) return;
             if (Detailed) { System.Threading.Interlocked.Add(ref _iqPairs, pairs); System.Threading.Interlocked.Increment(ref _iqBlocks); _iqRate = rate; _iqCenter = center; }
+            bool sub = Tci is IcomClient icom && icom.SubIqActive;
+
+            if (_lastSkimmerSub != sub)
+            {
+                Skimmer = null;
+                LastSkimmerRow = null;
+                while (Reports.TryDequeue(out _)) { }
+                _lastSkimmerSub = sub;
+            }
+
             var sk = Skimmer;
             if (sk == null || sk.SampleRate != rate)
             {

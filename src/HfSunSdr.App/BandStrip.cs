@@ -72,6 +72,29 @@ namespace HfSunSdr.App
 
         public BandStrip() { ClipToBounds = true; Cursor = new Cursor(StandardCursorType.Cross); }
 
+        public void ClearSpectrum()
+        {
+            _row = null;
+            _center = 0;
+            _rate = 0;
+            _spanHz = 0;
+            _viewCenter = 0;
+            _dragOffset = 0;
+            _dragX = null;
+            _dragging = false;
+
+            VfoA = 0;
+            VfoB = 0;
+            Split = false;
+            NextHz = 0;
+
+            Stations.Clear();
+            ClusterSpots.Clear();
+            Reports.Clear();
+
+            InvalidateVisual();
+        }
+
         public void SetSpectrum(float[] row, long centerHz, int rate)
         {
             if (centerHz != _center || (DateTime.UtcNow - _dragAt).TotalSeconds > 3) { if (!_dragging) _dragOffset = 0; }
@@ -227,7 +250,7 @@ namespace HfSunSdr.App
         protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
         {
             base.OnPointerWheelChanged(e);
-            if (_rate == 0) return;
+            if (_rate == 0 || _row == null || _center <= 0) return;
             long at = Hz(e.GetPosition(this).X);
             double full = _rate * 0.96;
             double span = Span * (e.Delta.Y > 0 ? 0.7 : 1 / 0.7);
@@ -247,7 +270,7 @@ namespace HfSunSdr.App
         protected override void OnPointerPressed(PointerPressedEventArgs e)
         {
             base.OnPointerPressed(e);
-            if (_rate == 0) return;
+            if (_rate == 0 || _row == null || _center <= 0) return;
             var p = e.GetCurrentPoint(this);
             long hz = (long)Math.Round(Hz(p.Position.X) / 10.0) * 10;
             if (p.Properties.IsRightButtonPressed) RightClicked?.Invoke(hz);
