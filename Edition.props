@@ -12,13 +12,13 @@
     <BaseIntermediateOutputPath>obj-eesdr\</BaseIntermediateOutputPath>
     <BaseOutputPath>bin-eesdr\</BaseOutputPath>
   </PropertyGroup>
-  <!-- CWK Pro for EESDR (prova): EESDR con il nuovo motore di decodifica del Core: ... -p:Edition=EESDR -p:Pro=true -->
-  <PropertyGroup Condition="'$(Edition)' == 'EESDR' And '$(Pro)' == 'true'">
-    <DefineConstants>$(DefineConstants);PRO</DefineConstants>
-    <BaseIntermediateOutputPath>obj-eesdrpro\</BaseIntermediateOutputPath>
-    <BaseOutputPath>bin-eesdrpro\</BaseOutputPath>
+  <!-- solo per le prove di confronto: il vecchio modo di leggere i nominativi (1.2): ... -p:OldEngine=true -->
+  <PropertyGroup Condition="'$(OldEngine)' == 'true'">
+    <DefineConstants>$(DefineConstants);OLD_ENGINE</DefineConstants>
+    <BaseIntermediateOutputPath>obj-old\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-old\</BaseOutputPath>
   </PropertyGroup>
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-eesdrpro/**;bin-eesdrpro/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-old/**;bin-old/**</DefaultItemExcludes>
   </PropertyGroup>
 </Project>

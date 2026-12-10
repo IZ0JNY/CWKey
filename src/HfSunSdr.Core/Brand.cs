@@ -24,23 +24,14 @@ namespace HfSunSdr
 #elif EESDR
         /// <summary>CWK for EESDR (dalla 1.3): solo le radio Expert Electronics (SunSDR via TCI e SunSDR MB1).
         /// Stesse impostazioni, stesso log e stessa cartella Documenti di CWKey: chi viene dalla 1.2 ritrova tutto.</summary>
-#if PRO
-        /// <summary>CWK Pro for EESDR: CWK for EESDR con il nuovo motore di decodifica del Core (rilettura dei nominativi, ripetizioni, pulizia QRN).</summary>
-        public const string Name = "CWK Pro for EESDR";
-#else
         public const string Name = "CWK for EESDR";
-#endif
         public const bool IsMB1 = false;
         public const string TagPrefix = "eesdr-v";
         public const string SettingsFolder = "HF-Sun-SDR";
         public const string AdiFile = "cwkey.adi";
         public const string OldAdiPath = "SunKey/sunkey.adi";
         /// <summary>Nome senza spazi per file, cartelle e intestazioni (CWK-EESDR-1.3-Setup.exe).</summary>
-#if PRO
-        public const string FileName = "CWK-Pro-EESDR";
-#else
         public const string FileName = "CWK-EESDR";
-#endif
         public const string DocsFolder = "CWKey";
         public const bool IsSideEdition = true;
         /// <summary>Elenco delle radio ridotto ai SunSDR (prime due voci di AppSettings.RadioKeys).</summary>
@@ -63,11 +54,15 @@ namespace HfSunSdr
         public const bool OnlyExpertSdr = false;
 #endif
 
-        /// <summary>Nuovo motore di decodifica del Core (CWK Pro): nominativi riletti con il database, ripetizioni sommate, pulizia del QRN.</summary>
-#if PRO
-        public const bool NewEngine = true;
-#else
+        /// <summary>
+        /// Nuovo motore di decodifica del Core (dalla 1.3, acceso in tutte le versioni: Ivan, 2026-12-10): nominativi riletti
+        /// con il database, ripetizioni sommate, pulizia del QRN, segnali letti solo da DeepCW nell'elenco dello skimmer.
+        /// OLD_ENGINE solo per le prove di confronto.
+        /// </summary>
+#if OLD_ENGINE
         public const bool NewEngine = false;
+#else
+        public const bool NewEngine = true;
 #endif
 
         /// <summary>La radio scelta nelle impostazioni è un FlexRadio (API SmartSDR) invece di un SunSDR (TCI).</summary>

@@ -16,3 +16,5 @@ bin-eesdr/
 obj-eesdr/
 bin-eesdrpro/
 obj-eesdrpro/
+bin-old/
+obj-old/
