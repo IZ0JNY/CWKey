@@ -55,7 +55,7 @@ jobs:
           $start = $now.AddHours(-3).ToString("yyyy-MM-ddTHH:mm:ssZ")
           $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001","--scene","pro","--snr","14" -PassThru
           Start-Sleep 5
-          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","SkimmerOn":true,"IqRate":48000,"ContestMode":true,"ContestStartUtc":"' + $start + '","WinX":0,"WinY":0,"WinW":1400,"WinH":900}' | Set-Content $set
+          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","SkimmerOn":true,"IqRate":48000,"ContestMode":true,"ContestStartUtc":"' + $start + '","WinX":0,"WinY":0,"WinW":1020,"WinH":740}' | Set-Content $set
           $p = Start-Process $exe -PassThru
           Start-Sleep 50
           Shot "1-contest-colori"
