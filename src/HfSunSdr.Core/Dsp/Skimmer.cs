@@ -51,7 +51,11 @@ namespace HfSunSdr.Dsp
         internal int Chars;
         internal readonly StringBuilder Word = new();
         /// <summary>Caratteri decodificati da quando il segnale è stato trovato.</summary>
-        public int CharCount => Chars;
+        /// <remarks>
+        /// Nella 1.2 contava solo i caratteri del decodificatore classico: un segnale debole letto solo da DeepCW non entrava
+        /// nell'elenco. Con il nuovo motore del Core (<see cref="HfSunSdr.Brand.NewEngine"/>) contano anche quelli di DeepCW.
+        /// </remarks>
+        public int CharCount => HfSunSdr.Brand.NewEngine ? Math.Max(Chars, DeepChars) : Chars;
     }
 
     /// <summary>
@@ -290,7 +294,7 @@ namespace HfSunSdr.Dsp
                     var ch = _channels[i];
                     var other = Near(ch.Bin, ch);
                     if (other == null) continue;
-                    var loser = other.Chars > ch.Chars || (other.Chars == ch.Chars && _avg[other.Bin] >= _avg[ch.Bin]) ? ch : other;
+                    var loser = other.CharCount > ch.CharCount || (other.CharCount == ch.CharCount && _avg[other.Bin] >= _avg[ch.Bin]) ? ch : other;
                     _channels.Remove(loser);
                     if (_byBin[loser.Bin] == loser) _byBin[loser.Bin] = null;
                     try { ChannelRemoved?.Invoke(loser); } catch { }

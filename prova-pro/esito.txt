@@ -1,9 +1,0 @@
-file: CWK-Pro-EESDR.exe
-file: HfSunSdr.Core.pdb
-nominativi trasmessi (40): HA8AAM KD3BEL PA1G PY4VA RA4UDC EA1R TM5CD N5ITG YV5KAJ M0GBP R3PW PY2PI MB4J E74Y KW4NJA F5PSI ZV2TO DJ6QL SQ5LTL JA5WIM K2SQQ SQ5CWA W3LH DL5DWF N5PBP HL3EJE DM2GG YT0B YB1BBW 9A6TD F4ABY ZM1V BG2JET EA7IOR AB7HP OM1BM PY5GA EA5ITG K0AF VY0ERC
-eesdr: titolo «CWK for EESDR · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», CPU 92 s in 180 s, memoria 245 MB, ancora vivo: True
-eesdr: nominativi giusti 0 su 40, sbagliati 0: 
-pro: titolo «CWK Pro for EESDR · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», CPU 117 s in 180 s, memoria 247 MB, ancora vivo: True
-pro: nominativi giusti 0 su 40, sbagliati 0: 
-versione exe: 1.3.0.0
-CWK-Pro-EESDR.exe, HfSunSdr.Core.pdb

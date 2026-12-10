@@ -30,12 +30,7 @@ jobs:
           $set = Join-Path $d "settings.json"
           $docs = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "CWKey"
           function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("prova-pro/$n.png"); Write-Host "foto $n" }
-          # radio simulata: 40 stazioni deboli con nominativi veri del database (1 su 5 nuovo), sempre le stesse per le due versioni
-          $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001","--stations","40","--snr","3","--scp","data\SCP.DB","--key","prova-pro\nominativi-giusti.txt" -PassThru
-          Start-Sleep 5
-          $key = Get-Content prova-pro\nominativi-giusti.txt
-          "nominativi trasmessi ($($key.Count)): " + ($key -join " ") | Tee-Object -Append $out
-          function RunOne($name, $exe, $proc) {
+          function RunOne($name, $exe, $key) {
             Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $docs
             '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","SkimmerOn":true,"IqRate":48000,"DetailedLog":true,"WinX":0,"WinY":0,"WinW":1150,"WinH":780}' | Set-Content $set
             $p = Start-Process $exe -PassThru
@@ -53,9 +48,16 @@ jobs:
             $wrong = @($calls.Keys | Where-Object { $key -notcontains $_ })
             "${name}: nominativi giusti $($right.Count) su $($key.Count), sbagliati $($wrong.Count): " + (($wrong | Sort-Object) -join " ") | Tee-Object -Append $out
           }
-          RunOne "eesdr" "publish-eesdr\CWK-EESDR.exe"
-          RunOne "pro" "publish-pro\CWK-Pro-EESDR.exe"
-          Stop-Process -Id $sim.Id -Force
+          # radio simulata: 40 stazioni con nominativi veri del database (1 su 5 nuovo), le stesse per le due versioni; due livelli di segnale
+          foreach ($snr in @("6", "3")) {
+            $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001","--stations","40","--snr",$snr,"--scp","data\SCP.DB","--key","prova-pro\nominativi-giusti-$snr.txt" -PassThru
+            Start-Sleep 5
+            $key = Get-Content "prova-pro\nominativi-giusti-$snr.txt"
+            "--- segnale $snr dB, nominativi trasmessi ($($key.Count)): " + ($key -join " ") | Tee-Object -Append $out
+            RunOne "eesdr-snr$snr" "publish-eesdr\CWK-EESDR.exe" $key
+            RunOne "pro-snr$snr" "publish-pro\CWK-Pro-EESDR.exe" $key
+            Stop-Process -Id $sim.Id -Force; Start-Sleep 3
+          }
           "versione exe: " + (Get-Item publish-pro\CWK-Pro-EESDR.exe).VersionInfo.FileVersion | Tee-Object -Append $out
           New-Item -ItemType Directory -Force test | Out-Null
           Compress-Archive -Path publish-pro\CWK-Pro-EESDR.exe -DestinationPath test\CWK-Pro-EESDR-1.3-prova.zip -Force
@@ -67,3 +69,4 @@ jobs:
           git add -A -f prova-pro test/CWK-Pro-EESDR-1.3-prova.zip
           git commit -m "Prova CWK Pro for EESDR 1.3: foto, registri e zip dalla macchina Windows [skip ci]"
           for i in 1 2 3; do git pull --rebase origin claude/project-thread-mnqe23 && git push origin HEAD:claude/project-thread-mnqe23 && break; sleep 5; done
+# run 2: elenco con i segnali letti solo da DeepCW, due livelli
