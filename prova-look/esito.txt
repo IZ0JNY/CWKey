@@ -1,0 +1,7 @@
+QSO nel log: 40
+tasto «DX Alert» NON trovato
+tasto «Pile Up» NON trovato
+tasto «Contest» NON trovato
+tasto «Pile Up» NON trovato
+titolo «», ancora vivo: False
+1.3.0.0

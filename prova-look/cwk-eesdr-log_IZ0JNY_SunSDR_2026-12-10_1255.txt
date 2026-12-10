@@ -1,0 +1,25 @@
+2026-12-10 12:55:32 Avvio · CWK for EESDR 1.3.0 · Microsoft Windows 10.0.26100 · X64 · .NET 8.0.34
+2026-12-10 12:55:33 ERRORE all'avvio: System.Globalization.CultureNotFoundException: Only the invariant culture is supported in globalization-invariant mode. See https://aka.ms/GlobalizationInvariantMode for more information. (Parameter 'name')
+it-it is an invalid culture identifier.
+   at System.Globalization.CultureInfo.GetCultureInfo(String name)
+   at HfSunSdr.App.MainWindow.UpdateCards() in D:\a\CWKey\CWKey\src\HfSunSdr.App\MainWindow.cs:line 862
+   at HfSunSdr.App.MainWindow.BuildCards() in D:\a\CWKey\CWKey\src\HfSunSdr.App\MainWindow.cs:line 823
+   at HfSunSdr.App.MainWindow..ctor(AppSettings s) in D:\a\CWKey\CWKey\src\HfSunSdr.App\MainWindow.cs:line 570
+   at HfSunSdr.App.App.OnFrameworkInitializationCompleted() in D:\a\CWKey\CWKey\src\HfSunSdr.App\Program.cs:line 114
+   at Avalonia.AppBuilder.SetupUnsafe()
+   at Avalonia.AppBuilder.Setup()
+   at Avalonia.AppBuilder.SetupWithLifetime(IApplicationLifetime lifetime)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at HfSunSdr.App.Program.Main(String[] args) in D:\a\CWKey\CWKey\src\HfSunSdr.App\Program.cs:line 32
+2026-12-10 12:55:33 ERRORE: System.Globalization.CultureNotFoundException: Only the invariant culture is supported in globalization-invariant mode. See https://aka.ms/GlobalizationInvariantMode for more information. (Parameter 'name')
+it-it is an invalid culture identifier.
+   at System.Globalization.CultureInfo.GetCultureInfo(String name)
+   at HfSunSdr.App.MainWindow.UpdateCards() in D:\a\CWKey\CWKey\src\HfSunSdr.App\MainWindow.cs:line 862
+   at HfSunSdr.App.MainWindow.BuildCards() in D:\a\CWKey\CWKey\src\HfSunSdr.App\MainWindow.cs:line 823
+   at HfSunSdr.App.MainWindow..ctor(AppSettings s) in D:\a\CWKey\CWKey\src\HfSunSdr.App\MainWindow.cs:line 570
+   at HfSunSdr.App.App.OnFrameworkInitializationCompleted() in D:\a\CWKey\CWKey\src\HfSunSdr.App\Program.cs:line 114
+   at Avalonia.AppBuilder.SetupUnsafe()
+   at Avalonia.AppBuilder.Setup()
+   at Avalonia.AppBuilder.SetupWithLifetime(IApplicationLifetime lifetime)
+   at Avalonia.ClassicDesktopStyleApplicationLifetimeExtensions.StartWithClassicDesktopLifetime(AppBuilder builder, String[] args, Action`1 lifetimeBuilder)
+   at HfSunSdr.App.Program.Main(String[] args) in D:\a\CWKey\CWKey\src\HfSunSdr.App\Program.cs:line 32
