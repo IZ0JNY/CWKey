@@ -139,7 +139,7 @@ namespace CWKey.Aggregator
                 var s = c.GetStream();
                 try
                 {
-                    await Write(s, "CWKey SpotFusion - special version for IT9EQO - developed by IZ0JNY\r\nPlease enter your call: ");
+                    await Write(s, "CWKey SpotFusion " + Session.Version + " - special version for IT9EQO - developed by IZ0JNY\r\nPlease enter your call: ");
                     var buf = new byte[256];
                     int n0 = await s.ReadAsync(buf, _cts.Token);
                     try { Event?.Invoke($"login del programma di log ({who}): {Encoding.ASCII.GetString(buf, 0, Math.Max(0, n0)).Trim()}"); } catch { }
@@ -228,6 +228,7 @@ namespace CWKey.Aggregator
     /// <summary>Una serata: le sorgenti, l'aggregatore, l'uscita per il log e il file CSV.</summary>
     public sealed class Session : IDisposable
     {
+        public const string Version = "1.3";
         public readonly Aggregator Agg;
         public readonly List<SourceClient> Clients = new();
         public readonly List<string> Names = new();
@@ -276,7 +277,7 @@ namespace CWKey.Aggregator
                     DebugPath = Path.Combine(Settings.Folder, $"spotfusion-registro-{DateTime.UtcNow:yyyyMMdd-HHmm}Z.txt");
                     _dbg = new StreamWriter(DebugPath, false, new UTF8Encoding(false)) { AutoFlush = true };
                     Agg.Trace = Dbg;
-                    Dbg($"AVVIO CWKey SpotFusion (special version for IT9EQO) · {Environment.OSVersion} · tolleranza {st.ToleranceKhz} kHz, finestra {st.WindowMin} min, attesa {st.HoldSeconds} s, "
+                    Dbg($"AVVIO CWKey SpotFusion {Version} (special version for IT9EQO) · {Environment.OSVersion} · tolleranza {st.ToleranceKhz} kHz, finestra {st.WindowMin} min, attesa {st.HoldSeconds} s, "
                         + $"manda singoli {st.SendSingle}, manda confermati {st.SendConfirmed}, filtro frammenti {st.FragmentFilter}, uscita {st.OutHost}:{st.OutPort}, login {st.Login}, black list [{string.Join(" ", st.Blacklist)}]");
                     for (int i = 0; i < used.Count; i++) Dbg($"SORGENTE #{i + 1} {Names[i]} = {used[i].Host}:{used[i].Port} login {(string.IsNullOrWhiteSpace(used[i].Login) ? st.Login : used[i].Login)}");
                 }

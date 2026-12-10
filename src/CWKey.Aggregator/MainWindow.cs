@@ -8,6 +8,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -58,7 +59,7 @@ namespace CWKey.Aggregator
 
         public MainWindow()
         {
-            Title = "CWKey SpotFusion · special version for IT9EQO · developed by IZ0JNY";
+            Title = "CWKey SpotFusion " + Session.Version + " · special version for IT9EQO · developed by IZ0JNY";
             Width = 980; Height = 860; MinWidth = 760;
             Background = new SolidColorBrush(Color.Parse("#f3f3f3"));
             FontSize = 13;
@@ -85,7 +86,7 @@ namespace CWKey.Aggregator
             _stop.Click += (_, _) => Stop();
 
             var root = new StackPanel { Margin = new Thickness(14), Spacing = 8 };
-            root.Children.Add(new TextBlock { Text = "CWKey SpotFusion · special version for IT9EQO · developed by IZ0JNY", FontWeight = FontWeight.Bold,
+            root.Children.Add(new TextBlock { Text = "CWKey SpotFusion " + Session.Version + " · special version for IT9EQO · developed by IZ0JNY", FontWeight = FontWeight.Bold,
                 Foreground = new SolidColorBrush(Color.Parse("#c0392b")), FontSize = 14 });
             root.Children.Add(_alarm);
             root.Children.Add(Lbl("Sorgenti di spot (Telnet): skimmer locali o remoti. Indirizzo = IP o nome del PC, porta = quella del suo server Telnet."));
@@ -120,22 +121,98 @@ namespace CWKey.Aggregator
             Closing += (_, _) => { SaveSettings(); _session?.Dispose(); };
         }
 
+        private const string ThisPc = "Questo PC";
+
+        // "Questo PC" e localhost = 127.0.0.1; il resto passa così com'è
+        private static string RealHost(string? t)
+        {
+            t = (t ?? "").Trim();
+            return t.Equals(ThisPc, StringComparison.OrdinalIgnoreCase) || t.Equals("localhost", StringComparison.OrdinalIgnoreCase) ? "127.0.0.1" : t;
+        }
+
+        // vuoto = riga non usata (va bene); solo cifre e punti = 4 numeri 0-255; altrimenti nome di un PC
+        private static bool HostOk(string? t)
+        {
+            string h = RealHost(t);
+            if (h == "") return true;
+            bool digits = true;
+            foreach (char c in h) if (!char.IsDigit(c) && c != '.') { digits = false; break; }
+            if (digits)
+            {
+                var parts = h.Split('.');
+                if (parts.Length != 4) return false;
+                foreach (var x in parts) if (x.Length == 0 || x.Length > 3 || int.Parse(x) > 255) return false;
+                return true;
+            }
+            foreach (char c in h) if (!(char.IsLetterOrDigit(c) && c < 128) && c != '.' && c != '-') return false;
+            return true;
+        }
+
+        private const string BadHost = "⚠ indirizzo non valido: scegli \"Questo PC\" o scrivi 4 numeri, es. 192.168.10.206";
+
+        private void CheckHost(TextBox host, TextBlock status)
+        {
+            bool ok = HostOk(host.Text);
+            if (ok) { host.ClearValue(TextBox.BorderBrushProperty); host.ClearValue(TextBox.BorderThicknessProperty); }
+            else { host.BorderBrush = Brushes.Red; host.BorderThickness = new Thickness(2); }
+            if (_session != null) return;
+            if (!ok) { status.Text = BadHost; status.Foreground = Brushes.Red; status.TextWrapping = TextWrapping.Wrap; status.Width = 330; }
+            else if (status.Text == BadHost) { status.Text = "Fermo"; status.ClearValue(TextBlock.ForegroundProperty); status.TextWrapping = TextWrapping.NoWrap; status.Width = 230; }
+        }
+
+        private Control HostPicker(TextBox host)
+        {
+            var btn = new Button { Content = "▾", Padding = new Thickness(6, 1), MinHeight = 26, VerticalAlignment = VerticalAlignment.Center };
+            ToolTip.SetTip(btn, "Scegli dove si trova la sorgente");
+            var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
+            btn.Click += (_, _) =>
+            {
+                var items = new List<object>();
+                var mi = new MenuItem { Header = ThisPc + " (127.0.0.1)" };
+                mi.Click += (_, _) => host.Text = ThisPc;
+                items.Add(mi);
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "127.0.0.1" };
+                bool head = false;
+                foreach (var r in _rows)
+                {
+                    string h = RealHost(r.host.Text);
+                    if (h == "" || !HostOk(h) || !seen.Add(h)) continue;
+                    if (!head) { items.Add(new Separator()); items.Add(new MenuItem { Header = "indirizzi già usati", IsEnabled = false }); head = true; }
+                    string nm = (r.name.Text ?? "").Trim();
+                    var u = new MenuItem { Header = (nm != "" ? nm + " · " : "") + h };
+                    u.Click += (_, _) => host.Text = h;
+                    items.Add(u);
+                }
+                items.Add(new Separator());
+                var other = new MenuItem { Header = "Un altro PC… (scrivi l'indirizzo IP)" };
+                other.Click += (_, _) => { host.Text = ""; host.Watermark = "es. 192.168.10.206"; host.Focus(); };
+                items.Add(other);
+                menu.Items.Clear();
+                foreach (var it in items) menu.Items.Add(it);
+                menu.ShowAt(host);
+            };
+            return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { host, btn } };
+        }
+
         private void AddRow(SourceDef s)
         {
             var name = Box(110); var host = Box(150); var port = Box(60); var login = Box(80); var led = Led();
             name.Watermark = "nome"; host.Watermark = "indirizzo"; login.Watermark = "login";
             var status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Width = 230, TextTrimming = TextTrimming.CharacterEllipsis };
-            name.Text = s.Name; host.Text = s.Host; port.Text = s.Port.ToString(); login.Text = s.Login;
+            string h0 = (s.Host ?? "").Trim();
+            name.Text = s.Name; host.Text = RealHost(h0) == "127.0.0.1" ? ThisPc : h0; port.Text = s.Port.ToString(); login.Text = s.Login;
+            host.TextChanged += (_, _) => CheckHost(host, status);
             var num = Lbl("", 28); num.FontWeight = FontWeight.Bold;
             var del = new Button { Content = "✕", Padding = new Thickness(6, 1) };
             var run = new Button { Content = "Ferma", Padding = new Thickness(6, 1), IsVisible = false, MinWidth = 60 };
             ToolTip.SetTip(run, "Avvia o ferma solo questa sorgente");
-            var row = Row(num, name, host, port, login, led, status, run, del);
+            var row = Row(num, name, HostPicker(host), port, login, led, status, run, del);
             var tuple = (name, host, port, login, led, status, run);
             run.Click += (_, _) => ToggleSource(_rows.IndexOf(tuple));
             del.Click += (_, _) => { if (_session != null) return; _rows.Remove(tuple); _srcPanel.Children.Remove(row); Renumber(); };
             _rows.Add(tuple); _srcPanel.Children.Add(row);
             Renumber();
+            CheckHost(host, status);
         }
 
         private void Renumber()
@@ -149,7 +226,7 @@ namespace CWKey.Aggregator
         {
             _st.Sources.Clear();
             foreach (var r in _rows)
-                _st.Sources.Add(new SourceDef { Name = r.name.Text ?? "", Host = (r.host.Text ?? "").Trim(), Port = int.TryParse(r.port.Text, out int p) ? p : 0, Login = (r.login.Text ?? "").Trim() });
+                _st.Sources.Add(new SourceDef { Name = r.name.Text ?? "", Host = RealHost(r.host.Text), Port = int.TryParse(r.port.Text, out int p) ? p : 0, Login = (r.login.Text ?? "").Trim() });
             _st.OutHost = (_outHost.Text ?? "127.0.0.1").Trim();
             _st.OutPort = int.TryParse(_outPort.Text, out int op) ? op : 7400;
             _st.ToleranceKhz = double.TryParse((_tol.Text ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double t) ? t : 0.5;
@@ -166,6 +243,13 @@ namespace CWKey.Aggregator
 
         private void Start()
         {
+            int bad = _rows.FindIndex(r => !HostOk(r.host.Text));
+            if (bad >= 0)
+            {
+                _outStatus.Text = $"Non parte: indirizzo non valido nella sorgente #{bad + 1}, correggilo"; _outLed.Fill = Brushes.Red;
+                CheckHost(_rows[bad].host, _rows[bad].status);
+                return;
+            }
             SaveSettings();
             try
             {
@@ -259,7 +343,7 @@ namespace CWKey.Aggregator
             for (int i = 0; i < _rows.Count; i++)
             {
                 var r = _rows[i];
-                if (s == null) { r.led.Fill = Brushes.Gray; r.status.Text = "Fermo"; continue; }
+                if (s == null) { r.led.Fill = Brushes.Gray; if (r.status.Text != BadHost) r.status.Text = "Fermo"; continue; }
                 // le righe vuote o spente non sono tra le sorgenti: si cerca per posizione tra quelle usate
                 int idx = UsedIndex(i);
                 if (idx < 0) { r.led.Fill = Brushes.Gray; r.status.Text = "Non usata (manca indirizzo o porta)"; continue; }
