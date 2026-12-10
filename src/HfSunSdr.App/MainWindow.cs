@@ -824,6 +824,9 @@ namespace HfSunSdr.App
             return col;
         }
 
+        /// <summary>Migliaia separate da uno spazio sottile (1 284), uguale in tutte le lingue.</summary>
+        private static string Grp(long n) => n.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '\u2009');
+
         /// <summary>Riempie i riquadri; ognuno si vede solo con la sua funzione accesa (DX Alert con un nominativo, Contest, Pile Up).</summary>
         private void UpdateCards()
         {
@@ -859,11 +862,11 @@ namespace HfSunSdr.App
             {
                 var sc = _score;
                 int qso = sc?.Qsos ?? 0;
-                _cQso.Text = qso.ToString("#,0", CultureInfo.GetCultureInfo("it-IT")).Replace('.', ' ');
+                _cQso.Text = Grp(qso);
                 _cMult.Text = (sc?.Mults ?? 0).ToString(CultureInfo.InvariantCulture);
                 ToolTip.SetTip(_cMult, Lang.T($"{sc?.Countries ?? 0} paesi + {sc?.Zones ?? 0} zone (una volta per banda)", $"{sc?.Countries ?? 0} countries + {sc?.Zones ?? 0} zones (once per band)", $"{sc?.Countries ?? 0} países + {sc?.Zones ?? 0} zonas (una vez por banda)", $"{sc?.Countries ?? 0} pays + {sc?.Zones ?? 0} zones (une fois par bande)", $"{sc?.Countries ?? 0} стран + {sc?.Zones ?? 0} зон (раз на диапазон)", $"{sc?.Countries ?? 0} Länder + {sc?.Zones ?? 0} Zonen (einmal pro Band)"));
                 _cRate.Text = Lang.T($"{sc?.Rate(DateTime.UtcNow) ?? 0}/ora", $"{sc?.Rate(DateTime.UtcNow) ?? 0}/h", $"{sc?.Rate(DateTime.UtcNow) ?? 0}/h", $"{sc?.Rate(DateTime.UtcNow) ?? 0}/h", $"{sc?.Rate(DateTime.UtcNow) ?? 0}/ч", $"{sc?.Rate(DateTime.UtcNow) ?? 0}/h");
-                _cPoints.Text = (sc?.Score ?? 0).ToString("#,0", CultureInfo.GetCultureInfo("it-IT")).Replace('.', ' ');
+                _cPoints.Text = Grp(sc?.Score ?? 0);
                 ToolTip.SetTip(_cPoints, Lang.T($"{sc?.Points ?? 0} punti QSO × {sc?.Mults ?? 0} moltiplicatori · dal {_s.ContestStartUtc?.ToLocalTime():dd/MM HH:mm}", $"{sc?.Points ?? 0} QSO points × {sc?.Mults ?? 0} multipliers · since {_s.ContestStartUtc?.ToLocalTime():dd/MM HH:mm}", $"{sc?.Points ?? 0} puntos QSO × {sc?.Mults ?? 0} multiplicadores · desde {_s.ContestStartUtc?.ToLocalTime():dd/MM HH:mm}", $"{sc?.Points ?? 0} points QSO × {sc?.Mults ?? 0} multiplicateurs · depuis {_s.ContestStartUtc?.ToLocalTime():dd/MM HH:mm}", $"{sc?.Points ?? 0} очков × {sc?.Mults ?? 0} множителей · с {_s.ContestStartUtc?.ToLocalTime():dd/MM HH:mm}", $"{sc?.Points ?? 0} QSO-Punkte × {sc?.Mults ?? 0} Multiplikatoren · seit {_s.ContestStartUtc?.ToLocalTime():dd/MM HH:mm}"));
             }
             // 599 · NEXT
