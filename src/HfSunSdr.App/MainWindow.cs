@@ -839,7 +839,7 @@ namespace HfSunSdr.App
                 if (DxHeard)
                 {
                     string side = "";
-                    var offs = _reports.Select(r => (r.hz - _dxHz) / 1000.0).Where(o => Math.Abs(o) >= 0.2).ToList();
+                    var offs = _reports.Select(r => (r.hz - _dxHz) / 1000.0).Where(o => Math.Abs(o) >= 0.2 && Math.Abs(o) <= 10).ToList();   // lo split di un DX sta entro 10 kHz
                     if (offs.Count > 0)
                     {
                         bool up = offs.Average() > 0;
