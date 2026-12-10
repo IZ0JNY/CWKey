@@ -2,7 +2,7 @@ name: Prova Trust con segnali deboli (temporaneo)
 on:
   push:
     branches: [claude/project-thread-mnqe23]
-    paths: ['.github/workflows/prova-trust22.yml']
+    paths: ['.github/workflows/prova-trust2.yml']
 permissions:
   contents: write
 jobs:
