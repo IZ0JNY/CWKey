@@ -66,7 +66,7 @@ jobs:
             $p.Refresh(); "titolo «$($p.MainWindowTitle)», vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
             Start-Process $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LANG=it" -Wait
-            "2a installazione sopra: $(Test-Path $exe); impostazioni intatte (IZ0JNY e PROVA-IMPOSTAZIONI): $(((Get-Content $set -Raw) -match 'IZ0JNY') -and ((Get-Content $set -Raw) -match 'PROVA-IMPOSTAZIONI'))" | Tee-Object -Append $out
+            "2a installazione sopra: $(Test-Path $exe); impostazioni intatte (MyCall IZ0JNY): $((Get-Content $set -Raw) -match '"MyCall": *"IZ0JNY"')" | Tee-Object -Append $out
             $p = Start-Process $exe -PassThru
             Start-Sleep 25
             Shot "$fn-2-dopo-reinstallazione"
