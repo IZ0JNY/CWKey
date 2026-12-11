@@ -291,6 +291,9 @@ namespace HfSunSdr.App
             };
             // piccolo split per i pileup: la trasmissione si sposta di pochi Hz (XIT della radio); clic accende e spegne,
             // rotella ±10 Hz (Maiusc + rotella ±1 Hz), clic destro inverte il segno
+            if (HfSunSdr.Brand.OnlyIcom)
+                _s.XitOn = false;
+
             _xit = new ToggleButton { IsChecked = s.XitOn, Padding = new Thickness(5, 1), FontSize = 11, FontFamily = Mono };
             ToolTip.SetTip(_xit, Lang.T("Split di pochi Hz per i pileup (XIT): clic accende/spegne, rotella ±10 Hz, Maiusc + rotella ±1 Hz, clic destro cambia il segno; al massimo ±50 Hz. Vale solo in trasmissione: in ricezione il decodificatore insegue la stazione da solo", "Split of a few Hz for pileups (XIT): click on/off, wheel ±10 Hz, Shift + wheel ±1 Hz, right-click flips the sign; at most ±50 Hz. Transmit only: in receive the decoder follows the station by itself", "Split de pocos Hz para los pileups (XIT): clic activa/desactiva, rueda ±10 Hz, Mayús + rueda ±1 Hz, clic derecho invierte el signo; como máximo ±50 Hz. Solo en transmisión: en recepción el decodificador sigue la estación por sí solo", "Split de quelques Hz pour les pile-ups (XIT) : clic active/désactive, molette ±10 Hz, Maj + molette ±1 Hz, clic droit inverse le signe ; au maximum ±50 Hz. En émission seulement : en réception le décodeur suit la station tout seul", "Расстройка на несколько Гц для пайлапов (XIT): щелчок вкл/выкл, колесо ±10 Гц, Shift + колесо ±1 Гц, правый щелчок меняет знак; не больше ±50 Гц. Только на передачу: на приёме декодер следит за станцией сам", "Split von wenigen Hz für Pile-ups (XIT): Klick an/aus, Mausrad ±10 Hz, Umschalt + Mausrad ±1 Hz, Rechtsklick kehrt das Vorzeichen um; höchstens ±50 Hz. Nur beim Senden: beim Empfang folgt der Decoder der Station selbst"));
             UpdateXitLabel();
@@ -522,6 +525,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             DockPanel.SetDock(xitBox, Dock.Left);
             xitBox.Margin = new Thickness(6, 0, 0, 0);
             xitBox.VerticalAlignment = VerticalAlignment.Center;
+            xitBox.IsVisible = !HfSunSdr.Brand.OnlyIcom;
             _rxInfo.TextTrimming = TextTrimming.CharacterEllipsis;
             // in alto a sinistra: frequenza e modo, poi lo split di trasmissione, poi velocità e S/N
             var ledRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1, 0, 0), Children = { _led, _ledText } };
@@ -1840,6 +1844,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         /// </summary>
         private async void ApplyXit(bool quiet = false)
         {
+            if (HfSunSdr.Brand.OnlyIcom) return;
             if (SubIqGuard) return;
             UpdateXitLabel();
             _dirty = true;
@@ -1891,6 +1896,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         /// <summary>Con l'XIT acceso il VFO B segue il VFO A; se lo split si spegne dalla radio, si spegne anche l'XIT.</summary>
         private void WatchXit(HfSunSdr.Rig.IRadio t)
         {
+            if (HfSunSdr.Brand.OnlyIcom) return;
             if (SubIqGuard) return;
             if (!t.Ready) { _xitSent = false; return; }
             if (!_s.XitOn) return;
