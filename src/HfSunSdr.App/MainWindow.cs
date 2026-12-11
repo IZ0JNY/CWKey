@@ -1672,7 +1672,48 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 return;
             }
             if ((_s.CqZone.Length == 0 || _s.ItuZone.Length == 0) && _engine.Cty?.Lookup(_s.MyCall) is { } me) { _s.CqZone = me.CqZone.ToString("D2", CultureInfo.InvariantCulture); _s.ItuZone = me.ItuZone.ToString("D2", CultureInfo.InvariantCulture); }
-            SendText(_s.Expand(m.Text));
+            string macroText = m.Text;
+
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                string hisName = (_nameBox.Text ?? "").Trim().ToUpperInvariant();
+                string rst = (_rstBox.Text ?? "").Trim();
+
+                if (macroText.Contains("{HISRST}", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(rst, @"^[1-5][1-9][1-9]$"))
+                    {
+                        Flash("Invalid RST: enter a valid CW report", 4, error: true);
+                        _rstBox.Focus();
+                        return;
+                    }
+
+                    macroText = macroText.Replace("{HISRST}", rst,
+                        StringComparison.OrdinalIgnoreCase);
+                }
+
+                if (macroText.Contains("{HISNAME}", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (hisName.Length > 0 &&
+                        !System.Text.RegularExpressions.Regex.IsMatch(hisName, @"^[A-Z]+(?:[ -][A-Z]+)*$"))
+                    {
+                        Flash("Invalid operator name", 4, error: true);
+                        _nameBox.Focus();
+                        return;
+                    }
+
+                    macroText = macroText.Replace("{HISNAME}", hisName,
+                        StringComparison.OrdinalIgnoreCase);
+                }
+            }
+
+            string expanded = _s.Expand(macroText);
+
+            if (HfSunSdr.Brand.OnlyIcom)
+                expanded = System.Text.RegularExpressions.Regex
+                    .Replace(expanded, @"[ \t]+", " ").Trim();
+
+            SendText(expanded);
             // in modo contest il progressivo sale solo quando il QSO si registra
             if (!_s.ContestMode && m.Text.Contains("{NR}", StringComparison.OrdinalIgnoreCase)) _s.Nr++;
         }
@@ -1739,10 +1780,26 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         {
             var t = _engine.Tci;
             long rx = t?.FreqA ?? 0;
+            string qsoName = "";
+            string qsoRst = _s.Rst;
+
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                qsoName = (_nameBox.Text ?? "").Trim().ToUpperInvariant();
+                qsoRst = (_rstBox.Text ?? "").Trim();
+
+                if (!System.Text.RegularExpressions.Regex.IsMatch(qsoRst, @"^[1-5][1-9][1-9]$"))
+                {
+                    Flash("Invalid RST: check the report", 4, error: true);
+                    _rstBox.Focus();
+                    return;
+                }
+            }
+
             var q = new HfSunSdr.Logging.Qso
             {
                 Call = _s.Call, StartUtc = _qsoStart, EndUtc = DateTime.UtcNow, FrequencyHz = rx,
-                TxFrequencyHz = t != null && t.Split ? t.FreqB : 0, RstSent = _s.Rst, RstRcvd = "599", StationCall = _s.MyCall,
+                TxFrequencyHz = t != null && t.Split ? t.FreqB : 0, RstSent = qsoRst, RstRcvd = "599", StationCall = _s.MyCall, Name = qsoName,
             };
             if (q.StartUtc > q.EndUtc || (q.EndUtc - q.StartUtc).TotalHours > 6) q.StartUtc = q.EndUtc;
             if (quiet && q.Call.Length == 0) { Flash(Lang.T("Scrivi prima il nominativo", "Type the callsign first", "Escribe primero el indicativo", "Tapez d'abord l'indicatif", "Сначала введите позывной", "Zuerst das Rufzeichen eingeben"), 4); return; }

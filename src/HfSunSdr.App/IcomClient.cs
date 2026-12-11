@@ -151,6 +151,7 @@ namespace HfSunSdr.App
                     Send(0x1C, 0x02, 0x00);
                 }
                 var p = _port;
+                _ = StopCwAsync();
                 _port = null;
                 try { p?.Close(); p?.Dispose(); } catch { }
                 if (_usb == null) { FreqA = 0; }
@@ -650,15 +651,112 @@ public Task<bool> SetModulationAsync(string mode)
         private CancellationTokenSource? _cwCts;
         private readonly object _cwLock = new();
         private DateTime _cwEnd = DateTime.MinValue;
+        private Task _smartCwTail = Task.CompletedTask;
 
         /// <summary>
         /// Manda il testo con il comando 17 (al massimo 30 caratteri per volta). La radio non dice quali caratteri ha già
         /// trasmesso: l'eco e la fine della coda si calcolano dalla velocità (tempi Morse standard).
         /// La radio trasmette da sola solo con il break-in acceso (BK-IN semi o full).
         /// </summary>
+        private Task<bool> SendSmartCwAsync(string text)
+        {
+            var chunks = CiV.CwChunks(text, 30);
+            if (chunks.Count == 0) return Task.FromResult(false);
+
+            lock (_cwLock)
+            {
+                var port = _port;
+                if (port == null || !Ready || XfcBusy ||
+                    _cts.IsCancellationRequested)
+                    return Task.FromResult(false);
+
+                _cwCts ??= new CancellationTokenSource();
+                var ct = _cwCts.Token;
+                var previous = _smartCwTail;
+
+                _cwEnd = DateTime.MaxValue;
+
+                _smartCwTail = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await previous;
+                        ct.ThrowIfCancellationRequested();
+
+                        foreach (var chunk in chunks)
+                        {
+                            double unitMs;
+
+                            lock (_cwLock)
+                            {
+                                ct.ThrowIfCancellationRequested();
+
+                                if (!ReferenceEquals(_port, port) ||
+                                    !Ready || XfcBusy ||
+                                    _cts.IsCancellationRequested)
+                                    return;
+
+                                int wpm = CwMacrosSpeed > 0
+                                    ? CwMacrosSpeed : 25;
+
+                                unitMs = 1200.0 / wpm;
+
+                                Send(0x17,
+                                    System.Text.Encoding.ASCII.GetBytes(chunk));
+                            }
+
+                            for (int i = 0; i < chunk.Length; i++)
+                            {
+                                string ch = chunk[i].ToString();
+                                double u = Units(ch);
+
+                                if (chunk[i] == '^' &&
+                                    i + 2 < chunk.Length)
+                                {
+                                    ch = chunk.Substring(i + 1, 2);
+                                    u = Units("^" + ch);
+                                    i += 2;
+                                }
+
+                                await Task.Delay(
+                                    Math.Max(1, (int)Math.Ceiling(u * unitMs)),
+                                    ct);
+
+                                ct.ThrowIfCancellationRequested();
+
+                                try { CwMonitor?.Invoke(ch); }
+                                catch { }
+                            }
+
+                            await Task.Delay(50, ct);
+                        }
+                    }
+                    catch (OperationCanceledException) { }
+                });
+
+                var current = _smartCwTail;
+
+                _ = current.ContinueWith(_ =>
+                {
+                    lock (_cwLock)
+                    {
+                        if (ct.IsCancellationRequested ||
+                            !ReferenceEquals(_smartCwTail, current))
+                            return;
+
+                        _cwEnd = DateTime.MinValue;
+                        try { CwQueueEmpty?.Invoke(); } catch { }
+                    }
+                });
+
+                return Task.FromResult(true);
+            }
+        }
+
         public Task<bool> SendCwAsync(string text)
         {
             if (_port == null || XfcBusy) return Task.FromResult(false);
+            if (Is7760) return SendSmartCwAsync(text);
             var chunks = CiV.CwChunks(text);
             if (chunks.Count == 0) return Task.FromResult(false);
             int wpm = CwMacrosSpeed > 0 ? CwMacrosSpeed : 25;
@@ -723,8 +821,15 @@ public Task<bool> SetModulationAsync(string mode)
 
         public Task<bool> StopCwAsync()
         {
-            Send(0x17, 0xFF);
-            lock (_cwLock) { _cwCts?.Cancel(); _cwCts = null; _cwEnd = DateTime.MinValue; }
+
+            lock (_cwLock)
+            {
+                _cwCts?.Cancel();
+                _cwCts = null;
+                _smartCwTail = Task.CompletedTask;
+                _cwEnd = DateTime.MinValue;
+                Send(0x17, 0xFF);
+            }
             try { CwQueueEmpty?.Invoke(); } catch { }
             return Task.FromResult(_port != null);
         }
@@ -999,6 +1104,8 @@ public Task<bool> SetModulationAsync(string mode)
 
         public void Dispose()
         {
+            _cts.Cancel();
+            _ = StopCwAsync();
             if (Is7760 && _port != null && XfcBusy)
                 Send(0x1C, 0x02, 0x00);
             if (Ic7300 && _port != null) Send(0x27, 0x11, 0x00);

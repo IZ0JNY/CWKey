@@ -323,6 +323,10 @@ namespace HfSunSdr.Settings
         // (segnaposto interno, nomi in it, en, es, fr, ru, de, cambia a ogni QSO)
         private static readonly (string token, string[] names, bool perQso)[] MacroFields =
         {
+#if ICOM
+            ("{HISNAME}", new[] { "«HIS NAME»", "«HIS NAME»", "«HIS NAME»", "«HIS NAME»", "«HIS NAME»", "«HIS NAME»" }, true),
+            ("{HISRST}", new[] { "«RST»", "«RST»", "«RST»", "«RST»", "«RST»", "«RST»" }, true),
+#endif
             ("{CALL}", new[] { "«NOMINATIVO»", "«CALL»", "«INDICATIVO»", "«INDICATIF»", "«ПОЗЫВНОЙ»", "«RUFZEICHEN»" }, true),
             ("{NR}", new[] { "«NUMERO»", "«SERIAL»", "«NÚMERO»", "«NUMÉRO»", "«НОМЕР»", "«NUMMER»" }, true),
             ("{MYCALL}", new[] { "«MIO NOMINATIVO»", "«MY CALL»", "«MI INDICATIVO»", "«MON INDICATIF»", "«МОЙ ПОЗЫВНОЙ»", "«MEIN RUFZEICHEN»" }, false),

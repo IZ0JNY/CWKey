@@ -90,6 +90,39 @@ namespace HfSunSdr.App
                 };
                 bar.Children.Add(b);
             }
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                foreach (var (label, field) in new[]
+                {
+                    ("HIS NAME", "«HIS NAME»"),
+                    ("RST", "«RST»")
+                })
+                {
+                    var b = new Button
+                    {
+                        Content = "+ " + label,
+                        FontSize = 11,
+                        Padding = new Thickness(6, 1),
+                        Foreground = label == "RST"
+                            ? Brushes.Gold : Brushes.LightGreen
+                    };
+
+                    b.Click += (_, _) =>
+                    {
+                        var box = last ?? _texts[0];
+                        string txt = box.Text ?? "";
+                        int at = Math.Clamp(box.CaretIndex, 0, txt.Length);
+                        string ins = (at > 0 && txt[at - 1] != ' '
+                            ? " " : "") + field + " ";
+                        box.Text = txt.Insert(at, ins);
+                        box.CaretIndex = at + ins.Length;
+                        box.Focus();
+                    };
+
+                    bar.Children.Add(b);
+                }
+            }
+
             var help = new TextBlock
             {
                 TextWrapping = TextWrapping.Wrap, FontSize = 10, Foreground = Brushes.Gray, Margin = new Thickness(0, 4, 0, 0),
