@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Version>0.6.5</Version>
+    <Authors>IZ0JNY</Authors>
+    <Copyright>Copyright (C) 2026 IZ0JNY; parti da IP-TRX-CTRL, Copyright (C) 2026 Costantino Cerrotta IC8TEM</Copyright>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)Edition.props" />
+</Project>
