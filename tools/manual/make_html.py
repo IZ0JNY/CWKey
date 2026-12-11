@@ -36,10 +36,10 @@ lang = _m.group(1) if _m else 'en'
 # il manuale romeno usa le immagini inglesi: la lingua si riconosce dal nome del file (MANUAL-RO.md)
 if os.path.basename(src).upper().endswith('-RO.MD'): lang = 'ro'
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cover import cover_html, COVER_CSS
+from cover import cover_html, cover_pro_html, COVER_CSS
 title = md.splitlines()[0].lstrip('# ').strip()
 html = f"<!doctype html><html><head><meta charset='utf-8'><title>{title}</title><style>{css}</style></head><body>{body}</body></html>"
 open(out, 'w', encoding='utf-8').write(html)
 # copertina a parte (pagina intera senza margini): render.js la mette davanti
-cov = f"<!doctype html><html><head><meta charset='utf-8'><style>@page {{ size: A4; margin: 0; }} body {{ margin: 0; }} {COVER_CSS}</style></head><body>{cover_html(lang, base)}</body></html>"
+cov = f"<!doctype html><html><head><meta charset='utf-8'><style>@page {{ size: A4; margin: 0; }} body {{ margin: 0; }} {COVER_CSS}</style></head><body>{(cover_pro_html if title.startswith('CWK PRO') else cover_html)(lang, base)}</body></html>"
 open(out[:-5] + '.cover.html' if out.endswith('.html') else out + '.cover.html', 'w', encoding='utf-8').write(cov)

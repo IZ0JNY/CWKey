@@ -91,3 +91,39 @@ def cover_html(lang, base):
 <div class="cards">{cards}</div>
 <div class="foot"><span>{t['foot']}</span><b>iz0jny.it/cwkey</b></div>
 </div>"""
+
+# Copertina della famiglia CWK PRO (1.4): stesso stile, tre programmi invece delle radio
+T_PRO = {
+ 'it': dict(sub='Manuale utente', ver='Versione 1.4', tag='Un programma per ogni radio. Lo stesso motore potenziato.',
+   lead='Decodifica DeepCW con il motore potenziato per i segnali deboli, skimmer di banda, Trust, Contest, Pile Up, DX Alert e keyer con macro.',
+   radios='Tre programmi', eds=['CWK for EESDR · SunSDR, MB1', 'CWK for ICOM · IC-7610, IC-7760, IC-7300', 'CWK for Flex · FlexRadio'],
+   stats=[('3', 'programmi, uno per radio'), ('39/40', 'stazioni lette a 3 dB*'), ('192 kHz', 'di banda nello skimmer'), ('AUTO', 'QSO guidati (EESDR)')],
+   cards=[('MOTORE POTENZIATO', 'Nominativi letti interi, anche deboli'), ('CONTEST', 'QSO, moltiplicatori e punti'), ('AUTO', 'Il QSO CW passo passo')],
+   foot='Sviluppato da Ivan IZ0JNY e Yasu JI0VIF · con IC8TEM · DeepCW di e04 · *prova con radio simulata'),
+ 'en': dict(sub='User manual', ver='Version 1.4', tag='One program for each radio. The same enhanced engine.',
+   lead='DeepCW decoding with the enhanced engine for weak signals, band skimmer, Trust, Contest, Pile Up, DX Alert and a keyer with macros.',
+   radios='Three programs', eds=['CWK for EESDR · SunSDR, MB1', 'CWK for ICOM · IC-7610, IC-7760, IC-7300', 'CWK for Flex · FlexRadio'],
+   stats=[('3', 'programs, one per radio'), ('39/40', 'stations read at 3 dB*'), ('192 kHz', 'of band in the skimmer'), ('AUTO', 'guided QSOs (EESDR)')],
+   cards=[('ENHANCED ENGINE', 'Whole callsigns, even weak ones'), ('CONTEST', 'QSOs, multipliers and points'), ('AUTO', 'The CW QSO step by step')],
+   foot='Developed by Ivan IZ0JNY and Yasu JI0VIF · with IC8TEM · DeepCW by e04 · *test with simulated radio'),
+}
+
+def cover_pro_html(lang, base):
+    t = T_PRO.get(lang, T_PRO['en'])
+    img = lambda n: f'file://{base}/manual/pro/{lang}/{n}.png'
+    nav = ''.join(f'<span>{n}</span>' for n in NAV)
+    tabs = ''.join(f'<span>{r}</span>' for r in t['eds'])
+    stats = ''.join(f'<div class="stat"><b>{a}</b><span>{b}</span></div>' for a, b in t['stats'])
+    imgs = ['pro-skimmer', 'pro-contest', 'pro-auto']
+    cards = ''.join(f'<div class="card"><img src="{img(imgs[i])}"><div><i>{k}</i><p>{v}</p></div></div>' for i, (k, v) in enumerate(t['cards']))
+    return f"""<div class="cover">
+<div class="nav"><div class="brand">IZ<span>Ø</span>JNY · JI<span>Ø</span>VIF</div><div class="links">{nav}</div></div>
+<div class="hero"><div class="kicker">{t['sub']} · {t['ver']}</div>
+<h1 class="ct">CWK <span style="color:#ffc439">PRO</span></h1><div class="morse">-.-. .-- -.-   .--. .-. ---</div>
+<div class="tag">{t['tag']}</div><p class="lead">{t['lead']}</p>
+<div class="rlabel">{t['radios']}</div><div class="tabs">{tabs}</div></div>
+<div class="shot"><img src="{img('pro-skimmer')}"></div>
+<div class="stats">{stats}</div>
+<div class="cards">{cards}</div>
+<div class="foot"><span>{t['foot']}</span><b>github.com/IZ0JNY/CWKey</b></div>
+</div>"""
