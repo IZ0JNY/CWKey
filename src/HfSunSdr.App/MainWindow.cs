@@ -761,7 +761,7 @@ namespace HfSunSdr.App
         }
 
         /// <summary>Edizione speciale: la scritta nel titolo della finestra.</summary>
-        internal const string LimitedEdition = "limited edition for Terry ????";
+        internal const string LimitedEdition = "limited edition for Terry G4POP";
 
         /// <summary>
         /// Doppio clic su un segnale dello skimmer: la radio va lì, si passa alla decodifica e nel testo compare

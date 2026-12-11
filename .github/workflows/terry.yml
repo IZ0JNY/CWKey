@@ -1,0 +1,94 @@
+name: CWKey 1.3 Terry (temporaneo)
+on:
+  push:
+    branches: [claude/project-thread-s833ar]
+    paths: ['.github/workflows/terry.yml']
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish
+      - run: dotnet publish src/HfSunSdr.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o cli
+      - name: Installer
+        shell: pwsh
+        run: |
+          Copy-Item LICENSE publish/LICENSE.txt
+          Copy-Item THIRD-PARTY-NOTICES.txt publish/
+          Remove-Item publish/*.pdb -ErrorAction SilentlyContinue
+          Remove-Item publish/*.lib -ErrorAction SilentlyContinue
+          $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DMyVersion=$v" "/DSrcDir=..\..\publish" packaging\windows\CWKey.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem publish | ForEach-Object { $_.Name }
+      - name: Prove sull'exe installato
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          New-Item -ItemType Directory -Force terry-esito | Out-Null
+          $E = "terry-esito/esito.txt"
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          Add-Type @"
+          using System; using System.Runtime.InteropServices;
+          public static class W {
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [StructLayout(LayoutKind.Sequential)] public struct P { public int X, Y; }
+            [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref P p);
+            public static void Click(IntPtr h, int x, int y, int n) { var p = new P { X = x, Y = y }; ClientToScreen(h, ref p); SetCursorPos(p.X, p.Y);
+              for (int i = 0; i < n; i++) { mouse_event(2, 0, 0, 0, IntPtr.Zero); mouse_event(4, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(60); } }
+          }
+          "@
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("terry-esito/$n.png"); Write-Host "foto $n" }
+          # installazione come la fa Terry (silenziosa, per l'utente)
+          Start-Process dist-installer\CWKey-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/CURRENTUSER","/LANG=english" -Wait
+          $exe = Get-ChildItem -Recurse "$env:LOCALAPPDATA\Programs","$env:ProgramFiles" -Filter CWKey.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          "installato: " + $exe.FullName + " versione " + $exe.VersionInfo.FileVersion | Tee-Object -Append $E
+          Get-ChildItem $exe.DirectoryName | ForEach-Object { "  file: " + $_.Name } | Tee-Object -Append $E
+          # ascolto UDP 2241 come Log4OM: decodifica il messaggio Status di WSJT-X
+          $udp = Start-Job -ScriptBlock {
+            $u = New-Object System.Net.Sockets.UdpClient 2241; $u.Client.ReceiveTimeout = 1000; $ep = New-Object System.Net.IPEndPoint ([System.Net.IPAddress]::Any, 0); $end = (Get-Date).AddSeconds(150)
+            function Str($b, [ref]$o) { $n = [BitConverter]::ToUInt32($b[($o.Value+3)..$o.Value], 0); $o.Value += 4; if ($n -eq 0xffffffff) { return "" }; $s = [Text.Encoding]::UTF8.GetString($b, $o.Value, $n); $o.Value += $n; return $s }
+            while ((Get-Date) -lt $end) { try { $b = $u.Receive([ref]$ep) } catch { continue }
+              $t = [BitConverter]::ToUInt32($b[11..8], 0); $o = 12; $id = Str $b ([ref]$o)
+              if ($t -eq 1) { $hz = [BitConverter]::ToUInt64($b[($o+7)..$o], 0); $o += 8; $m = Str $b ([ref]$o); $dx = Str $b ([ref]$o); "UDP 2241: WSJT-X Status id=$id dial=$hz Hz mode=$m dxcall=$dx" } else { "UDP 2241: WSJT-X tipo $t id=$id" } } }
+          $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001" -PassThru
+          Start-Sleep 3
+          $d = Join-Path $env:APPDATA "HF-Sun-SDR"; New-Item -ItemType Directory -Force $d | Out-Null
+          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"en","MyCall":"G4POP","CheckUpdates":false,"EndNoticeShownFor":"1.3.0.0","SkimmerOn":true,"WinX":0,"WinY":0,"WinW":1100,"WinH":720}' | Set-Content (Join-Path $d "settings.json")
+          $p = Start-Process $exe.FullName -PassThru; Start-Sleep 25
+          $p.Refresh(); $h = $p.MainWindowHandle; [W]::SetForegroundWindow($h) | Out-Null
+          "titolo: " + $p.MainWindowTitle | Tee-Object -Append $E
+          Shot "1-avvio-skimmer"
+          # testo trasmesso: riga arancione TX
+          [W]::Click($h, 400, 681, 1); Start-Sleep 1
+          [System.Windows.Forms.SendKeys]::SendWait("EA4ZZ DE G4POP UR 599 599 TU 73{ENTER}"); Start-Sleep 14
+          Shot "2-prima-del-doppio-clic"
+          # doppio clic sulla terza riga dello skimmer
+          [W]::Click($h, 120, 166, 2); Start-Sleep 3
+          [W]::Click($h, 1300, 700, 0); Start-Sleep 2
+          Shot "3-dopo-il-doppio-clic"
+          # impostazioni › Log
+          [W]::Click($h, 1081, 23, 1); Start-Sleep 3; Shot "4-impostazioni"
+          Start-Sleep 20
+          Get-Process CWKey -ErrorAction SilentlyContinue | Stop-Process -Force; Stop-Process -Id $sim.Id -Force
+          $udp | Wait-Job -Timeout 160 | Receive-Job | Tee-Object -Append $E
+          Get-ChildItem -Recurse ([Environment]::GetFolderPath("MyDocuments")) -Filter "cwkey-log*.txt" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName terry-esito/ }
+          Copy-Item dist-installer\CWKey-Setup.exe terry-esito\CWKey-Setup.exe
+          Compress-Archive -Path publish\CWKey.exe -DestinationPath terry-esito\CWKey.zip -Force
+          Get-ChildItem terry-esito | ForEach-Object { "esito: " + $_.Name + " " + $_.Length }
+      - name: Salva nel ramo
+        shell: bash
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -f terry-esito
+          git commit -m "CWKey 1.3 Terry: prove sull'exe Windows [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-s833ar && git push origin HEAD:claude/project-thread-s833ar && break; sleep 5; done
