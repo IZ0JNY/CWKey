@@ -1,0 +1,16 @@
+installato: C:\Users\runneradmin\AppData\Local\Programs\CWKey\CWKey.exe versione 1.3.0.0
+  file: CWKey-Manual-DE.pdf
+  file: CWKey-Manual-ES.pdf
+  file: CWKey-Manual-FR.pdf
+  file: CWKey-Manual-RO.pdf
+  file: CWKey-Manual-RU.pdf
+  file: CWKey-Manual.pdf
+  file: CWKey.exe
+  file: language.ini
+  file: LICENSE.txt
+  file: THIRD-PARTY-NOTICES.txt
+  file: unins000.dat
+  file: unins000.exe
+titolo: CWKey 1.3 · limited edition for Terry G4POP · developed by IZ0JNY
+UDP 2241: WSJT-X tipo 0 id=CWKey
+UDP 2241: WSJT-X Status id=CWKey dial=7027297 Hz mode=CW dxcall=I0JX
