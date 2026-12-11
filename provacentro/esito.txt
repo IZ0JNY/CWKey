@@ -1,0 +1,17 @@
+clic «⚙»
+scelto «Skimmer e spot»
+casella nuova con SunSDR: assente (giusto)
+clic «⚙»
+scelto «Skimmer e spot»
+clic col mouse «Al clic su una stazione, porta il panorama su di lei»
+clic «Salva»
+salvato: CenterOnClick=True CenterOnClickKHz=10
+dds inviati prima dei clic: 
+clic a x=549 y=118: nuovi dds = 
+clic a x=217 y=118: nuovi dds = ← dds:0,7013950
+clic a x=520 y=118: nuovi dds = 
+← vfo:0,0,7033570
+← vfo:0,0,7013950
+← dds:0,7013950
+← vfo:0,0,7020800
+1.4.0.0
