@@ -86,6 +86,8 @@ namespace HfSunSdr.App
         /// <summary>Sotto la frequenza, con lo split acceso: frequenza di trasmissione e scarto UP/DOWN in kHz.</summary>
         private readonly TextBlock _txInfo = new() { FontFamily = Mono, FontSize = 11, Foreground = Brushes.IndianRed, IsVisible = false };
         private ToggleButton _split = null!;
+        private ToggleButton _dualWatch = null!;
+        private ToggleButton _iqSelect = null!;
         private readonly Border _dot;
         private double _statusFixedW;
         private readonly StackPanel _modeBox = new() { Orientation = Orientation.Horizontal, Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
@@ -297,7 +299,16 @@ namespace HfSunSdr.App
             _xit = new ToggleButton { IsChecked = s.XitOn, Padding = new Thickness(5, 1), FontSize = 11, FontFamily = Mono };
             ToolTip.SetTip(_xit, Lang.T("Split di pochi Hz per i pileup (XIT): clic accende/spegne, rotella ±10 Hz, Maiusc + rotella ±1 Hz, clic destro cambia il segno; al massimo ±50 Hz. Vale solo in trasmissione: in ricezione il decodificatore insegue la stazione da solo", "Split of a few Hz for pileups (XIT): click on/off, wheel ±10 Hz, Shift + wheel ±1 Hz, right-click flips the sign; at most ±50 Hz. Transmit only: in receive the decoder follows the station by itself", "Split de pocos Hz para los pileups (XIT): clic activa/desactiva, rueda ±10 Hz, Mayús + rueda ±1 Hz, clic derecho invierte el signo; como máximo ±50 Hz. Solo en transmisión: en recepción el decodificador sigue la estación por sí solo", "Split de quelques Hz pour les pile-ups (XIT) : clic active/désactive, molette ±10 Hz, Maj + molette ±1 Hz, clic droit inverse le signe ; au maximum ±50 Hz. En émission seulement : en réception le décodeur suit la station tout seul", "Расстройка на несколько Гц для пайлапов (XIT): щелчок вкл/выкл, колесо ±10 Гц, Shift + колесо ±1 Гц, правый щелчок меняет знак; не больше ±50 Гц. Только на передачу: на приёме декодер следит за станцией сам", "Split von wenigen Hz für Pile-ups (XIT): Klick an/aus, Mausrad ±10 Hz, Umschalt + Mausrad ±1 Hz, Rechtsklick kehrt das Vorzeichen um; höchstens ±50 Hz. Nur beim Senden: beim Empfang folgt der Decoder der Station selbst"));
             UpdateXitLabel();
-            _xit.Click += (_, _) => { _s.XitOn = _xit.IsChecked == true; ApplyXit(); };
+            _xit.Click += (_, _) =>
+            {
+                if (SubIqGuard)
+                {
+                    _xit.IsChecked = _s.XitOn;
+                    return;
+                }
+                _s.XitOn = _xit.IsChecked == true;
+                ApplyXit();
+            };
             _xit.PointerPressed += (_, e) =>
             {
                 if (!e.GetCurrentPoint(_xit).Properties.IsRightButtonPressed) return;
@@ -327,7 +338,67 @@ namespace HfSunSdr.App
                 "Split вкл / выкл. Включён: передача на частоте TX, показанной под частотой (если её нет — на 1 кГц выше). Включается также правым щелчком на скиммере",
                 "Split an / aus. An: du sendest auf der TX-Frequenz unter der Frequenz (falls keine, 1 kHz höher). Geht auch mit Rechtsklick auf den Skimmer an"));
             _split.Click += (_, _) => ToggleSplit();
-            _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new Thickness(6, 1), FontSize = 11 };
+            _dualWatch = new ToggleButton
+            {
+                Content = "DUAL-W",
+                Padding = new Thickness(6, 1),
+                FontSize = 11,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(4, 0, 0, 0),
+                IsEnabled = false
+            };
+            ToolTip.SetTip(_dualWatch, "Dual Watch ON / OFF");
+            _dualWatch.Click += async (_, _) =>
+            {
+                if (_engine.Tci is IcomClient icom && icom.Ready && !icom.Trx)
+                {
+                    await icom.SetDualWatchAsync(!icom.DualWatch);
+                    _dualWatch.IsChecked = icom.DualWatch;
+                    _iqSelect.IsVisible = icom.SupportsSubIq;
+                    _iqSelect.IsEnabled = icom.SupportsSubIq
+                        && icom.Ready && !icom.Trx && icom.IqActive
+                        && icom.SubIqRequested == icom.SubIqActive
+                        && (icom.SubIqActive || (icom.DualWatch && !icom.Split && icom.SubRxHz > 0));
+
+                    _iqSelect.IsChecked = icom.IqActive && icom.SubIqActive;
+                    _iqSelect.Content = !icom.Ready || !icom.IqActive
+                        ? "IQ: --"
+                        : icom.SubIqRequested != icom.SubIqActive
+                            ? "IQ: WAIT"
+                            : icom.SubIqActive ? "IQ: SUB" : "IQ: MAIN";
+                }
+                else
+                {
+                    _dualWatch.IsChecked = false;
+                }
+            };
+            _iqSelect = new ToggleButton
+            {
+                Content = "IQ: MAIN",
+                Padding = new Thickness(6, 1),
+                FontSize = 11,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(4, 0, 0, 0),
+                IsEnabled = false,
+                IsVisible = false
+            };
+            ToolTip.SetTip(_iqSelect, "Select MAIN or SUB receiver for IQ Skimmer");
+
+            _iqSelect.Click += (_, _) =>
+            {
+                if (_engine.Tci is IcomClient icom)
+                {
+                    if (!icom.SubIqRequested && (_s.XitOn || _xitSplit))
+                    {
+                        _iqSelect.IsChecked = icom.SubIqActive;
+                        return;
+                    }
+                    icom.RequestSubIq(!icom.SubIqRequested);
+                    _iqSelect.IsChecked = icom.SubIqActive;
+                }
+            };
+
+_b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new Thickness(6, 1), FontSize = 11 };
             ToolTip.SetTip(_b599, HfSunSdr.Brand.N(Lang.T("Funzione 599: acceso, CWKey segna con le frecce rossa (1, ultimo) e arancione (2, penultimo) dove ha sentito gli ultimi rapporti 599 o 5NN, e li usa per il Pile Up. Spento: niente frecce, niente spot 599 e niente analisi dei 599", "599 function: on, CWKey marks with the red (1, last) and orange (2, previous) arrows where it heard the last 599 or 5NN reports, and uses them for Pile Up. Off: no arrows, no 599 spots and no 599 analysis", "Función 599: activada, CWKey marca con las flechas roja (1, último) y naranja (2, penúltimo) dónde ha oído los últimos reportes 599 o 5NN, y los usa para Pile Up. Desactivada: sin flechas, sin spots 599 y sin análisis 599", "Fonction 599 : activée, CWKey marque avec les flèches rouge (1, dernier) et orange (2, avant-dernier) où il a entendu les derniers reports 599 ou 5NN, et les utilise pour Pile Up. Désactivée : pas de flèches, pas de spots 599 et pas d'analyse des 599", "Функция 599: включена — CWKey отмечает красной (1, последний) и оранжевой (2, предпоследний) стрелками, где он слышал последние рапорты 599 или 5NN, и использует их для Pile Up. Выключена: без стрелок, без спотов 599 и без анализа 599", "599-Funktion: an, markiert CWKey mit dem roten (1, letztes) und orangen (2, vorletztes) Pfeil, wo es die letzten 599- oder 5NN-Rapporte gehört hat, und nutzt sie für Pile Up. Aus: keine Pfeile, keine 599-Spots und keine 599-Auswertung")));
             _b599.Click += (_, _) =>
             {
@@ -386,13 +457,30 @@ namespace HfSunSdr.App
             var ledRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1, 0, 0), Children = { _led, _ledText } };
             var linkBox = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Children = { _link, ledRow, _radioName } };
             _link.Margin = new Thickness(0);
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                ledRow.HorizontalAlignment = HorizontalAlignment.Left;
+                _radioName.HorizontalAlignment = HorizontalAlignment.Left;
+                _radioName.TextAlignment = TextAlignment.Left;
+            }
             SetLed(false, "");
             // frequenza e modo, sotto (solo con lo split) la frequenza di trasmissione e lo scarto
             var freqBox = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _status, _txInfo } };
             _status.VerticalAlignment = VerticalAlignment.Top;
+
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                _status.FontSize = 16;
+                _status.FontWeight = FontWeight.Bold;
+                _txInfo.FontSize = 16;
+                _txInfo.FontWeight = FontWeight.Bold;
+                _txInfo.Foreground = new SolidColorBrush(Color.FromRgb(255, 119, 119));
+            }
             DockPanel.SetDock(freqBox, Dock.Left);
             DockPanel.SetDock(_split, Dock.Left);
-            left.Children.AddRange(new Control[] { linkBox, _dot, freqBox, xitBox, _split, _rxInfo });
+            DockPanel.SetDock(_dualWatch, Dock.Left);
+            DockPanel.SetDock(_iqSelect, Dock.Left);
+            left.Children.AddRange(new Control[] { linkBox, _dot, freqBox, xitBox, _split, _dualWatch, _iqSelect, _rxInfo });
             top.Children.Add(left);
 
             // ---- decodifica
@@ -419,13 +507,14 @@ namespace HfSunSdr.App
             ToolTip.SetTip(_white, Lang.T("Bianco dei segnali forti nella cascata: a sinistra i picchi restano verdi e non abbagliano, a destra arrivano al bianco (anche Maiusc + rotella sulla cascata)", "White of strong signals in the waterfall: to the left peaks stay green and do not dazzle, to the right they reach white (also Shift + wheel on the waterfall)", "Blanco de las señales fuertes en la cascada: hacia la izquierda los picos se quedan verdes y no deslumbran, hacia la derecha llegan al blanco (también Mayús + rueda sobre la cascada)", "Blanc des signaux forts dans la cascade : vers la gauche les pics restent verts et n'éblouissent pas, vers la droite ils atteignent le blanc (aussi Maj + molette sur la cascade)", "Белый у сильных сигналов на водопаде: влево пики остаются зелёными и не слепят, вправо доходят до белого (также Shift + колесо на водопаде)", "Weiß starker Signale im Wasserfall: nach links bleiben Spitzen grün und blenden nicht, nach rechts werden sie weiß (auch Umschalt + Mausrad auf dem Wasserfall)"));
             _wf.FrequencyClicked += async hz =>
             {
+                if (SubIqGuard) return;
                 var t = _engine.Tci;
                 if (t != null && t.Ready && t.IsCw && !t.Trx)
                 {
                     // un clic su una traccia: la radio si sposta e il segnale cade sul pitch
                     double off = hz - _engine.Receiver.PitchHz;
                     _engine.Receiver.SetPitch(_engine.Receiver.PitchHz);
-                    SelfQsy(); await t.SetFreqAAsync(t.FreqA + (long)Math.Round(t.IsCwLower ? -off : off));
+                    if (SubIqGuard) return; SelfQsy(); await t.SetFreqAAsync(t.FreqA + (long)Math.Round(t.IsCwLower ? -off : off));
                     _afcHold = DateTime.UtcNow.AddSeconds(2);
                     return;
                 }
@@ -514,7 +603,7 @@ namespace HfSunSdr.App
             ToolTip.SetTip(list, Lang.T("Doppio clic: la radio va sul segnale e si passa alla decodifica, con il testo che lo skimmer aveva già decodificato", "Double-click: the radio goes to the signal and switches to Decode, with the text the skimmer had already decoded", "Doble clic: la radio va a la señal y pasa a Decodificar, con el texto que el skimmer ya había decodificado", "Double-clic : la radio va sur le signal et passe en Décodage, avec le texte que le skimmer avait déjà décodé", "Двойной щелчок: трансивер переходит на сигнал и включает Декодер с текстом, который скиммер уже декодировал", "Doppelklick: das Funkgerät geht auf das Signal und wechselt zu Dekodieren, mit dem Text, den der Skimmer schon dekodiert hatte"));
             var skimInfo = new TextBlock { Name = "skimInfo", FontSize = 10, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
             var skBar = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
-            _skimOn = new ToggleButton { Content = "Skimmer ON", IsChecked = true, FontSize = 10, Padding = new Thickness(6, 1) };
+            _skimOn = new ToggleButton { Content = HfSunSdr.Brand.OnlyIcom ? "ON" : "Skimmer ON", IsChecked = true, FontSize = 10, Padding = new Thickness(6, 1) };
             ToolTip.SetTip(_skimOn, Lang.T("Lo skimmer continua a lavorare anche quando passi alla decodifica o alle macro (spot verdi e 599 compresi). Spegnilo qui se non ti serve", "The skimmer keeps working when you switch to Decode or Macros (green spots and 599s included). Turn it off here when you don't need it", "El skimmer sigue funcionando cuando pasas a Decodificar o Macros (spots verdes y 599 incluidos). Apágalo aquí cuando no lo necesites", "Le skimmer continue de fonctionner quand vous passez en Décodage ou Macro (spots verts et 599 compris). Éteignez-le ici quand vous n'en avez pas besoin", "Скиммер продолжает работать, когда вы переходите в Декодер или Макросы (включая зелёные споты и 599). Выключите его здесь, когда он не нужен", "Der Skimmer läuft weiter, wenn du zu Dekodieren oder Makros wechselst (grüne Spots und 599 inklusive). Hier ausschalten, wenn du ihn nicht brauchst"));
             _skimOn.Click += (_, _) => SetSkimmerOn(_skimOn.IsChecked == true);
             DockPanel.SetDock(_skimOn, Dock.Right);
@@ -547,6 +636,25 @@ namespace HfSunSdr.App
                     foreach (var (bb, rr) in bwButtons) bb.IsChecked = rr == r;
                     if (_engine.SkimmerOn) _engine.SetSkimmer(true);
                 };
+                if (HfSunSdr.Brand.OnlyIcom)
+                {
+                    b.Height = double.NaN;
+                    b.Padding = new Thickness(4, 1);
+                    b.HorizontalContentAlignment = HorizontalAlignment.Center;
+                    b.Foreground = new SolidColorBrush(Color.FromRgb(194, 222, 219));
+                    b.Background = new SolidColorBrush(Color.FromRgb(35, 62, 67));
+                    b.BorderBrush = new SolidColorBrush(Color.FromRgb(64, 94, 99));
+                    b.ClearValue(Button.BorderThicknessProperty);
+
+                    foreach (var key in new[]
+                    {
+                        "ToggleButtonBackgroundChecked",
+                        "ToggleButtonBackgroundCheckedPointerOver",
+                        "ToggleButtonBackgroundCheckedPressed"
+                    })
+                        b.Resources[key] = new SolidColorBrush(Color.FromRgb(56, 107, 112));
+                }
+
                 bwButtons.Add((b, rate));
                 DockPanel.SetDock(b, Dock.Left);
                 skBar.Children.Add(b);
@@ -587,7 +695,7 @@ namespace HfSunSdr.App
             _info599.PointerPressed += async (_, _) =>
             {
                 long next = _strip.NextHz;
-                if (next <= 0 || _engine.Tci == null) return;
+                if (SubIqGuard || next <= 0 || _engine.Tci == null) return;
                 if (_s.XitOn) { _s.XitOn = false; _xitSplit = false; _xit.IsChecked = false; _dirty = true; }
                 await _engine.Tci.SetFreqBAsync(next);
                 if (!_engine.Tci.Split) await _engine.Tci.SetSplitAsync(true);
@@ -603,9 +711,34 @@ namespace HfSunSdr.App
                     await tci.SetDdsAsync(to);
                 }
             };
-            _strip.LeftClicked += async hz => { if (_engine.Tci != null) { await _engine.Tci.SetFreqAAsync(hz); await CenterOnClickAsync(hz); } };
+            _strip.LeftClicked += async hz =>
+            {
+                if (_engine.Tci is IcomClient icom && icom.SupportsSubIq)
+                {
+                    if (!icom.Ready || icom.Trx || !icom.IqActive
+                        || icom.SubIqRequested != icom.SubIqActive
+                        || _engine.SkimmerSubIq != icom.SubIqActive)
+                        return;
+
+                    if (icom.SubIqActive)
+                    {
+                        await icom.SetSubRxFreqAsync(hz);
+                        return;
+                    }
+                }
+
+                if (_engine.Tci != null)
+                {
+                    await _engine.Tci.SetFreqAAsync(hz);
+                    await CenterOnClickAsync(hz);
+                }
+            };
             _strip.RightClicked += async hz =>
             {
+                if (_engine.Tci is IcomClient icom && icom.SupportsSubIq
+                    && (icom.SubIqActive || icom.SubIqRequested
+                        || !icom.IqActive || !icom.Ready || icom.Trx))
+                    return;
                 if (_engine.Tci == null) return;
                 // uno split scelto a mano sulla striscia prende il posto dell'XIT
                 if (_s.XitOn) { _s.XitOn = false; _xitSplit = false; _xit.IsChecked = false; _dirty = true; }
@@ -688,6 +821,195 @@ namespace HfSunSdr.App
             DockPanel.SetDock(top, Dock.Top);
             DockPanel.SetDock(bottom, Dock.Bottom);
             root.Children.Add(top);
+
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                var bandRow = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Spacing = 3,
+                    Margin = new Thickness(6, 0, 6, 3)
+                };
+
+                bandRow.Children.Add(new TextBlock
+                {
+                    Text = "RX BAND",
+                    Width = 76,
+                    FontSize = 11,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = new SolidColorBrush(Color.FromRgb(145, 190, 220)),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+
+                var bands = new (string Label, long Hz)[]
+                {
+                    ("160m", 1825000),
+                    ("80m",  3525000),
+                    ("40m",  7025000),
+                    ("30m", 10110000),
+                    ("20m", 14025000),
+                    ("17m", 18075000),
+                    ("15m", 21025000),
+                    ("12m", 24900000),
+                    ("10m", 28025000), ("6m", 50095000)
+                };
+
+                foreach (var band in bands)
+                {
+                    long hz = band.Hz;
+                    var button = new Button
+                    {
+                        Content = band.Label,
+                        FontSize = 11,
+                        Padding = new Thickness(8, 2)
+                    };
+
+                    ToolTip.SetTip(button, $"{hz / 1000.0:0.###} kHz");
+
+                    button.Click += async (_, _) =>
+                    {
+                        if (_engine.Tci is not IcomClient icom
+                            || !icom.SupportsSmartCw
+                            || !icom.Ready || icom.Trx
+                            || icom.Split || icom.Xit
+                            || _s.XitOn || _xitSplit
+                            || SubIqGuard)
+                            return;
+
+                        _afcHold = DateTime.UtcNow.AddSeconds(3);
+                        SelfQsy();
+                        await icom.SetFreqAAsync(hz);
+                    };
+
+                    button.Width = 38;
+                    button.Height = double.NaN;
+                    button.Padding = new Thickness(4, 1);
+                    button.HorizontalContentAlignment = HorizontalAlignment.Center;
+                    button.Foreground = new SolidColorBrush(Color.FromRgb(190, 215, 235));
+                    button.Background = new SolidColorBrush(Color.FromRgb(36, 60, 82));
+                    button.BorderBrush = new SolidColorBrush(Color.FromRgb(64, 92, 116));
+                    button.ClearValue(Button.BorderThicknessProperty);
+
+                    var normalBrush = button.Background;
+                    var activeBrush = new SolidColorBrush(Color.FromRgb(56, 103, 138));
+                    string bandName = band.Label;
+
+                    new DispatcherTimer(TimeSpan.FromMilliseconds(250),
+                        DispatcherPriority.Background, (_, _) =>
+                    {
+                        button.Background = _engine.Tci?.Ready == true
+                            && string.Equals(CurrentBand(), bandName, StringComparison.OrdinalIgnoreCase)
+                            ? activeBrush : normalBrush;
+                    }).Start();
+
+                    bandRow.Children.Add(button);
+                }
+
+                var spanRow = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Spacing = 3,
+                    Margin = new Thickness(6, 0, 6, 3),
+                    IsVisible = !_s.IsIc7300
+                };
+
+                spanRow.Children.Add(new TextBlock
+                {
+                    Text = "RX SPAN",
+                    Width = 76,
+                    FontSize = 11,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = new SolidColorBrush(Color.FromRgb(143, 203, 201)),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+
+                foreach (var (b, rate) in _bwButtons)
+                {
+                    skBar.Children.Remove(b);
+                    b.Width = 62;
+                    b.Margin = new Thickness(0);
+                    b.FontSize = 11;
+                    spanRow.Children.Add(b);
+                }
+
+                bandRow.Margin = new Thickness(0);
+                spanRow.Margin = new Thickness(0);
+
+                var controlRow = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Spacing = 12,
+                    Margin = new Thickness(6, 0, 6, 3)
+                };
+
+                bandRow.Width = 480;
+                controlRow.Children.Add(bandRow);
+                spanRow.Margin = new Thickness(16, 0, 0, 0);
+                controlRow.Children.Add(spanRow);
+
+                DockPanel.SetDock(controlRow, Dock.Top);
+                root.Children.Add(controlRow);
+
+                var toolRow = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Spacing = 3
+                };
+
+                toolRow.Children.Add(new TextBlock
+                {
+                    Text = "TOOLS",
+                    Width = 76,
+                    FontSize = 11,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = new SolidColorBrush(Color.FromRgb(145, 190, 220)),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+
+                skBar.Children.Remove(_modeHostSkim);
+                _modeHostSkim.Margin = new Thickness(0);
+                _modeHostSkim.Width = 401;
+                toolRow.Children.Add(_modeHostSkim);
+
+                toolRow.Children.Add(new TextBlock
+                {
+                    Text = "SKIMMER",
+                    FontSize = 11,
+                    FontWeight = FontWeight.Bold,
+                    Width = 76, Margin = new Thickness(25, 0, 0, 0),
+                    Foreground = new SolidColorBrush(Color.FromRgb(143, 203, 201)),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+
+                foreach (var b in new[] { _onlyCq, _onlyNew, _skimOn })
+                {
+                    skBar.Children.Remove(b);
+                    b.Margin = new Thickness(0);
+                    b.Padding = new Thickness(6, 1);
+                    b.FontSize = 11;
+                    toolRow.Children.Add(b);
+                }
+
+                skBar.Children.Remove(skimInfo);
+
+                var toolPanel = new StackPanel
+                {
+                    Spacing = 2,
+                    Margin = new Thickness(6, 0, 6, 2)
+                };
+
+                toolPanel.Margin = new Thickness(0, 0, 0, 2);
+                toolPanel.Children.Add(toolRow);
+                skimInfo.HorizontalAlignment = HorizontalAlignment.Left;
+                skimInfo.Margin = new Thickness(0);
+                toolPanel.Children.Add(skimInfo);
+                skBar.Children.Add(toolPanel);
+            }
             root.Children.Add(bottom);
             root.Children.Add(center);
             // ingrandimento di tutta l'interfaccia (Ctrl + «+» / «−» / «0»), per gli schermi grandi ad alta risoluzione
@@ -705,7 +1027,7 @@ namespace HfSunSdr.App
                 // 1.2: una volta sola, l'avviso che lo sviluppo si ferma qui (con il grazie ai sostenitori)
                 string ver = typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "";
                 // CWK for EESDR (1.3): lo sviluppo continua, l'avviso di fine sviluppo pubblico della 1.2 non si mostra
-                if (!HfSunSdr.Brand.OnlyExpertSdr && _s.EndNoticeShownFor != ver)
+                if (!HfSunSdr.Brand.OnlyExpertSdr && !HfSunSdr.Brand.OnlyIcom && _s.EndNoticeShownFor != ver)
                 {
                     var en = new EndNoticeWindow { Topmost = Topmost };
                     en.Opened += (_, _) => en.Activate();
@@ -925,6 +1247,20 @@ namespace HfSunSdr.App
         internal async void OpenFromSkimmer(SkimmerRow r)
         {
             if (r.FrequencyHz <= 0) return;
+
+            if (_engine.Tci is IcomClient icom && icom.SupportsSubIq)
+            {
+                if (!icom.Ready || icom.Trx || !icom.IqActive
+                    || icom.SubIqRequested != icom.SubIqActive
+                        || _engine.SkimmerSubIq != icom.SubIqActive)
+                    return;
+
+                if (icom.SubIqActive)
+                {
+                    await icom.SetSubRxFreqAsync(r.FrequencyHz);
+                    return;
+                }
+            }
             if (!string.IsNullOrEmpty(r.Call)) _call!.Text = r.Call;
             // nella decodifica: prima il testo che lo skimmer aveva già decodificato su quella frequenza,
             // poi continua la decodifica dal vivo (lo skimmer resta acceso dietro, l'elenco non si perde)
@@ -993,7 +1329,12 @@ namespace HfSunSdr.App
             _s.SkimmerOn = on;
             _dirty = true;
             if (_engine.SkimmerOn != on) _engine.SetSkimmer(on);
-            if (_skimOn != null) _skimOn.IsChecked = on;
+            if (_skimOn != null)
+            {
+                _skimOn.IsChecked = on;
+                if (HfSunSdr.Brand.OnlyIcom)
+                    _skimOn.Content = on ? "ON" : "OFF";
+            }
             _tabSkim.Content = "Skimmer";
         }
 
@@ -1288,7 +1629,7 @@ namespace HfSunSdr.App
                     while (i < text.Length && In(text[i])) i++;
                     string w = text[s..i].Trim('/');
                     // il mio nominativo, ogni volta che il decoder lo legge: rosso
-                    if (me.Length > 0 && string.Equals(w, me, StringComparison.OrdinalIgnoreCase))
+                    if (HfSunSdr.Brand.OnlyExpertSdr && me.Length > 0 && string.Equals(w, me, StringComparison.OrdinalIgnoreCase))
                     {
                         if (s > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..s]));
                         inl.Add(new Avalonia.Controls.Documents.Run(text[s..i]) { Foreground = MyCallRed, FontWeight = FontWeight.Bold });
@@ -1414,15 +1755,21 @@ namespace HfSunSdr.App
             if (!on) return;
             long d = t.FreqB - t.FreqA;
             string off = (Math.Abs(d) / 1000.0).ToString("0.00", CultureInfo.InvariantCulture);
-            _txInfo.Text = $"TX {Qrg(t.FreqB)} · {(d >= 0 ? "UP" : "DOWN")} {off}";
+            _txInfo.Text = $"TX {Qrg(t.FreqB)}{(HfSunSdr.Brand.OnlyIcom ? " / " : " · ")}{(d >= 0 ? "UP" : "DOWN")} {off}";
         }
 
         /// <summary>
         /// Tasto SPLIT. Spento → acceso: il VFO B resta dov'è se è già entro 20 kHz dal VFO A (per esempio messo
         /// con il clic destro sullo skimmer), altrimenti va 1 kHz sopra. Acceso → spento: split spento (e XIT spento).
         /// </summary>
+        private bool SubIqGuard =>
+            _engine.Tci is IcomClient icom
+            && icom.SupportsSubIq
+            && (icom.SubIqRequested || icom.SubIqActive);
+
         private async void ToggleSplit()
         {
+            if (SubIqGuard) { _split.IsChecked = _engine.Tci?.Split == true; return; }
             var t = _engine.Tci;
             if (t == null || !t.Ready || t.FreqA <= 0) { _split.IsChecked = false; return; }
             if (t.Split)
@@ -1435,7 +1782,16 @@ namespace HfSunSdr.App
             else
             {
                 long d = t.FreqB - t.FreqA;
-                if (t.FreqB <= 0 || d == 0 || Math.Abs(d) > 20_000) await t.SetFreqBAsync(t.FreqA + 1000);
+                if (t is IcomClient icom && icom.SupportsSmartCw)
+                {
+                    if (icom.Trx || !await t.SetFreqBAsync(t.FreqA + 1000))
+                    {
+                        _split.IsChecked = t.Split;
+                        return;
+                    }
+                }
+                else if (t.FreqB <= 0 || d == 0 || Math.Abs(d) > 20_000)
+                    await t.SetFreqBAsync(t.FreqA + 1000);
                 await t.SetSplitAsync(true);
                 Log(Lang.T("Split acceso", "Split on", "Split activado", "Split activé", "Split включён", "Split an"));
             }
@@ -1450,6 +1806,7 @@ namespace HfSunSdr.App
         /// </summary>
         private async void ApplyXit(bool quiet = false)
         {
+            if (SubIqGuard) return;
             UpdateXitLabel();
             _dirty = true;
             var t = _engine.Tci;
@@ -1500,6 +1857,7 @@ namespace HfSunSdr.App
         /// <summary>Con l'XIT acceso il VFO B segue il VFO A; se lo split si spegne dalla radio, si spegne anche l'XIT.</summary>
         private void WatchXit(HfSunSdr.Rig.IRadio t)
         {
+            if (SubIqGuard) return;
             if (!t.Ready) { _xitSent = false; return; }
             if (!_s.XitOn) return;
             if (!_xitSent) { ApplyXit(quiet: true); return; }
@@ -1637,7 +1995,7 @@ namespace HfSunSdr.App
             _afcSame = 0; _afcLast = double.NaN;
             _afcHold = DateTime.UtcNow.AddSeconds(1.5);
             rx.SetPitch(rx.PitchHz);   // il decodificatore torna sul pitch: il segnale ci arriva con la radio
-            SelfQsy(); await t.SetFreqAAsync(t.FreqA + (long)Math.Round(t.IsCwLower ? -off : off));
+            if (SubIqGuard) return; SelfQsy(); await t.SetFreqAAsync(t.FreqA + (long)Math.Round(t.IsCwLower ? -off : off));
         }
 
         private void SaveRecording()
@@ -1777,12 +2135,40 @@ namespace HfSunSdr.App
             {
                 _notReadySince = DateTime.MaxValue;
                 string mode = t.Modulation.ToUpperInvariant();
-                _status.Text = $"{Qrg(t.FreqA)} {mode}{(t.Split ? " SPLIT" : "")}{(t.Trx ? " TX" : "")}";
+                _status.Text = $"{(HfSunSdr.Brand.OnlyIcom ? "RX " : "")}{Qrg(t.FreqA)}{(HfSunSdr.Brand.OnlyIcom ? " / " : " ")}{mode}{(t.Split ? " SPLIT" : "")}{(t.Trx ? " TX" : "")}";
+                if (HfSunSdr.Brand.OnlyIcom)
+                    _status.Foreground = Brushes.LightGreen;
                 ToolTip.SetTip(_status, $"{t.Device} via {t.LinkName} {t.Endpoint}" + (t.Split ? Lang.T($" · TX su {Qrg(t.FreqB)}", $" · TX on {Qrg(t.FreqB)}", $" · TX en {Qrg(t.FreqB)}", $" · TX sur {Qrg(t.FreqB)}", $" · TX на {Qrg(t.FreqB)}", $" · TX auf {Qrg(t.FreqB)}") : ""));
                 _dot.Background = t.Trx ? Brushes.Red : t.IsCw ? Brushes.LimeGreen : Brushes.Orange;
                 ToolTip.SetTip(_dot, t.IsCw ? Lang.T("Collegato, modo CW", "Connected, CW mode", "Conectado, modo CW", "Connecté, mode CW", "Подключено, режим CW", "Verbunden, Betriebsart CW") : Lang.T("Collegato: per decodificare metti la radio in CW", "Connected: put the radio in CW to decode", "Conectado: pon la radio en CW para decodificar", "Connecté : mettez la radio en CW pour décoder", "Подключено: переведите трансивер в CW для декодирования", "Verbunden: Funkgerät zum Dekodieren auf CW stellen"));
                 SetLed(true, RadioModel(t));
                 UpdateTxInfo(t);
+                if (t is IcomClient icom)
+                {
+                    _dualWatch.IsEnabled = icom.Ready && !icom.Trx;
+                    _dualWatch.IsChecked = icom.DualWatch;
+                    _iqSelect.IsVisible = icom.SupportsSubIq;
+                    _iqSelect.IsEnabled = icom.SupportsSubIq
+                        && icom.Ready && !icom.Trx && icom.IqActive
+                        && icom.SubIqRequested == icom.SubIqActive
+                        && (icom.SubIqActive || (icom.DualWatch && !icom.Split && icom.SubRxHz > 0));
+
+                    _iqSelect.IsChecked = icom.IqActive && icom.SubIqActive;
+                    _iqSelect.Content = !icom.Ready || !icom.IqActive
+                        ? "IQ: --"
+                        : icom.SubIqRequested != icom.SubIqActive
+                            ? "IQ: WAIT"
+                            : icom.SubIqActive ? "IQ: SUB" : "IQ: MAIN";
+                }
+                else
+                {
+                    _dualWatch.IsEnabled = false;
+                    _iqSelect.IsVisible = false;
+                    _iqSelect.IsEnabled = false;
+                    _iqSelect.IsChecked = false;
+                    _iqSelect.Content = "IQ: --";
+                    _dualWatch.IsChecked = false;
+                }
             }
             else
             {
@@ -1795,6 +2181,32 @@ namespace HfSunSdr.App
                 ToolTip.SetTip(_dot, _lastLog ?? t.Status);
                 SetLed(false, "");
                 UpdateTxInfo(t);
+                if (t is IcomClient icom)
+                {
+                    _dualWatch.IsEnabled = icom.Ready && !icom.Trx;
+                    _dualWatch.IsChecked = icom.DualWatch;
+                    _iqSelect.IsVisible = icom.SupportsSubIq;
+                    _iqSelect.IsEnabled = icom.SupportsSubIq
+                        && icom.Ready && !icom.Trx && icom.IqActive
+                        && icom.SubIqRequested == icom.SubIqActive
+                        && (icom.SubIqActive || (icom.DualWatch && !icom.Split && icom.SubRxHz > 0));
+
+                    _iqSelect.IsChecked = icom.IqActive && icom.SubIqActive;
+                    _iqSelect.Content = !icom.Ready || !icom.IqActive
+                        ? "IQ: --"
+                        : icom.SubIqRequested != icom.SubIqActive
+                            ? "IQ: WAIT"
+                            : icom.SubIqActive ? "IQ: SUB" : "IQ: MAIN";
+                }
+                else
+                {
+                    _dualWatch.IsEnabled = false;
+                    _iqSelect.IsVisible = false;
+                    _iqSelect.IsEnabled = false;
+                    _iqSelect.IsChecked = false;
+                    _iqSelect.Content = "IQ: --";
+                    _dualWatch.IsChecked = false;
+                }
             }
             // con la radio pronta la scritta frequenza/modo ha larghezza fissa (posto per "28025.00 CW SPLIT"):
             // così la targhetta XIT resta sempre nello stesso punto, anche quando compare SPLIT o TX
@@ -1802,7 +2214,7 @@ namespace HfSunSdr.App
             {
                 if (_statusFixedW <= 0)
                 {
-                    var probe = new TextBlock { FontFamily = _status.FontFamily, FontSize = _status.FontSize, Text = "28025.00 CW SPLIT" };
+                    var probe = new TextBlock { FontFamily = _status.FontFamily, FontSize = _status.FontSize, FontWeight = _status.FontWeight, Text = HfSunSdr.Brand.OnlyIcom ? "RX 50095.00 / CW SPLIT TX" : "28025.00 CW SPLIT" };
                     probe.Measure(Size.Infinity);
                     _statusFixedW = Math.Ceiling(probe.DesiredSize.Width) ;
                 }
@@ -1853,8 +2265,45 @@ namespace HfSunSdr.App
             if (_decodePanel.IsVisible) _wf.InvalidateVisual();
         }
 
+        private bool _lastUiSubIq;
+
         private void UpdateSkimmer()
         {
+            bool subIq = _engine.Tci is IcomClient icomIq && icomIq.SubIqActive;
+
+            if (_lastUiSubIq != subIq)
+            {
+                _lastUiSubIq = subIq;
+                _strip.ClearSpectrum();
+                _rows.Clear();
+                _rowById.Clear();
+                _detailCalls.Clear();
+                _spotted.Clear();
+                _reports.Clear();
+                _strip.Stations.Clear();
+                _strip.ClusterSpots.Clear();
+                _pileInfo = null;
+                _pileSeen = DateTime.MinValue;
+                _dxSeen = default;
+                _dxHz = 0;
+                _strip.InvalidateVisual();
+            }
+
+            if (_engine.Tci is IcomClient iqRadio
+                && iqRadio.SupportsSubIq
+                && (!iqRadio.IqActive
+                    || iqRadio.SubIqRequested != iqRadio.SubIqActive
+                    || _engine.SkimmerSubIq != iqRadio.SubIqActive))
+            {
+                _strip.ClearSpectrum();
+                _rows.Clear();
+                _rowById.Clear();
+                _detailCalls.Clear();
+                _spotted.Clear();
+                _reports.Clear();
+                return;
+            }
+
             bool ic7300 = _s.IsIc7300;
             foreach (var (b, _) in _bwButtons) b.IsVisible = !ic7300;
             var ic73 = _engine.Tci as IcomClient;
@@ -1885,7 +2334,7 @@ namespace HfSunSdr.App
                 // filtri «solo CQ» e «solo nuovi» (i doppi su questa banda spariscono)
                 if (_s.SkimOnlyCq && !isCq) continue;
                 if (_s.SkimTrust && HfSunSdr.Morse.DecodeQuality.Score(text0, c.DeepStream, _engine.Calls) < (call0 != null ? HfSunSdr.Morse.DecodeQuality.CallThreshold : HfSunSdr.Morse.DecodeQuality.Threshold)) continue;   // «Trust»: solo righe decodificate bene (con un nominativo basta meno)
-                if (_s.SkimOnlyNew && (call0 == null || _worked.Status(call0, band) == HfSunSdr.Logging.WorkedStatus.Dupe)) continue;
+                if (_s.SkimOnlyNew && (call0 == null || _worked.Status(call0, HfSunSdr.Logging.Adif.Band(c.FrequencyHz)) == HfSunSdr.Logging.WorkedStatus.Dupe)) continue;
                 seen.Add(c.Id);
                 if (!_rowById.TryGetValue(c.Id, out var r))
                 {
@@ -1902,7 +2351,7 @@ namespace HfSunSdr.App
                 r.Call = call ?? "";
                 r.IsDx = _dx.Length > 0 && (call == _dx || System.Text.RegularExpressions.Regex.IsMatch(text.Length > 80 ? text[^80..] : text, $@"(?<![A-Z0-9/]){System.Text.RegularExpressions.Regex.Escape(_dx)}(?![A-Z0-9/])"));
                 if (r.IsDx) { call = _dx; r.Call = _dx; _dxHz = c.FrequencyHz; _dxSeen = DateTime.UtcNow; }
-                r.NormalBrush = (call != null ? WorkedBrush(call) : null) ?? Brushes.Gold;
+                r.NormalBrush = (call != null ? WorkedBrush(call, HfSunSdr.Logging.Adif.Band(c.FrequencyHz)) : null) ?? Brushes.Gold;
                 r.CallBrush = r.IsDx ? (_huntBlink ? Brushes.White : DxOrange) : r.NormalBrush;
                 var ent = call != null ? cty?.Lookup(call) : null;
                 r.Pfx = ent?.Prefix ?? "";
@@ -1954,7 +2403,21 @@ namespace HfSunSdr.App
                 foreach (var sp in cl.Spots(panLo, panHi)) _strip.ClusterSpots.Add((sp.FrequencyHz, sp.Call));
             if (scope is { } sv) _strip.SetSpectrum(sv.row, (sv.lo + sv.hi) / 2, (int)((sv.hi - sv.lo) / 0.96));
             else if (_engine.LastSkimmerRow is { } row) _strip.SetSpectrum(row, sk.CenterHz, sk.SampleRate);
-            if (_engine.Tci is { } tci) { _strip.VfoA = tci.FreqA; _strip.VfoB = tci.FreqB; _strip.Split = tci.Split; }
+            if (_engine.Tci is { } tci)
+            {
+                if (tci is IcomClient icom && icom.SubIqActive)
+                {
+                    _strip.VfoA = icom.SubRxHz;
+                    _strip.VfoB = 0;
+                    _strip.Split = false;
+                }
+                else
+                {
+                    _strip.VfoA = tci.FreqA;
+                    _strip.VfoB = tci.FreqB;
+                    _strip.Split = tci.Split;
+                }
+            }
             _strip.InvalidateVisual();
             int logs = _engine.SpotServer?.ClientCount ?? 0;
             int deepN = sk.DeepChannelCount;
@@ -1994,6 +2457,17 @@ namespace HfSunSdr.App
         {
             if (!t.Ready) { _cwChecked = false; return; }
             if (_cwChecked || string.IsNullOrEmpty(t.Modulation)) return;
+            if (t is IcomClient icom && icom.SupportsSmartCw)
+            {
+                if (t.Trx) return;
+
+                _cwChecked = true;
+                _ = icom.SetBothCwFil3Async();
+                Flash("Radio switched to CW / FIL3", 3);
+                Log("IC-7760: MAIN and SUB set to CW / FIL3");
+                return;
+            }
+
             _cwChecked = true;
             if (t.IsCw || t.Trx) return;
             string old = t.Modulation.ToUpperInvariant();
@@ -2058,19 +2532,21 @@ namespace HfSunSdr.App
         private string CurrentBand() => HfSunSdr.Logging.Adif.Band(_engine.Tci?.FreqA ?? 0);
 
         /// <summary>Colore di un nominativo secondo il log: nuovo, collegato su un'altra banda, doppio; null con i colori spenti.</summary>
-        private IBrush? WorkedBrush(string call)
+        private IBrush? WorkedBrush(string call) => WorkedBrush(call, null);
+
+        private IBrush? WorkedBrush(string call, string? band)
         {
             if (!_s.WorkedColorsOn || string.IsNullOrEmpty(call)) return null;
             // Contest acceso: i colori dicono i moltiplicatori (verde paese nuovo, giallo solo zona nuova, bianco niente, grigio doppio)
             if (_s.ContestMode && _score != null)
-                return _score.Status(call, CurrentBand()) switch
+                return _score.Status(call, band ?? CurrentBand()) switch
                 {
                     HfSunSdr.Logging.MultStatus.Dupe => _dupeBrush,
                     HfSunSdr.Logging.MultStatus.NewCountry => _newBrush,
                     HfSunSdr.Logging.MultStatus.NewZone => _bandBrush,
                     _ => Brushes.White,
                 };
-            return _worked.Status(call, CurrentBand()) switch
+            return _worked.Status(call, band ?? CurrentBand()) switch
             {
                 HfSunSdr.Logging.WorkedStatus.Dupe => _dupeBrush,
                 HfSunSdr.Logging.WorkedStatus.OtherBand => _bandBrush,

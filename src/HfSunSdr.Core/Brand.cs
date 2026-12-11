@@ -36,6 +36,29 @@ namespace HfSunSdr
         public const bool IsSideEdition = true;
         /// <summary>Elenco delle radio ridotto ai SunSDR (prime due voci di AppSettings.RadioKeys).</summary>
         public const bool OnlyExpertSdr = true;
+#elif ICOM
+        public const string Name = "CWK for ICOM";
+        public const bool IsMB1 = false;
+        public const string TagPrefix = "icom-v";
+        public const string SettingsFolder = "HF-Sun-SDR";
+        public const string AdiFile = "cwkey.adi";
+        public const string OldAdiPath = "SunKey/sunkey.adi";
+        public const string FileName = "CWK-ICOM";
+        public const string DocsFolder = "CWKey";
+        public const bool IsSideEdition = true;
+        public const bool OnlyExpertSdr = false;
+#elif FLEX
+        /// <summary>CWK for Flex (dalla 1.4): solo FlexRadio (API SmartSDR). Stesse impostazioni e stesso log di CWKey.</summary>
+        public const string Name = "CWK for Flex";
+        public const bool IsMB1 = false;
+        public const string TagPrefix = "flex-v";
+        public const string SettingsFolder = "HF-Sun-SDR";
+        public const string AdiFile = "cwkey.adi";
+        public const string OldAdiPath = "SunKey/sunkey.adi";
+        public const string FileName = "CWK-Flex";
+        public const string DocsFolder = "CWKey";
+        public const bool IsSideEdition = true;
+        public const bool OnlyExpertSdr = false;
 #else
         public const string Name = "CWKey";
         public const bool IsMB1 = false;
@@ -45,7 +68,7 @@ namespace HfSunSdr
         public const string AdiFile = "cwkey.adi";
         public const string OldAdiPath = "SunKey/sunkey.adi";
 #endif
-#if !EESDR
+#if !EESDR && !ICOM && !FLEX
         public const string FileName = Name;
         /// <summary>Cartella in Documenti (registrazioni, log ADIF, MASTER.SCP scaricato).</summary>
         public const string DocsFolder = Name;
@@ -67,6 +90,17 @@ namespace HfSunSdr
 
         /// <summary>La radio scelta nelle impostazioni è un FlexRadio (API SmartSDR) invece di un SunSDR (TCI).</summary>
         public static volatile bool Flex;
+#if ICOM
+        public const bool OnlyIcom = true;
+#else
+        public const bool OnlyIcom = false;
+#endif
+#if FLEX
+        public const bool OnlyFlex = true;
+#else
+        public const bool OnlyFlex = false;
+#endif
+
         /// <summary>Il programma della radio su cui vanno gli spot: ExpertSDR3 o SmartSDR.</summary>
         /// <summary>La radio scelta è un Icom IC-7610 / IC-7760 (CI-V e IQ via USB).</summary>
         public static volatile bool Icom;
@@ -80,7 +114,7 @@ namespace HfSunSdr
         /// <summary>Testi con «CWKey» scritto dentro: nelle altre edizioni diventa il loro nome (CWK for EESDR).</summary>
         public static string N(string s) => Name == "CWKey" ? s : s.Replace("CWKey", Name);
         /// <summary>«sviluppato da …» sotto il nome e nel titolo: dalla 1.3 (CWK for EESDR) Ivan IZ0JNY e Yasu JI0VIF.</summary>
-        public static string DevelopedBy => OnlyExpertSdr
+        public static string DevelopedBy => OnlyExpertSdr || OnlyIcom || OnlyFlex
             ? Lang.T("sviluppato da Ivan IZ0JNY e Yasu JI0VIF", "developed by Ivan IZ0JNY and Yasu JI0VIF", "desarrollado por Ivan IZ0JNY y Yasu JI0VIF", "développé par Ivan IZ0JNY et Yasu JI0VIF", "разработчики Ivan IZ0JNY и Yasu JI0VIF", "entwickelt von Ivan IZ0JNY und Yasu JI0VIF")
             : Lang.T("sviluppato da IZ0JNY", "developed by IZ0JNY", "desarrollado por IZ0JNY", "développé par IZ0JNY", "разработчик IZ0JNY", "entwickelt von IZ0JNY");
         /// <summary>Il collegamento con la radio: TCI o l'API di SmartSDR.</summary>

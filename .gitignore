@@ -18,3 +18,7 @@ bin-eesdrpro/
 obj-eesdrpro/
 bin-old/
 obj-old/
+bin-icom/
+obj-icom/
+bin-flex/
+obj-flex/

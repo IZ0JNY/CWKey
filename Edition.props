@@ -19,6 +19,17 @@
     <BaseOutputPath>bin-old\</BaseOutputPath>
   </PropertyGroup>
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-old/**;bin-old/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-old/**;bin-old/**;obj-icom/**;bin-icom/**;obj-flex/**;bin-flex/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Edition)' == 'ICOM'">
+    <DefineConstants>$(DefineConstants);ICOM</DefineConstants>
+    <BaseIntermediateOutputPath>obj-icom\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-icom\</BaseOutputPath>
+  </PropertyGroup>
+  <!-- CWK for Flex (dalla 1.4): solo FlexRadio: dotnet publish ... -p:Edition=FLEX -->
+  <PropertyGroup Condition="'$(Edition)' == 'FLEX'">
+    <DefineConstants>$(DefineConstants);FLEX</DefineConstants>
+    <BaseIntermediateOutputPath>obj-flex\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-flex\</BaseOutputPath>
   </PropertyGroup>
 </Project>

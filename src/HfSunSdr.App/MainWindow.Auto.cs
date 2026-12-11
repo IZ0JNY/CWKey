@@ -50,6 +50,8 @@ namespace HfSunSdr.App
                 else AutoOff();
                 UpdateAutoCard();
             };
+            // AUTO solo in CWK for EESDR (provata solo lì)
+            _autoBtn.IsVisible = HfSunSdr.Brand.OnlyExpertSdr;
             return _autoBtn;
         }
 

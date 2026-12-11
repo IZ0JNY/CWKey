@@ -79,6 +79,7 @@ namespace HfSunSdr.App
         public string Modulation { get; private set; } = "";
         public bool Trx { get; private set; }
         public bool Split { get; private set; }
+        public bool DualWatch { get; private set; }
         public bool Xit => false;
         public bool IsCw => Modulation is "cw" or "cwr";
         public bool IsCwLower => Modulation == "cwr";
@@ -204,6 +205,8 @@ namespace HfSunSdr.App
                         if (found is byte addr)
                         {
                             _addr = addr; _subSel = false; _mainKnown = false; _txKnown = false;
+                            System.Threading.Interlocked.Exchange(ref _txSeenTick, 0);
+                            System.Threading.Interlocked.Exchange(ref _selectionSeenTick, 0);
                             if (!Ic7300) Device = CiV.ModelName(_addr, Device);
                             Trace?.Invoke($"{M} trovato su {name} a {baud} baud, indirizzo {_addr:X2}h");
                             sp.ReadTimeout = 200;
@@ -285,7 +288,8 @@ namespace HfSunSdr.App
                 // IC-7760: la riga verde è sempre la banda Main (25 00), anche quando sulla radio è selezionato il Sub
                 Send(0x03); if (Is7760) Send(0x25, 0x00);
                 if (!Ic7300) Send(0x07, 0xD2);
-                if (tick % 4 == 0) { Send(0x04); Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split) Send(0x1C, 0x03); }
+                if (Is7760 && !Trx && tick % 4 == 0) Send(0x07, 0xC2);
+                if (tick % 4 == 0) { Send(0x04); Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split || Is7760) Send(0x1C, 0x03); }
                 if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (scope) Send(0x27, 0x11, 0x01); }
                 tick++;
                 await Task.Delay(250, ct);
@@ -333,10 +337,20 @@ namespace HfSunSdr.App
             switch (f.Cmd)
             {
                 case 0x07:
+                    if (f.Sub == 0xC2 && f.Data.Length >= 2 && f.Data[1] <= 1)
+                    {
+                        bool dual = f.Data[1] == 1;
+                        if (dual != DualWatch)
+                        {
+                            DualWatch = dual;
+                            changed = true;
+                        }
+                    }
                     // 07 D2: banda selezionata sulla radio (00 Main, 01 Sub)
                     if (f.Sub == 0xD2 && f.Data.Length >= 2 && f.Data[1] <= 1)
                     {
                         bool sub = f.Data[1] == 1;
+                        System.Threading.Interlocked.Exchange(ref _selectionSeenTick, Environment.TickCount64);
                         if (sub != _subSel)
                         {
                             _subSel = sub; Trace?.Invoke($"{M}: selezionata la banda {(sub ? "Sub" : "Main")}");
@@ -377,6 +391,7 @@ namespace HfSunSdr.App
                         {
                             if (!_txKnown || hz != _txHz) Trace?.Invoke($"{M}: split, TX su {hz} Hz (1C 03); banda Sub (25 01) {_subHz} Hz");
                             _txHz = hz; _txKnown = true;
+                            System.Threading.Interlocked.Exchange(ref _txSeenTick, Environment.TickCount64);
                             if (Split && hz != FreqB) { FreqB = hz; changed = true; }
                         }
                     }
@@ -444,7 +459,60 @@ namespace HfSunSdr.App
             return Task.FromResult(_port != null);
         }
 
-        public Task<bool> SetSplitAsync(bool on) { Send(0x0F, (byte)(on ? 1 : 0)); Split = on; return Task.FromResult(_port != null); }
+        private static readonly bool SubIqRxTestOnly = false;
+        private long _txSeenTick;
+        private long _selectionSeenTick;
+
+        public Task<bool> SetSubRxFreqAsync(long hz)
+        {
+            long now = Environment.TickCount64;
+            long txSeen = System.Threading.Interlocked.Read(ref _txSeenTick);
+            long selSeen = System.Threading.Interlocked.Read(ref _selectionSeenTick);
+
+            if (txSeen <= 0 || selSeen <= 0
+                || now - txSeen < 0 || now - txSeen > 2000
+                || now - selSeen < 0 || now - selSeen > 2000)
+                return Task.FromResult(false);
+
+            if (SubIqRxTestOnly)
+                return Task.FromResult(false);
+            if (!Is7760 || !Ready || Trx || Split || !DualWatch
+                || !IqActive || !_subIqActive || !_subIqRequested
+                || _port == null || hz <= 0
+                || _subSel || !_mainKnown
+                || !_txKnown || _txHz != FreqA
+                || FreqA == SubRxHz)
+                return Task.FromResult(false);
+
+            var d = new byte[6];
+            d[0] = 0x01;
+            Array.Copy(CiV.FreqBcd(hz), 0, d, 1, 5);
+            Send(0x25, d);
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> SetDualWatchAsync(bool on)
+        {
+            if (!Ready || Trx || !Is7760 || _port == null)
+                return Task.FromResult(false);
+
+            Send(0x07, (byte)(on ? 0xC1 : 0xC0));
+            Send(0x07, 0xC2);
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> SetSplitAsync(bool on)
+        {
+            if (Is7760 && (!Ready || Trx || _port == null))
+                return Task.FromResult(false);
+
+            if (Is7760 && on && !Split)
+                Send(0x26, 0x01, 0x03, 0x00, 0x03);
+
+            Send(0x0F, (byte)(on ? 1 : 0));
+            Split = on;
+            return Task.FromResult(_port != null);
+        }
 
         /// <summary>XIT della radio (ΔTX, comandi 21 00 e 21 02); il programma usa lo split, qui serve solo a spegnerlo.</summary>
         public Task<bool> SetXitAsync(bool on, int hz)
@@ -453,7 +521,40 @@ namespace HfSunSdr.App
             return Task.FromResult(_port != null);
         }
 
-        public Task<bool> SetModulationAsync(string mode)
+        public bool SupportsSmartCw => Is7760;
+
+        public bool SupportsSubIq => Is7760;
+
+        private volatile bool _subIqRequested;
+        private volatile bool _subIqActive;
+
+        public bool SubIqRequested => _subIqRequested;
+        public bool SubIqActive => _subIqActive;
+
+        public bool RequestSubIq(bool on)
+        {
+            if (!SupportsSubIq || !Ready || Trx || !IqActive)
+                return false;
+
+            if (on && (!DualWatch || Split || SubRxHz <= 0))
+                return false;
+
+            _subIqRequested = on;
+            return true;
+        }
+        public long SubRxHz => System.Threading.Interlocked.Read(ref _subHz);
+
+        public Task<bool> SetBothCwFil3Async()
+        {
+            if (!Is7760 || !Ready || Trx || _port == null)
+                return Task.FromResult(false);
+
+            Send(0x26, 0x00, 0x03, 0x00, 0x03);
+            Send(0x26, 0x01, 0x03, 0x00, 0x03);
+            return Task.FromResult(true);
+        }
+
+public Task<bool> SetModulationAsync(string mode)
         {
             if (string.IsNullOrWhiteSpace(mode)) return Task.FromResult(false);
             Send(0x06, CiV.ModeCode(mode));
@@ -677,12 +778,14 @@ namespace HfSunSdr.App
                 }
                 catch (Exception ex)
                 {
+                    _subIqRequested = false;
                     string msg = $"{M} IQ: {ex.Message}";
                     if (msg != lastErr) { lastErr = msg; Write(msg); }
                 }
                 var u = _usb;
                 _usb = null;
                 IqActive = false;
+                _subIqActive = false;
                 if (u != null) { try { UsbCmd(u, 0x1A, 0x0B, 0x00); } catch { } u.Dispose(); }
                 Changed();
                 ct.WaitHandle.WaitOne(2000);
@@ -711,7 +814,18 @@ namespace HfSunSdr.App
         private void RunIq(Ftd3xx usb, string name, CancellationToken ct)
         {
             // IQ dal ricevitore Main
-            var r = UsbCmd(usb, 0x1A, 0x0B, 0x01);
+            bool useSub = Is7760 && _subIqRequested && Ready && DualWatch && !Split && !Trx && SubRxHz > 0;
+            var r = UsbCmd(usb, 0x1A, 0x0B, (byte)(useSub ? 0x02 : 0x01));
+
+            if (useSub && !r.Any(f => f.Cmd == CiV.Ok))
+            {
+                _subIqRequested = false;
+                _subIqActive = false;
+                throw new Exception("SUB IQ: no confirmation");
+            }
+
+            _subIqActive = useSub;
+            _anchor = 0;
             bool ok = r.Any(f => f.Cmd == CiV.Ok);
             Write(Lang.T($"{M}: IQ acceso su «{name}» ({(ok ? "OK" : "nessuna conferma")})", $"{M}: IQ on via \"{name}\" ({(ok ? "OK" : "no confirmation")})", $"{M}: IQ activado en «{name}» ({(ok ? "OK" : "sin confirmación")})", $"{M} : IQ activé sur «{name}» ({(ok ? "OK" : "sans confirmation")})", $"{M}: IQ включён через «{name}» ({(ok ? "OK" : "без подтверждения")})", $"{M}: IQ an über «{name}» ({(ok ? "OK" : "ohne Bestätigung")})"));
             if (_port == null) Status = Lang.T($"{M}: solo IQ (manca la porta COM per frequenza e macro)", $"{M}: IQ only (no COM port for frequency and macros)", $"{M}: solo IQ (sin puerto COM para frecuencia y macros)", $"{M} : IQ seulement (pas de port COM pour la fréquence et les macros)", $"{M}: только IQ (нет COM-порта для частоты и макросов)", $"{M}: nur IQ (kein COM-Port für Frequenz und Makros)");
@@ -734,6 +848,22 @@ namespace HfSunSdr.App
                     lastFreqPoll = DateTime.UtcNow;
                     foreach (var f in UsbCmd(usb, 0x25, 0x00)) OnFrame(f);
                 }
+                if (Is7760)
+                {
+                    if (!Ready || !DualWatch || Split || SubRxHz <= 0)
+                        _subIqRequested = false;
+
+                    if (_subIqRequested != useSub)
+                    {
+                        if (Trx) { ct.WaitHandle.WaitOne(100); continue; }
+
+                        IqActive = false;
+                        _subIqActive = false;
+                        Changed();
+                        return;
+                    }
+                }
+
                 int n = usb.Read(Ftd3xx.IqIn, buf, 1000);
                 if (n < 0) throw new Exception(Lang.T($"lettura IQ non riuscita (codice {usb.LastStatus})", $"IQ read failed (code {usb.LastStatus})", $"Lectura IQ fallida (código {usb.LastStatus})", $"Lecture IQ échouée (code {usb.LastStatus})", $"Ошибка чтения IQ (код {usb.LastStatus})", $"IQ-Lesen fehlgeschlagen (Code {usb.LastStatus})"));
                 if (n == 0) { if (++zeroReads == 3) Write(Lang.T($"{M}: la presa {IqSocket} non manda IQ", $"{M}: the {IqSocket} socket sends no IQ", $"{M}: la toma {IqSocket} no envía IQ", $"{M} : la prise {IqSocket} n'envoie pas d'IQ", $"{M}: разъём {IqSocket} не передаёт IQ", $"{M}: die Buchse {IqSocket} liefert kein IQ")); continue; }
@@ -771,7 +901,7 @@ namespace HfSunSdr.App
                 // L'IQ dell'Icom è centrato sul VFO e si sposta con lui. Lo skimmer invece resta fermo su un centro fisso
                 // (come il panorama di ExpertSDR3 o SmartSDR): il flusso largo si sposta di (centro − VFO) prima di ridurlo,
                 // così girando la manopola l'elenco non si svuota. Il centro si sposta solo quando il VFO esce dalla parte utile.
-                long vfo = FreqA;
+                long vfo = useSub ? SubRxHz : FreqA;
                 if (vfo > 0)
                 {
                     double usable = 0.40 * dec.OutRate;
@@ -786,7 +916,7 @@ namespace HfSunSdr.App
                     var arr = narrow.ToArray();
                     try { IqData?.Invoke(arr, np, dec.OutRate, center); } catch { }
                 }
-                if (audio != null && np > 0)
+                if (!useSub && audio != null && np > 0)
                 {
                     int pitch = CwPitchHz is >= 200 and <= 1200 ? CwPitchHz : 600;
                     audio.PitchHz = IsCwLower ? -pitch : pitch;
