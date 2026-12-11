@@ -126,6 +126,11 @@ namespace HfSunSdr.App
                         await Task.Delay(3000, ct);
                         continue;
                     }
+                    if (Is7760)
+                    {
+                        _xfcRequested = false;
+                        _xfcActive = true;
+                    }
                     _port = found;
                     lastErr = "";
                     Status = Lang.T($"{M} collegato su {found.PortName} ({found.BaudRate} baud, CI-V {_addr:X2}h)", $"{M} connected on {found.PortName} ({found.BaudRate} baud, CI-V {_addr:X2}h)", $"{M} conectada en {found.PortName} ({found.BaudRate} baudios, CI-V {_addr:X2}h)", $"{M} connectée sur {found.PortName} ({found.BaudRate} bauds, CI-V {_addr:X2}h)", $"{M} подключён на {found.PortName} ({found.BaudRate} бод, CI-V {_addr:X2}h)", $"{M} verbunden an {found.PortName} ({found.BaudRate} Baud, CI-V {_addr:X2}h)");
@@ -138,6 +143,12 @@ namespace HfSunSdr.App
                 {
                     string msg = Lang.T($"{M}: {ex.Message}", $"{M}: {ex.Message}", $"{M}: {ex.Message}", $"{M} : {ex.Message}", $"{M}: {ex.Message}", $"{M}: {ex.Message}");
                     if (msg != lastErr) { lastErr = msg; Write(msg); }
+                }
+                if (Is7760)
+                {
+                    _xfcRequested = false;
+                    _xfcActive = true;
+                    Send(0x1C, 0x02, 0x00);
                 }
                 var p = _port;
                 _port = null;
@@ -267,6 +278,11 @@ namespace HfSunSdr.App
                     foreach (var f in parser.Feed(buf.AsSpan(0, n))) OnFrame(f);
                 }
             }, ct);
+            if (Is7760)
+            {
+                Send(0x1C, 0x02, 0x00);
+                Send(0x1C, 0x02);
+            }
             Send(0x14, 0x09);   // pitch CW
             Send(0x14, 0x0C);   // velocità del keyer
             bool scope = Ic7300 && sp.BaudRate >= 57600;
@@ -289,6 +305,13 @@ namespace HfSunSdr.App
                 Send(0x03); if (Is7760) Send(0x25, 0x00);
                 if (!Ic7300) Send(0x07, 0xD2);
                 if (Is7760 && !Trx && tick % 4 == 0) Send(0x07, 0xC2);
+                if (Is7760 && tick % 4 == 0)
+                {
+                    if (!_xfcRequested && _xfcActive)
+                        Send(0x1C, 0x02, 0x00);
+
+                    Send(0x1C, 0x02);
+                }
                 if (tick % 4 == 0) { Send(0x04); Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split || Is7760) Send(0x1C, 0x03); }
                 if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (scope) Send(0x27, 0x11, 0x01); }
                 tick++;
@@ -383,6 +406,11 @@ namespace HfSunSdr.App
                     break;
                 case 0x1C:
                     if (f.Sub == 0x00 && f.Data.Length >= 2) { bool t = f.Data[1] == 1; if (t != Trx) { Trx = t; changed = true; } }
+                    else if (f.Sub == 0x02 && f.Data.Length >= 2)
+                    {
+                        _xfcActive = f.Data[1] == 1;
+                        changed = true;
+                    }
                     else if (f.Sub == 0x03 && f.Data.Length >= 6)
                     {
                         // frequenza di trasmissione: in split è la riga rossa, qualunque sia la banda o il VFO che la radio usa per trasmettere
@@ -491,6 +519,32 @@ namespace HfSunSdr.App
             return Task.FromResult(true);
         }
 
+        private volatile bool _xfcRequested;
+        private volatile bool _xfcActive;
+
+        public bool XfcBusy => _xfcRequested || _xfcActive;
+
+        public Task<bool> SetXfcAsync(bool on)
+        {
+            if (!Is7760 || _port == null)
+                return Task.FromResult(false);
+
+            lock (_cwLock)
+            {
+                if (on && (!Ready || Trx || !Split || DualWatch
+                    || Xit || SubIqRequested || SubIqActive
+                    || _cwEnd > DateTime.UtcNow))
+                    return Task.FromResult(false);
+
+                _xfcRequested = on;
+
+                Send(0x1C, 0x02, (byte)(on ? 1 : 0));
+                Send(0x1C, 0x02);
+            }
+
+            return Task.FromResult(true);
+        }
+
         public Task<bool> SetDualWatchAsync(bool on)
         {
             if (!Ready || Trx || !Is7760 || _port == null)
@@ -571,7 +625,7 @@ public Task<bool> SetModulationAsync(string mode)
             return Task.FromResult(_port != null);
         }
 
-        public Task<bool> SetTrxAsync(bool tx) { Send(0x1C, 0x00, (byte)(tx ? 1 : 0)); return Task.FromResult(_port != null); }
+        public Task<bool> SetTrxAsync(bool tx) { if (tx && XfcBusy) return Task.FromResult(false); Send(0x1C, 0x00, (byte)(tx ? 1 : 0)); return Task.FromResult(_port != null); }
 
         public Task<bool> SetCwMacrosSpeedAsync(int wpm)
         {
@@ -604,7 +658,7 @@ public Task<bool> SetModulationAsync(string mode)
         /// </summary>
         public Task<bool> SendCwAsync(string text)
         {
-            if (_port == null) return Task.FromResult(false);
+            if (_port == null || XfcBusy) return Task.FromResult(false);
             var chunks = CiV.CwChunks(text);
             if (chunks.Count == 0) return Task.FromResult(false);
             int wpm = CwMacrosSpeed > 0 ? CwMacrosSpeed : 25;
@@ -613,6 +667,7 @@ public Task<bool> SetModulationAsync(string mode)
             DateTime start;
             lock (_cwLock)
             {
+                if (XfcBusy) return Task.FromResult(false);
                 _cwCts ??= new CancellationTokenSource();
                 ct = _cwCts.Token;
                 start = _cwEnd > DateTime.UtcNow ? _cwEnd : DateTime.UtcNow;
@@ -944,6 +999,8 @@ public Task<bool> SetModulationAsync(string mode)
 
         public void Dispose()
         {
+            if (Is7760 && _port != null && XfcBusy)
+                Send(0x1C, 0x02, 0x00);
             if (Ic7300 && _port != null) Send(0x27, 0x11, 0x00);
             _sound?.Dispose(); _sound = null;
             _cts.Cancel();

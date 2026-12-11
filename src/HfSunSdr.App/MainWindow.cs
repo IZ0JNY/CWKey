@@ -330,6 +330,85 @@ namespace HfSunSdr.App
                 "Split вкл / выкл. Включён: передача на частоте TX, показанной под частотой (если её нет — на 1 кГц выше). Включается также правым щелчком на скиммере",
                 "Split an / aus. An: du sendest auf der TX-Frequenz unter der Frequenz (falls keine, 1 kHz höher). Geht auch mit Rechtsklick auf den Skimmer an"));
             _split.Click += (_, _) => ToggleSplit();
+            var _xfcButton = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(53, 53, 53)),
+                CornerRadius = new CornerRadius(3),
+                Padding = new Thickness(8, 3),
+                Margin = new Thickness(4, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                IsVisible = HfSunSdr.Brand.OnlyIcom
+            };
+
+            var xfcLabel = new TextBlock
+            {
+                Text = "XFC",
+                FontSize = 11,
+                FontWeight = FontWeight.Bold,
+                Foreground = Brushes.White,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            _xfcButton.Child = xfcLabel;
+            ToolTip.SetTip(_xfcButton, "Hold to listen on TX frequency");
+
+            IcomClient? xfcOwner = null;
+
+            async void ReleaseXfc()
+            {
+                var radio = xfcOwner;
+                xfcOwner = null;
+
+                _xfcButton.Background =
+                    new SolidColorBrush(Color.FromRgb(53, 53, 53));
+                xfcLabel.Foreground = Brushes.White;
+
+                if (radio != null)
+                    await radio.SetXfcAsync(false);
+            }
+
+            _xfcButton.PointerPressed += async (_, e) =>
+            {
+                if (!e.GetCurrentPoint(_xfcButton).Properties.IsLeftButtonPressed)
+                    return;
+
+                if (xfcOwner != null || _s.XitOn || _xitSplit)
+                    return;
+
+                if (_engine.Tci is not IcomClient icom
+                    || !icom.SupportsSmartCw || !icom.Ready
+                    || icom.Trx || !icom.Split || icom.DualWatch
+                    || icom.XfcBusy)
+                    return;
+
+                xfcOwner = icom;
+                e.Pointer.Capture(_xfcButton);
+                e.Handled = true;
+
+                if (await icom.SetXfcAsync(true))
+                {
+                    _xfcButton.Background =
+                        new SolidColorBrush(Color.FromRgb(255, 119, 119));
+                    xfcLabel.Foreground = Brushes.Black;
+                }
+                else
+                {
+                    ReleaseXfc();
+                    e.Pointer.Capture(null);
+                }
+            };
+
+            _xfcButton.PointerReleased += (_, e) =>
+            {
+                ReleaseXfc();
+                e.Pointer.Capture(null);
+                e.Handled = true;
+            };
+
+            _xfcButton.PointerCaptureLost += (_, _) => ReleaseXfc();
+            Deactivated += (_, _) => ReleaseXfc();
+            Closing += (_, _) => ReleaseXfc();
+
             _dualWatch = new ToggleButton
             {
                 Content = "DUAL-W",
@@ -469,9 +548,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             }
             DockPanel.SetDock(freqBox, Dock.Left);
             DockPanel.SetDock(_split, Dock.Left);
+            DockPanel.SetDock(_xfcButton, Dock.Left);
             DockPanel.SetDock(_dualWatch, Dock.Left);
             DockPanel.SetDock(_iqSelect, Dock.Left);
-            left.Children.AddRange(new Control[] { linkBox, _dot, freqBox, xitBox, _split, _dualWatch, _iqSelect, _rxInfo });
+            left.Children.AddRange(new Control[] { linkBox, _dot, freqBox, xitBox, _split, _xfcButton, _dualWatch, _iqSelect, _rxInfo });
             top.Children.Add(left);
 
             // ---- decodifica
