@@ -544,6 +544,16 @@ namespace HfSunSdr.App
         }
         public long SubRxHz => System.Threading.Interlocked.Read(ref _subHz);
 
+        public Task<bool> SetMainCwFil3Async()
+        {
+            if (!Is7760 || !Ready || Trx || _port == null
+                || Split || Xit || SubIqRequested || SubIqActive)
+                return Task.FromResult(false);
+
+            Send(0x26, 0x00, 0x03, 0x00, 0x03);
+            return Task.FromResult(true);
+        }
+
         public Task<bool> SetBothCwFil3Async()
         {
             if (!Is7760 || !Ready || Trx || _port == null)

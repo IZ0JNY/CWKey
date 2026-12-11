@@ -872,7 +872,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                         _afcHold = DateTime.UtcNow.AddSeconds(3);
                         SelfQsy();
-                        await icom.SetFreqAAsync(hz);
+                        if (await icom.SetFreqAAsync(hz))
+                            await icom.SetMainCwFil3Async();
                     };
 
                     button.Width = 38;
