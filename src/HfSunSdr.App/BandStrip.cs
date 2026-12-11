@@ -102,6 +102,14 @@ namespace HfSunSdr.App
             if (_viewCenter == 0) _viewCenter = centerHz;
         }
 
+        public void SetDisplaySpan(int hz)
+        {
+            _spanHz = hz > 0 ? Math.Max(3000, hz) : 0;
+            _viewCenter = VfoA > 0 ? VfoA : _center;
+            _dragOffset = 0;
+            InvalidateVisual();
+        }
+
         private double Span => _spanHz <= 0 || _rate == 0 ? Math.Max(1, _rate * 0.96) : Math.Min(_spanHz, _rate * 0.96);
         private double ViewCenter => (_spanHz <= 0 ? _center : _viewCenter) + _dragOffset;
         private double X(double hz) => (hz - (ViewCenter - Span / 2)) / Span * Bounds.Width;

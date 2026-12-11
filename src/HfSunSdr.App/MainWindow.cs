@@ -175,6 +175,8 @@ namespace HfSunSdr.App
         private List<(ToggleButton b, int rate)> _bwButtons = new();
         private readonly List<(ToggleButton b, int half)> _spanButtons = new();
         private int _scopeWanted;
+        private int _displaySpanHz;
+        private readonly List<(ToggleButton b, int hz)> _zoomButtons = new();
         private static readonly IBrush DxBlink = new SolidColorBrush(Color.FromRgb(255, 60, 60));
         private static readonly IBrush PileRed = new SolidColorBrush(Color.FromRgb(220, 40, 40));
         private static readonly IBrush PileRedDim = new SolidColorBrush(Color.FromRgb(90, 20, 20));
@@ -215,7 +217,7 @@ namespace HfSunSdr.App
                 if (md.Key == "TestName" && !string.IsNullOrWhiteSpace(md.Value)) Title = Title.Insert(HfSunSdr.Brand.Name.Length, " " + md.Value);
             Width = s.WinW; Height = s.WinH;
             try { using var ico = typeof(MainWindow).Assembly.GetManifestResourceStream("SunKey.icon.png"); if (ico != null) Icon = new WindowIcon(ico); } catch { }
-            MinWidth = 400; MinHeight = 300;
+            MinWidth = HfSunSdr.Brand.OnlyIcom ? 1000 : 400; MinHeight = 300;
             FontSize = 12;
             Topmost = s.Topmost;
             // sfondo regolabile in trasparenza: si appoggia sopra ExpertSDR3 e sotto si vedono cascata e segnali
@@ -410,7 +412,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 // solo il nominativo nella colonna lampeggia; il testo decodificato resta fermo
                 foreach (var row in _rows) if (row.IsDx) row.CallBrush = _huntBlink ? DxBlink : Brushes.White;
             }).Start();
-            
+
             var top = new DockPanel { Margin = new Thickness(6, 4, 6, 2) };
             var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3 };
             // Hunt DX: il nominativo da cercare; giallo quando è impostato, lampeggia da quando lo skimmer lo decodifica
@@ -919,46 +921,123 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     VerticalAlignment = VerticalAlignment.Center
                 });
 
+                foreach (int hz in new[] { 3000, 6000, 12000, 24000 })
+                {
+                    var z = new ToggleButton
+                    {
+                        Content = $"{hz / 1000}k",
+                        Width = 40,
+                        FontSize = 11,
+                        Padding = new Thickness(4, 1),
+                        HorizontalContentAlignment = HorizontalAlignment.Center,
+                        Foreground = new SolidColorBrush(Color.FromRgb(194, 222, 219)),
+                        Background = new SolidColorBrush(Color.FromRgb(35, 62, 67)),
+                        BorderBrush = new SolidColorBrush(Color.FromRgb(64, 94, 99))
+                    };
+
+                    foreach (var key in new[]
+                    {
+                        "ToggleButtonBackgroundChecked",
+                        "ToggleButtonBackgroundCheckedPointerOver",
+                        "ToggleButtonBackgroundCheckedPressed"
+                    })
+                        z.Resources[key] = new SolidColorBrush(Color.FromRgb(56, 107, 112));
+
+                    ToolTip.SetTip(z, $"{hz / 1000} kHz display / 48 kHz IQ");
+
+                    z.Click += (_, _) =>
+                    {
+                        _displaySpanHz = hz;
+
+                        bool changed = _s.IqRate != 48000;
+                        _s.IqRate = 48000;
+                        _dirty = true;
+
+                        foreach (var (bb, rr) in _bwButtons)
+                            bb.IsChecked = false;
+
+                        foreach (var (bb, zz) in _zoomButtons)
+                            bb.IsChecked = zz == hz;
+
+                        if (changed && _engine.SkimmerOn)
+                            _engine.SetSkimmer(true);
+
+                        _strip.SetDisplaySpan(hz);
+                    };
+
+                    _zoomButtons.Add((z, hz));
+                    spanRow.Children.Add(z);
+                }
+
                 foreach (var (b, rate) in _bwButtons)
                 {
                     skBar.Children.Remove(b);
-                    b.Width = 62;
+                    b.Width = 40;
+                    b.Content = $"{rate / 1000}k";
+                    b.Click += (_, _) =>
+                    {
+                        _displaySpanHz = 0;
+                        foreach (var (zz, _) in _zoomButtons)
+                            zz.IsChecked = false;
+
+                        _strip.SetDisplaySpan(0);
+                    };
                     b.Margin = new Thickness(0);
                     b.FontSize = 11;
                     spanRow.Children.Add(b);
                 }
 
-                bandRow.Margin = new Thickness(0);
-                spanRow.Margin = new Thickness(0);
-
-                var controlRow = new StackPanel
+                Grid EqualRow(StackPanel source)
                 {
-                    Orientation = Orientation.Horizontal,
-                    HorizontalAlignment = HorizontalAlignment.Left,
-                    Spacing = 12,
-                    Margin = new Thickness(6, 0, 6, 3)
+                    var g = new Grid
+                    {
+
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+
+                    var items = source.Children.ToArray();
+                    source.Children.Clear();
+
+                    for (int i = 0; i < items.Length; i++)
+                    {
+                        g.ColumnDefinitions.Add(
+                            new ColumnDefinition(
+                                i == 0 && items[i] is TextBlock
+                                ? new GridLength(76)
+                                : new GridLength(1, GridUnitType.Star)));
+
+                        var c = items[i];
+                        if (c is Button b)
+                        {
+                            b.Width = double.NaN;
+                            b.MinWidth = 0;
+                            b.HorizontalAlignment = HorizontalAlignment.Stretch;
+                            b.HorizontalContentAlignment = HorizontalAlignment.Center;
+                            b.Margin = new Thickness(0);
+                            b.Padding = new Thickness(2, 1);
+                        }
+
+                        c.Margin = new Thickness(0, 0, 3, 0);
+                        Grid.SetColumn(c, i);
+                        g.Children.Add(c);
+                    }
+
+                    return g;
+                }
+
+                var bandGrid = EqualRow(bandRow);
+                var spanGrid = EqualRow(spanRow);
+                spanGrid.IsVisible = !_s.IsIc7300;
+
+                var upperTools = new Grid
+                {
+                    ColumnDefinitions = new ColumnDefinitions("76,*"),
+
                 };
 
-                bandRow.Width = 480;
-                controlRow.Children.Add(bandRow);
-                spanRow.Margin = new Thickness(16, 0, 0, 0);
-                controlRow.Children.Add(spanRow);
-
-                DockPanel.SetDock(controlRow, Dock.Top);
-                root.Children.Add(controlRow);
-
-                var toolRow = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    HorizontalAlignment = HorizontalAlignment.Left,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Spacing = 3
-                };
-
-                toolRow.Children.Add(new TextBlock
+                upperTools.Children.Add(new TextBlock
                 {
                     Text = "TOOLS",
-                    Width = 76,
                     FontSize = 11,
                     FontWeight = FontWeight.Bold,
                     Foreground = new SolidColorBrush(Color.FromRgb(145, 190, 220)),
@@ -967,15 +1046,16 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                 skBar.Children.Remove(_modeHostSkim);
                 _modeHostSkim.Margin = new Thickness(0);
-                _modeHostSkim.Width = 401;
-                toolRow.Children.Add(_modeHostSkim);
+                _modeHostSkim.Width = double.NaN;
+                Grid.SetColumn(_modeHostSkim, 1);
+                upperTools.Children.Add(_modeHostSkim);
 
-                toolRow.Children.Add(new TextBlock
+                var skimmerTools = new StackPanel();
+                skimmerTools.Children.Add(new TextBlock
                 {
                     Text = "SKIMMER",
                     FontSize = 11,
                     FontWeight = FontWeight.Bold,
-                    Width = 76, Margin = new Thickness(25, 0, 0, 0),
                     Foreground = new SolidColorBrush(Color.FromRgb(143, 203, 201)),
                     VerticalAlignment = VerticalAlignment.Center
                 });
@@ -983,11 +1063,50 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 foreach (var b in new[] { _onlyCalls, _onlyCq, _onlyNew, _skimOn })
                 {
                     skBar.Children.Remove(b);
-                    b.Margin = new Thickness(0);
-                    b.Padding = new Thickness(6, 1);
                     b.FontSize = 11;
-                    toolRow.Children.Add(b);
+                    skimmerTools.Children.Add(b);
                 }
+
+                var skimmerGrid = EqualRow(skimmerTools);
+
+                var controlRow = new Grid
+                {
+                    ColumnDefinitions = new ColumnDefinitions("3*,24,2*"),
+
+                    Margin = new Thickness(6, 0, 6, 3)
+                };
+
+                Grid.SetColumn(upperTools, 2);
+                controlRow.Children.Add(bandGrid);
+                controlRow.Children.Add(upperTools);
+
+                DockPanel.SetDock(controlRow, Dock.Top);
+                root.Children.Add(controlRow);
+
+                var toolRow = new Grid
+                {
+                    ColumnDefinitions = new ColumnDefinitions("3*,24,2*"),
+
+                };
+
+                Grid.SetColumn(skimmerGrid, 2);
+                toolRow.Children.Add(spanGrid);
+                toolRow.Children.Add(skimmerGrid);
+
+                upperTools.SizeChanged += (_, _) =>
+                {
+                    double width = Math.Max(0,
+                        (upperTools.Bounds.Width - 79 - 9) / 4);
+
+                    foreach (var b in new Button[] { _hunt, _pileBtn, _contest, _b599 })
+                    {
+                        b.Width = Math.Max(0, width);
+                        b.MinWidth = 0;
+                        b.Margin = new Thickness(0);
+                        b.Padding = new Thickness(2, 1);
+                        b.HorizontalContentAlignment = HorizontalAlignment.Center;
+                    }
+                };
 
                 skBar.Children.Remove(skimInfo);
 
@@ -2254,6 +2373,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     _strip.Split = tci.Split;
                 }
             }
+            if (HfSunSdr.Brand.OnlyIcom && _displaySpanHz > 0 && !ic7300)
+                _strip.SetDisplaySpan(_displaySpanHz);
             _strip.InvalidateVisual();
             int logs = _engine.SpotServer?.ClientCount ?? 0;
             int deepN = sk.DeepChannelCount;
