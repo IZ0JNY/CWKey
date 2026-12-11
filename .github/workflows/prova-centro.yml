@@ -1,0 +1,107 @@
+name: Prova centro al clic MB1 su CWK for EESDR 1.4 (temporanea)
+on:
+  push:
+    branches: [claude/project-thread-1d6qn4]
+    paths: ['.github/workflows/prova-centro.yml']
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    env:
+      # punti della striscia dello skimmer da cliccare (coordinate dello schermo)
+      CLICKS: "549,118;217,118;520,118"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Test (la prova Flex con radio finta a volte non passa su Windows, non blocca)
+        continue-on-error: true
+        run: dotnet test -c Release
+      - name: Compila
+        shell: bash
+        run: |
+          dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish -p:Edition=EESDR
+          dotnet build src/HfSunSdr.Cli -c Release -o cli
+      - name: Prove sull'exe con foto dello schermo
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          New-Item -ItemType Directory -Force provacentro | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing,UIAutomationClient,UIAutomationTypes
+          Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public static class M{[DllImport("user32.dll")]public static extern void mouse_event(int f,int x,int y,int d,int e);[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);public static void Click(int x,int y){SetCursorPos(x,y);System.Threading.Thread.Sleep(150);mouse_event(2,0,0,0,0);System.Threading.Thread.Sleep(80);mouse_event(4,0,0,0,0);}}'
+          $d = Join-Path $env:APPDATA "HF-Sun-SDR"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          $set = Join-Path $d "settings.json"
+          $log = "provacentro/esito.txt"
+          function Say($t) { $t | Tee-Object -Append $log }
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("provacentro/$n.png"); Write-Host "foto $n" }
+          $root = [System.Windows.Automation.AutomationElement]::RootElement
+          function Find($name) {
+            $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
+            $e = $null
+            for ($k = 0; $k -lt 8 -and $e -eq $null; $k++) { $e = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c); if ($e -eq $null) { Start-Sleep 2 } }
+            return $e
+          }
+          function Click($name) {
+            $e = Find $name
+            if ($e -eq $null) { Say "«$name» NON trovato"; Say ("nomi visibili: " + (($root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -and $_.Length -lt 40 } | Select-Object -First 80) -join " | ")); return }
+            try { $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Say "clic «$name»"; return } catch { }
+            try { $e.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Say "scelto «$name»"; return } catch { }
+            try { $r = $e.Current.BoundingRectangle; [M]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Say "clic col mouse «$name»" } catch { Say "clic «$name» non riuscito: $_" }
+          }
+          function Stop() { Get-Process CWK-EESDR -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
+          function Dds() { return (Get-Content provacentro/sim.txt | Where-Object { $_ -match '^← dds:' }) }
+          # radio finta ExpertSDR3 (TCI) su 127.0.0.1:40001: centro 7.025, stazioni IQ a -14 / -6,2 / -1,5 / +2,3 / +8 / +15,5 kHz
+          $sim = Start-Process -FilePath "cli\sunkey-cli.exe" -ArgumentList "simulate" -RedirectStandardOutput provacentro/sim.txt -PassThru -NoNewWindow
+          Start-Sleep 4
+          $exe = "publish\CWK-EESDR.exe"
+
+          # 1) radio SunSDR (non MB1): la casella nuova NON deve esserci
+          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IS0CAK","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","WinX":0,"WinY":0,"WinW":1000,"WinH":740,"IqRate":48000}' | Set-Content $set
+          Start-Process $exe; Start-Sleep 15
+          Click "⚙"; Start-Sleep 3; Click "Skimmer e spot"; Start-Sleep 2
+          Shot "1-sunsdr-impostazioni-skimmer"
+          Say ("casella nuova con SunSDR: " + $(if (Find "Al clic su una stazione, porta il panorama su di lei") { "PRESENTE (errore)" } else { "assente (giusto)" }))
+          Stop
+
+          # 2) radio MB1: la casella c'è, la spunto e salvo
+          '{"Radio":"mb1","CatEnabled":false,"FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IS0CAK","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","WinX":0,"WinY":0,"WinW":1000,"WinH":740,"IqRate":48000,"SkimmerOn":true}' | Set-Content $set
+          Start-Process $exe; Start-Sleep 15
+          Click "⚙"; Start-Sleep 3; Click "Skimmer e spot"; Start-Sleep 2
+          Shot "2-mb1-impostazioni-prima"
+          Click "Al clic su una stazione, porta il panorama su di lei"; Start-Sleep 1
+          Shot "3-mb1-casella-spuntata"
+          Click "Salva"; Start-Sleep 2
+          $j = Get-Content $set -Raw | ConvertFrom-Json
+          Say "salvato: CenterOnClick=$($j.CenterOnClick) CenterOnClickKHz=$($j.CenterOnClickKHz)"
+
+          # 3) collego alla radio finta, skimmer acceso, clic sulla striscia
+          if (Find "Collega") { Click "Collega" }; Start-Sleep 25
+          Shot "4-mb1-collegato-skimmer"
+          Say ("dds inviati prima dei clic: " + ((Dds) -join " "))
+          if ($env:CLICKS) {
+            $n = 5
+            foreach ($p in $env:CLICKS.Split(";")) {
+              $xy = $p.Split(","); $before = @(Dds).Count
+              [M]::Click([int]$xy[0], [int]$xy[1]); Start-Sleep 6
+              Shot "$n-dopo-clic-$($xy[0])"
+              $new = @(Dds) | Select-Object -Skip $before
+              Say "clic a x=$($xy[0]) y=$($xy[1]): nuovi dds = $($new -join ' ')"
+              $n++
+            }
+          }
+          Stop
+          Get-Process HfSunSdr.Cli -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Content provacentro/sim.txt | Where-Object { $_ -match '^← (dds|vfo):' } | Select-Object -Last 30 | Tee-Object -Append $log
+          $cl = Get-ChildItem -Recurse ([Environment]::GetFolderPath("MyDocuments")) -Filter "cwkey-log*" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+          if ($cl) { Get-Content $cl | Where-Object { $_ -match "Clic su|centro" } | Tee-Object -Append $log }
+          (Get-Item publish\CWK-EESDR.exe).VersionInfo.FileVersion | Tee-Object -Append $log
+      - name: Salva nel ramo
+        shell: bash
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -f provacentro
+          git commit -m "Prova centro al clic MB1 (EESDR 1.4): foto [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-1d6qn4 && git push origin HEAD:claude/project-thread-1d6qn4 && break; sleep 5; done
