@@ -220,6 +220,12 @@ namespace HfSunSdr.App
             // nome della build di prova dopo «CWKey» (per esempio «CWKey Multi-Session»)
             foreach (var md in System.Reflection.CustomAttributeExtensions.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>(typeof(MainWindow).Assembly))
                 if (md.Key == "TestName" && !string.IsNullOrWhiteSpace(md.Value)) Title = Title.Insert(HfSunSdr.Brand.Name.Length, " " + md.Value);
+            // edizioni per radio (CWK for EESDR / ICOM / Flex): la versione nel titolo, «CWK for ICOM 1.4»
+            if (HfSunSdr.Brand.OnlyExpertSdr || HfSunSdr.Brand.OnlyIcom || HfSunSdr.Brand.OnlyFlex)
+            {
+                var av = typeof(MainWindow).Assembly.GetName().Version;
+                if (av != null) Title = Title.Insert(HfSunSdr.Brand.Name.Length, " " + (av.Build > 0 ? $"{av.Major}.{av.Minor}.{av.Build}" : $"{av.Major}.{av.Minor}"));
+            }
             Width = s.WinW; Height = s.WinH;
             try { using var ico = typeof(MainWindow).Assembly.GetManifestResourceStream("SunKey.icon.png"); if (ico != null) Icon = new WindowIcon(ico); } catch { }
             MinWidth = 400; MinHeight = 300;
@@ -1027,7 +1033,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 // 1.2: una volta sola, l'avviso che lo sviluppo si ferma qui (con il grazie ai sostenitori)
                 string ver = typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "";
                 // CWK for EESDR (1.3): lo sviluppo continua, l'avviso di fine sviluppo pubblico della 1.2 non si mostra
-                if (!HfSunSdr.Brand.OnlyExpertSdr && !HfSunSdr.Brand.OnlyIcom && _s.EndNoticeShownFor != ver)
+                if (!HfSunSdr.Brand.OnlyExpertSdr && !HfSunSdr.Brand.OnlyIcom && !HfSunSdr.Brand.OnlyFlex && _s.EndNoticeShownFor != ver)
                 {
                     var en = new EndNoticeWindow { Topmost = Topmost };
                     en.Opened += (_, _) => en.Activate();
