@@ -773,10 +773,10 @@ namespace HfSunSdr.App
             if (!string.IsNullOrEmpty(r.Call)) _call!.Text = r.Call;
             // nuovo QSO: si cancella la riga arancione con il testo trasmesso prima (come il clic destro)
             _echoText.Clear(); _echo.Text = " ";
-            // nominativo, frequenza e modo subito a Log4OM, come WSJT-X (messaggio Status sulla porta 2241)
+            // nominativo, frequenza e modo subito a Log4OM: interfaccia Remote Control (XML) sulla porta 2241
             if (_s.DblClickLog4omOn && !string.IsNullOrEmpty(r.Call))
             {
-                try { await HfSunSdr.Logging.WsjtxUdp.SendStatusAsync(_s.LogUdpHost, _s.DblClickLog4omPort, r.FrequencyHz, r.Call, _s.MyCall); Log($"Log4OM (UDP {_s.DblClickLog4omPort}): {r.Call} {r.FrequencyHz / 1000.0:0.00} kHz CW"); }
+                try { await HfSunSdr.Logging.Log4omRemote.SendAsync(_s.LogUdpHost, _s.DblClickLog4omPort, r.Call, r.FrequencyHz); Log($"Log4OM (UDP {_s.DblClickLog4omPort}): {r.Call} {r.FrequencyHz / 1000.0:0.00} kHz CW"); }
                 catch (Exception ex) { Log("Log4OM (UDP " + _s.DblClickLog4omPort + "): " + ex.Message); }
             }
             // nella decodifica: prima il testo che lo skimmer aveva già decodificato su quella frequenza,
