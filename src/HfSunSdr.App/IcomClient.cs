@@ -705,6 +705,9 @@ public Task<bool> SetModulationAsync(string mode)
                                     System.Text.Encoding.ASCII.GetBytes(chunk));
                             }
 
+                            var clock = System.Diagnostics.Stopwatch.StartNew();
+                            double targetMs = 0;
+
                             for (int i = 0; i < chunk.Length; i++)
                             {
                                 string ch = chunk[i].ToString();
@@ -718,9 +721,15 @@ public Task<bool> SetModulationAsync(string mode)
                                     i += 2;
                                 }
 
-                                await Task.Delay(
-                                    Math.Max(1, (int)Math.Ceiling(u * unitMs)),
-                                    ct);
+                                targetMs += u * unitMs;
+
+                                double remainingMs =
+                                    targetMs - clock.Elapsed.TotalMilliseconds;
+
+                                if (remainingMs > 0)
+                                    await Task.Delay(
+                                        Math.Max(1, (int)Math.Ceiling(remainingMs)),
+                                        ct);
 
                                 ct.ThrowIfCancellationRequested();
 
