@@ -12,5 +12,9 @@ installato: C:\Users\runneradmin\AppData\Local\Programs\CWKey\CWKey.exe versione
   file: unins000.dat
   file: unins000.exe
 titolo: CWKey 1.3 · limited edition for Terry G4POP · developed by IZ0JNY
-UDP 2241: WSJT-X tipo 0 id=CWKey
-UDP 2241: WSJT-X Status id=CWKey dial=7027297 Hz mode=CW dxcall=I0JX
+UDP 2241 (testo): <RemoteControlRequest><MessageId>492CEDB1-F81C-4480-84D6-0A034EB0E37B</MessageId><RemoteControlMessage>SetTxFrequency</RemoteControlMessage><Frequency>7023500</Frequency></RemoteControlRequest>
+UDP 2241 (testo): <RemoteControlRequest><MessageId>F9A64664-6BAD-4A59-B617-DB56416CCC18</MessageId><RemoteControlMessage>SetTxFrequeny</RemoteControlMessage><Frequency>7023500</Frequency></RemoteControlRequest>
+UDP 2241 (testo): <RemoteControlRequest><MessageId>9CBD5E12-8FDC-4F84-BF87-1B7F6EDFC45B</MessageId><RemoteControlMessage>SetRxFrequency</RemoteControlMessage><Frequency>7023500</Frequency></RemoteControlRequest>
+UDP 2241 (testo): <RemoteControlRequest><MessageId>24A7E9EF-442A-483F-85A6-6A900B45ECE5</MessageId><RemoteControlMessage>SetRxFrequeny</RemoteControlMessage><Frequency>7023500</Frequency></RemoteControlRequest>
+UDP 2241 (testo): <RemoteControlRequest><MessageId>D09819DC-F0E4-4137-A30B-4CC325330E78</MessageId><RemoteControlMessage>SetMode</RemoteControlMessage><Mode>CW</Mode></RemoteControlRequest>
+UDP 2241 (testo): <RemoteControlRequest><MessageId>A0A5D2C8-5022-432A-9480-DD15CDB73932</MessageId><RemoteControlMessage>SetCallsign</RemoteControlMessage><Callsign>OH2BH</Callsign></RemoteControlRequest>
