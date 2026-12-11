@@ -74,6 +74,8 @@ namespace HfSunSdr.App
         private readonly Slider _white = new() { Minimum = 0, Maximum = 100, Width = 70, MinHeight = 0, Height = 20, Padding = new Thickness(0), Margin = new Thickness(0, -6, 0, -6), VerticalAlignment = VerticalAlignment.Center };
         private LayoutTransformControl? _zoomHost;
         private readonly TextBox _tx, _call;
+        private TextBox _nameBox = null!;
+        private TextBox _rstBox = null!;
         private readonly SelectableTextBlock _rx;
         private readonly ScrollViewer _rxScroll;
         private readonly Avalonia.Controls.Documents.Run _rxPending = new() { Foreground = new SolidColorBrush(Color.FromRgb(140, 150, 160)) };
@@ -666,10 +668,94 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 cq.Bind(IsVisibleProperty, new Binding("Cq") { Converter = Avalonia.Data.Converters.StringConverters.IsNotNullOrEmpty });
                 g.Children.Add(cq);
                 g.Children.Add(Cell("Wpm", 5, Brushes.Gray));
-                g.Children.Add(Cell("Text", 6, _textBrush));
+                var decoded = Cell("Text", 6, _textBrush);
+
+                if (HfSunSdr.Brand.OnlyIcom)
+                {
+                    call.DoubleTapped += (_, ev) =>
+                    {
+                        ev.Handled = true;
+                        if (g.DataContext is SkimmerRow row &&
+                            !string.IsNullOrWhiteSpace(row.Call) &&
+                            !SubIqGuard)
+                        {
+                            _call.Text = row.Call;
+                            Flash($"CALL: {row.Call}", 3);
+                        }
+                    };
+
+                    decoded.DoubleTapped += (_, ev) =>
+                    {
+                        ev.Handled = true;
+                        if (SubIqGuard) return;
+                        if (g.DataContext is not SkimmerRow row) return;
+
+                        string text = decoded.Text ?? "";
+                        if (text.Length == 0) return;
+
+                        var layout = decoded.TextLayout;
+                        var hit = layout.HitTestPoint(ev.GetPosition(decoded));
+
+                        int i = Math.Clamp(hit.TextPosition, 0, text.Length - 1);
+
+                        static bool InWord(char ch) =>
+                            char.IsAsciiLetterOrDigit(ch) || ch == '/';
+
+                        if (!InWord(text[i])) return;
+
+                        int a = i, b = i;
+                        while (a > 0 && InWord(text[a - 1])) a--;
+                        while (b + 1 < text.Length && InWord(text[b + 1])) b++;
+
+                        string word = text[a..(b + 1)].ToUpperInvariant();
+
+                        if (System.Text.RegularExpressions.Regex.IsMatch(word, "[0-9]"))
+                        {
+                            var cty = _engine.Cty;
+                            if (cty == null) return;
+
+                            var result = cty.Check(word);
+                            if (result.Valid)
+                            {
+                                _call.Text = result.Call;
+                                Flash($"CALL: {result.Call}", 3);
+                            }
+                            return;
+                        }
+
+                        if (!System.Text.RegularExpressions.Regex.IsMatch(word, "^[A-Z]{2,24}$"))
+                            return;
+
+                        const string excluded =
+                            " CQ DE TU TNX TKS R RR UR RST NAME IS MY HW BK K KN SK AR AS GM GA GE GN OM YL XYL QSL QTH QRM QRN QSB QRS QRZ QRL QSY QRT QRP PSE AGN RIG ANT WX FB DX TEST CONTEST UP DOWN SAME HERE FOR AND THE YOU GOOD VERY NICE BEST HPE CU FER BT NNN NN ";
+
+                        if (excluded.Contains(" " + word + " ")) return;
+
+                        if (string.IsNullOrWhiteSpace(_call.Text)) return;
+
+                        if (!string.Equals(row.Call, _call.Text.Trim(),
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            Flash("Select the matching callsign first", 3);
+                            return;
+                        }
+
+                        _nameBox.Text = word;
+                        Flash($"NAME: {word}", 3);
+                    };
+                }
+
+                g.Children.Add(decoded);
                 return g;
             });
-            list.DoubleTapped += (_, _) => { if (list.SelectedItem is SkimmerRow r) OpenFromSkimmer(r); };
+            list.DoubleTapped += (_, ev) =>
+            {
+                if (!ev.Handled && list.SelectedItem is SkimmerRow r)
+                    OpenFromSkimmer(r);
+            };
+
+            if (HfSunSdr.Brand.OnlyIcom)
+                ToolTip.SetTip(list, "Double-click CALL or decoded word to capture; double-click frequency to tune and open Decode");
             ToolTip.SetTip(list, Lang.T("Doppio clic: la radio va sul segnale e si passa alla decodifica, con il testo che lo skimmer aveva già decodificato", "Double-click: the radio goes to the signal and switches to Decode, with the text the skimmer had already decoded", "Doble clic: la radio va a la señal y pasa a Decodificar, con el texto que el skimmer ya había decodificado", "Double-clic : la radio va sur le signal et passe en Décodage, avec le texte que le skimmer avait déjà décodé", "Двойной щелчок: трансивер переходит на сигнал и включает Декодер с текстом, который скиммер уже декодировал", "Doppelklick: das Funkgerät geht auf das Signal und wechselt zu Dekodieren, mit dem Text, den der Skimmer schon dekodiert hatte"));
             var skimInfo = new TextBlock { Name = "skimInfo", FontSize = 10, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
             var skBar = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
@@ -846,12 +932,54 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _txWpm.ValueChanged += (_, _) => _s.TxWpm = (int)(_txWpm.Value ?? 22);
             _call = new TextBox { Watermark = Lang.T("Nominativo", "Callsign", "Indicativo", "Indicatif", "Позывной", "Rufzeichen"), Text = s.Call, Width = 112, FontFamily = Mono, FontSize = 15, FontWeight = FontWeight.SemiBold, Padding = new Thickness(4, 0), MinHeight = 34, Height = 34,
                 VerticalContentAlignment = VerticalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center };
+            _nameBox = new TextBox
+            {
+                Watermark = "NAME",
+                Width = 90,
+                MaxLength = 24,
+                FontFamily = Mono,
+                FontSize = 15,
+                FontWeight = FontWeight.SemiBold,
+                Foreground = Brushes.LightGreen,
+                Padding = new Thickness(4, 0),
+                Height = 34,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                IsVisible = HfSunSdr.Brand.OnlyIcom
+            };
+
+            _rstBox = new TextBox
+            {
+                Watermark = "RST",
+                Text = "599",
+                Width = 48,
+                MaxLength = 3,
+                FontFamily = Mono,
+                FontSize = 15,
+                FontWeight = FontWeight.SemiBold,
+                Foreground = Brushes.Gold,
+                Padding = new Thickness(2, 0),
+                Height = 34,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                IsVisible = HfSunSdr.Brand.OnlyIcom
+            };
+
+            ToolTip.SetTip(_nameBox, "Operator name: double-click or type manually");
+            ToolTip.SetTip(_rstBox, "RST sent to the other station (default 599)");
+
             _call.TextChanged += (_, _) =>
             {
                 string c = (_call.Text ?? "").Trim().ToUpperInvariant();
                 // un nominativo nuovo (non la correzione di quello scritto) fa partire l'ora d'inizio del QSO
                 bool fresh = c.Length > 0 && (_s.Call.Length == 0 || (!c.StartsWith(_s.Call, StringComparison.Ordinal) && !_s.Call.StartsWith(c, StringComparison.Ordinal)));
                 if (fresh) _qsoStart = DateTime.UtcNow;
+                if (HfSunSdr.Brand.OnlyIcom &&
+                    !string.Equals(c, _s.Call, StringComparison.OrdinalIgnoreCase))
+                {
+                    _nameBox.Text = "";
+                    _rstBox.Text = "599";
+                }
                 _s.Call = c;
                 _callSentAt = DateTime.UtcNow.AddMilliseconds(400);   // a Log4OM appena si smette di scrivere
                 UpdateCallHint();
@@ -870,7 +998,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _txWpm.MinHeight = 34; _txWpm.Height = 34; _txWpm.VerticalAlignment = VerticalAlignment.Center; _txWpm.VerticalContentAlignment = VerticalAlignment.Center;
             var wpmBox = WithArrows(_txWpm, st => _txWpm.Value = Math.Clamp((_txWpm.Value ?? 22) + st, _txWpm.Minimum, _txWpm.Maximum),
                 HorizontalAlignment.Center, new Thickness(0));
-            txRight.Children.AddRange(new Control[] { _callHint, _call, wpmBox, wpmLabel, log, stop });
+            txRight.Children.AddRange(new Control[] { _callHint, _call, _nameBox, _rstBox, wpmBox, wpmLabel, log, stop });
             DockPanel.SetDock(txRight, Dock.Right);
             txRow.Children.Add(txRight);
             txRow.Children.Add(_tx);
@@ -1714,6 +1842,34 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             while (s > 0 && In(text[s - 1])) s--;
             while (e + 1 < text.Length && In(text[e + 1])) e++;
             string word = text[s..(e + 1)].Trim('/');
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                word = word.ToUpperInvariant();
+
+                if (System.Text.RegularExpressions.Regex.IsMatch(word, "^[A-Z]{2,24}$"))
+                {
+                    const string excluded =
+                        " CQ DE TU TNX TKS R RR UR RST NAME IS MY HW BK K KN SK AR AS GM GA GE GN OM YL XYL QSL QTH QRM QRN QSB QRS QRZ QRL QSY QRT QRP PSE AGN RIG ANT WX FB DX TEST CONTEST UP DOWN SAME HERE FOR AND THE YOU GOOD VERY NICE BEST HPE CU FER BT NNN NN ";
+
+                    if (!excluded.Contains(" " + word + " ") &&
+                        !string.IsNullOrWhiteSpace(_call.Text))
+                    {
+                        _nameBox.Text = word;
+                        Flash($"NAME: {word}", 3);
+                    }
+
+                    _rx.ClearSelection();
+                    return;
+                }
+
+                if (!System.Text.RegularExpressions.Regex.IsMatch(word, "[A-Z]") ||
+                    !System.Text.RegularExpressions.Regex.IsMatch(word, "[0-9]"))
+                {
+                    _rx.ClearSelection();
+                    return;
+                }
+            }
+
             var cty = _engine.Cty;
             if (cty == null) { Flash(Lang.T("cty.dat non ancora caricato", "cty.dat not loaded yet", "cty.dat aún no cargado", "cty.dat pas encore chargé", "cty.dat ещё не загружен", "cty.dat noch nicht geladen"), 3); return; }
             var r = cty.Check(word);
