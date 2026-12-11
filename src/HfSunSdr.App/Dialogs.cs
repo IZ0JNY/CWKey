@@ -248,6 +248,11 @@ namespace HfSunSdr.App
             var call = Add(Lang.T("Nominativo", "Callsign", "Indicativo", "Indicatif", "Позывной", "Rufzeichen"), q.Call);
             var sent = Add(Lang.T("RST dato", "RST sent", "RST enviado", "RST envoyé", "RST передан", "RST gesendet"), q.RstSent);
             var rcvd = Add(Lang.T("RST ricevuto", "RST received", "RST recibido", "RST reçu", "RST принят", "RST empfangen"), q.RstRcvd);
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                HfSunSdr.SmartRstInput.Attach(sent);
+                HfSunSdr.SmartRstInput.Attach(rcvd);
+            }
             var name = Add(Lang.T("Nome", "Name", "Nombre", "Nom", "Имя", "Name"), q.Name);
             var comment = Add(Lang.T("Note", "Notes", "Notas", "Notes", "Заметки", "Notizen"), q.Comment);
             string qrg = (q.FrequencyHz / 1000.0).ToString("0.00", CultureInfo.InvariantCulture);

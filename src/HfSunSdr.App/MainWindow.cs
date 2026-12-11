@@ -967,6 +967,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
             ToolTip.SetTip(_nameBox, "Operator name: double-click or type manually");
             ToolTip.SetTip(_rstBox, "RST sent to the other station (default 599)");
+            if (HfSunSdr.Brand.OnlyIcom) HfSunSdr.SmartRstInput.Attach(_rstBox);
 
             _call.TextChanged += (_, _) =>
             {
