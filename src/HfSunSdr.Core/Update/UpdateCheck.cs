@@ -28,7 +28,7 @@ namespace HfSunSdr.Update
         public const string ReleasesPage = "https://github.com/" + Repo + (Brand.IsSideEdition ? "/releases" : "/releases/latest");
 
         /// <summary>Prefissi delle edizioni con release proprie: «mb1-v0.5.6» (SunKeyMB1), «flex-v0.5.6» (SunKey_Flex).</summary>
-        public static readonly string[] EditionPrefixes = { "mb1-", "flex-" };
+        public static readonly string[] EditionPrefixes = { "mb1-", "flex-", "eesdr-", "icom-" };
 
         /// <summary>Edizione di un tag: «mb1-», «flex-» o «» per SunKey.</summary>
         public static string EditionOf(string tag)
@@ -60,10 +60,10 @@ namespace HfSunSdr.Update
         public static string AssetFor(OSPlatform? os = null, Architecture? arch = null)
         {
             arch ??= RuntimeInformation.OSArchitecture;
-            if (os == OSPlatform.Linux || (os == null && OperatingSystem.IsLinux())) return Brand.Name + "-x86_64.AppImage";
+            if (os == OSPlatform.Linux || (os == null && OperatingSystem.IsLinux())) return Brand.FileName + "-x86_64.AppImage";
             if (os == OSPlatform.OSX || (os == null && OperatingSystem.IsMacOS()))
-                return arch == Architecture.Arm64 ? Brand.Name + "-macOS-AppleSilicon.zip" : Brand.Name + "-macOS-Intel.zip";
-            return Brand.Name + "-Setup.exe";
+                return arch == Architecture.Arm64 ? Brand.FileName + "-macOS-AppleSilicon.zip" : Brand.FileName + "-macOS-Intel.zip";
+            return Brand.FileName + "-Setup.exe";
         }
 
         /// <summary>Il file della release è quello per questo sistema: «CWKey-Setup.exe» oppure con la versione nel nome, «CWKey-1.0.1-Setup.exe».</summary>
@@ -71,7 +71,7 @@ namespace HfSunSdr.Update
         {
             if (string.IsNullOrEmpty(name)) return false;
             if (string.Equals(name, asset, StringComparison.OrdinalIgnoreCase)) return true;
-            string head = Brand.Name + "-", tail = asset.StartsWith(head, StringComparison.OrdinalIgnoreCase) ? asset[(head.Length - 1)..] : "-" + asset;
+            string head = Brand.FileName + "-", tail = asset.StartsWith(head, StringComparison.OrdinalIgnoreCase) ? asset[(head.Length - 1)..] : "-" + asset;
             if (!name.StartsWith(head, StringComparison.OrdinalIgnoreCase) || !name.EndsWith(tail, StringComparison.OrdinalIgnoreCase)) return false;
             string mid = name[head.Length..^tail.Length];
             return mid.Length > 0 && char.IsDigit(mid[0]) && mid.All(c => char.IsDigit(c) || c == '.');
@@ -118,7 +118,7 @@ namespace HfSunSdr.Update
         public static async Task<UpdateInfo?> CheckAsync(Version current, CancellationToken ct = default)
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd($"{Brand.Name}/{current.ToString(3)}");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd($"{Brand.FileName}/{current.ToString(3)}");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
             string json = await http.GetStringAsync(Brand.IsSideEdition ? ListApi : LatestApi, ct);
             return Parse(json, current, AssetFor());

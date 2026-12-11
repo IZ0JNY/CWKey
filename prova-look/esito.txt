@@ -1,0 +1,7 @@
+QSO nel log: 40
+clic «DX Alert»
+toggle «Pile Up»
+toggle «Contest»
+toggle «Pile Up»
+titolo «CWK for EESDR · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», ancora vivo: True
+1.3.0.0

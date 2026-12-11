@@ -461,7 +461,7 @@ namespace HfSunSdr.Tci
         {
             string c = EscapeCw(call).Replace(" ", "");
             if (c.Length == 0 || hz <= 0) return Task.FromResult(false);
-            return SendAsync($"spot:{c},CW,{I(hz)},{argb.ToString(CultureInfo.InvariantCulture)},{(text.Length > 0 ? EscapeCw(text) : Brand.Name)};");
+            return SendAsync($"spot:{c},CW,{I(hz)},{argb.ToString(CultureInfo.InvariantCulture)},{(text.Length > 0 ? EscapeCw(text) : Brand.FileName)};");
         }
 
         /// <summary>Testo CW pronto per il TCI: maiuscolo, una riga, caratteri riservati sostituiti.</summary>

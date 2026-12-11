@@ -85,7 +85,7 @@ namespace HfSunSdr.App
                 System.IO.Directory.CreateDirectory(dir);
                 string file = System.IO.Path.Combine(dir, "MASTER.SCP");
                 using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-                http.DefaultRequestHeaders.UserAgent.ParseAdd(HfSunSdr.Brand.Name + "/" + (typeof(Engine).Assembly.GetName().Version?.ToString(3) ?? "0"));
+                http.DefaultRequestHeaders.UserAgent.ParseAdd(HfSunSdr.Brand.FileName + "/" + (typeof(Engine).Assembly.GetName().Version?.ToString(3) ?? "0"));
                 byte[] data = http.GetByteArrayAsync("https://www.supercheckpartial.com/MASTER.SCP").GetAwaiter().GetResult();
                 if (data.Length < 10000) return null;
                 System.IO.File.WriteAllBytes(file + ".tmp", data);
@@ -103,6 +103,26 @@ namespace HfSunSdr.App
         public string? ModelError { get; }
         /// <summary>Il testo viene da DeepCW (modello caricato e acceso).</summary>
         public bool DeepActive => Receiver.Deep != null && Receiver.UseDeep;
+
+        /// <summary>
+        /// Il nominativo di un segnale dello skimmer. nuovo motore: riletto dal Core sulle probabilità di DeepCW con il database
+        /// (strade 1 e 2); altrimenti, e per i segnali senza DeepCW, come nella 1.2 dal testo.
+        /// </summary>
+        public string? CallOf(SkimmerChannel c, string text)
+        {
+            if (HfSunSdr.Brand.NewEngine && c.DeepStream is { } d) return Morse.CallReader.Read(d, Calls)?.Call;
+            return Morse.Callsign.Find(text, Calls);
+        }
+
+        /// <summary>Colonna di DeepCW da cui legge il nominativo della finestra di decodifica (si sposta quando lo schermo si pulisce).</summary>
+        public int MainFromFrame;
+
+        /// <summary>Il nominativo nella finestra di decodifica: nuovo motore dal Core, altrimenti dal testo recente.</summary>
+        public string? MainCall(string recentText)
+        {
+            if (HfSunSdr.Brand.NewEngine && DeepActive) return Morse.CallReader.Read(Receiver.Deep!, Calls, MainFromFrame)?.Call;
+            return Morse.Callsign.Find(recentText, Calls);
+        }
         public bool SkimmerOn { get; private set; }
         /// <summary>Rapporti 599 decodificati dallo skimmer: frequenza e nominativo del canale.</summary>
         public readonly ConcurrentQueue<(long hz, string call)> Reports = new();
@@ -152,6 +172,8 @@ namespace HfSunSdr.App
             HfSunSdr.Brand.OtherTci = s.IsOtherTci;
             try { Model = DeepCwModel.TryLoad(); if (Model == null) ModelError = Lang.T("modello DeepCW non trovato", "DeepCW model not found", "Modelo DeepCW no encontrado", "Modèle DeepCW introuvable", "Модель DeepCW не найдена", "DeepCW-Modell nicht gefunden"); }
             catch (Exception ex) { ModelError = ex.Message; }
+            // nuovo motore: pulizia del QRN davanti a DeepCW (finestra di decodifica e skimmer)
+            DeepCwStream.DefaultBlanker = HfSunSdr.Brand.NewEngine;
             Receiver = new CwReceiver(s.PitchHz, s.FilterHz, Model) { AutoTrack = s.AutoTrack, UseDeep = s.UseDeep };
             Receiver.Decoder.ThresholdFactor = s.Threshold;
             Receiver.Decoder.FixedWpm = s.FixedRxWpm;
@@ -206,7 +228,7 @@ namespace HfSunSdr.App
             if (c.Length == 0) c = "NOCALL";
             string r = (radio ?? "").Trim().ToLowerInvariant() switch { "mb1" => "MB1", "flex" => "Flex", "icom" => "Icom", "ic7300" => "IC-7300", "ftdx10" => "FTDX10", "thetis" => "Thetis", "tci" => "TCI", _ => "SunSDR" };
             if (HfSunSdr.Settings.AppSettings.Session.Length > 0) r += "_" + HfSunSdr.Settings.AppSettings.Session;   // più copie di CWKey: un registro per sessione
-            return $"{HfSunSdr.Brand.Name.ToLowerInvariant()}-log_{c}_{r}_{when:yyyy-MM-dd_HHmm}.txt";
+            return $"{HfSunSdr.Brand.FileName.ToLowerInvariant()}-log_{c}_{r}_{when:yyyy-MM-dd_HHmm}.txt";
         }
 
         /// <summary>Tiene solo gli ultimi registri (per data di modifica).</summary>
@@ -214,7 +236,7 @@ namespace HfSunSdr.App
         {
             try
             {
-                var old = new System.IO.DirectoryInfo(dir).GetFiles(HfSunSdr.Brand.Name.ToLowerInvariant() + "-log_*.txt")
+                var old = new System.IO.DirectoryInfo(dir).GetFiles(HfSunSdr.Brand.FileName.ToLowerInvariant() + "-log_*.txt")
                     .Where(x => !string.Equals(x.FullName, current, StringComparison.OrdinalIgnoreCase))
                     .OrderByDescending(x => x.LastWriteTimeUtc).Skip(9);
                 foreach (var x in old) { try { x.Delete(); } catch { } }
@@ -362,10 +384,23 @@ namespace HfSunSdr.App
             t.Start();
         }
 
+        private volatile bool _lastSkimmerSub;
+        public bool SkimmerSubIq => _lastSkimmerSub;
+
         private void OnIq(float[] iq, int pairs, int rate, long center)
         {
             if (!SkimmerOn) return;
             if (Detailed) { System.Threading.Interlocked.Add(ref _iqPairs, pairs); System.Threading.Interlocked.Increment(ref _iqBlocks); _iqRate = rate; _iqCenter = center; }
+            bool sub = Tci is IcomClient icom && icom.SubIqActive;
+
+            if (_lastSkimmerSub != sub)
+            {
+                Skimmer = null;
+                LastSkimmerRow = null;
+                while (Reports.TryDequeue(out _)) { }
+                _lastSkimmerSub = sub;
+            }
+
             var sk = Skimmer;
             if (sk == null || sk.SampleRate != rate)
             {
@@ -373,7 +408,7 @@ namespace HfSunSdr.App
                 // IC-7610: l'IQ ridotto da 1,92 MHz cala negli ultimi kHz dei bordi; lì non si cercano segnali
                 if (Tci is IcomClient { Ic7300: false }) sk.EdgeFraction = 0.10;
                 sk.SpectrumRow += r => LastSkimmerRow = (float[])r.Clone();
-                sk.Report599 += (ch, _) => Reports.Enqueue((ch.FrequencyHz, Morse.Callsign.Find(ch.Text) ?? ""));
+                sk.Report599 += (ch, _) => Reports.Enqueue((ch.FrequencyHz, (HfSunSdr.Brand.NewEngine ? CallOf(ch, ch.Text) : Morse.Callsign.Find(ch.Text)) ?? ""));
                 Skimmer = sk;
             }
             if (sk.CenterHz != center) { sk.Clear(); sk.SetCenter(center); }

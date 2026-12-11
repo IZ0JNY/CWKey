@@ -1,0 +1,43 @@
+==== CWK for EESDR
+zip: 48699479 byte; dentro: CWK-EESDR.exe
+1a installazione in «C:\Program Files\CWK EESDR»: True
+   CWK-EESDR.exe 53991009
+   language.ini 22
+   LICENSE.txt 34906
+   THIRD-PARTY-NOTICES.txt 34896
+   unins000.dat 2246
+   unins000.exe 4395976
+menu Start: True
+titolo «CWK for EESDR 1.4 · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», vivo: True
+2a installazione sopra: True; impostazioni intatte (MyCall IZ0JNY): True
+dopo la 2a installazione: titolo «CWK for EESDR 1.4 · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», vivo: True
+versione del file: 1.4.0.0
+==== CWK for ICOM
+zip: 48703322 byte; dentro: CWK-ICOM.exe
+1a installazione in «C:\Program Files\CWK ICOM»: True
+   CWK-ICOM.exe 53995002
+   language.ini 22
+   LICENSE.txt 34906
+   THIRD-PARTY-NOTICES.txt 34896
+   unins000.dat 2216
+   unins000.exe 4395976
+menu Start: True
+titolo «CWK for ICOM 1.4 · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», vivo: True
+2a installazione sopra: True; impostazioni intatte (MyCall IZ0JNY): True
+dopo la 2a installazione: titolo «CWK for ICOM 1.4 · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», vivo: True
+versione del file: 1.4.0.0
+==== CWK for Flex
+zip: 48699090 byte; dentro: CWK-Flex.exe
+1a installazione in «C:\Program Files\CWK Flex»: True
+   CWK-Flex.exe 53990908
+   language.ini 22
+   LICENSE.txt 34906
+   THIRD-PARTY-NOTICES.txt 34896
+   unins000.dat 2216
+   unins000.exe 4395976
+menu Start: True
+titolo «CWK for Flex 1.4 · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», vivo: True
+2a installazione sopra: True; impostazioni intatte (MyCall IZ0JNY): True
+dopo la 2a installazione: titolo «CWK for Flex 1.4 · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», vivo: True
+versione del file: 1.4.0.0
+cartelle CWK in Program Files: CWK EESDR, CWK Flex, CWK ICOM

@@ -123,7 +123,7 @@ namespace HfSunSdr.Icom
             {
                 using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("CWKey.FTD3XX.dll");
                 if (s == null) return null;
-                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Brand.Name, "ftd3xx");
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Brand.FileName, "ftd3xx");
                 Directory.CreateDirectory(dir);
                 string f = Path.Combine(dir, "FTD3XX.dll");
                 if (!File.Exists(f) || new FileInfo(f).Length != s.Length)

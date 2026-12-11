@@ -11,3 +11,14 @@ obj-mb1/
 CWKey/
 SunKeyMB1/
 __pycache__/
+
+bin-eesdr/
+obj-eesdr/
+bin-eesdrpro/
+obj-eesdrpro/
+bin-old/
+obj-old/
+bin-icom/
+obj-icom/
+bin-flex/
+obj-flex/

@@ -64,16 +64,17 @@ namespace HfSunSdr.Morse
                 {
                     string p = Clean(raw);
                     if (p.Length == 0) continue;
+                    var ent = Override(raw, cur);
                     if (p[0] == '=')
                     {
                         string call = p[1..];
                         if (call.StartsWith("VER", StringComparison.Ordinal) && call.Length == 11 && cur.Name.Length > 0 && c.Version == "") c.Version = call;
                         if (call == "VERSION") continue;
-                        c._exact[call] = cur;
+                        c._exact[call] = ent;
                     }
                     else
                     {
-                        c._prefix.TryAdd(p, cur);
+                        c._prefix.TryAdd(p, ent);
                         c._maxPrefix = Math.Max(c._maxPrefix, p.Length);
                     }
                 }
@@ -83,6 +84,23 @@ namespace HfSunSdr.Morse
                 foreach (var k in c._exact.Keys)
                     if (k.StartsWith("VER2", StringComparison.Ordinal) && k.Length == 11) { c.Version = k; break; }
             return c;
+        }
+
+        /// <summary>Correzioni di un prefisso: (zona CQ), [zona ITU], {continente}; senza correzioni il paese così com'è.</summary>
+        private static CtyEntity Override(string raw, CtyEntity e)
+        {
+            static string? Inside(string s, char open, char close)
+            {
+                int a = s.IndexOf(open);
+                if (a < 0) return null;
+                int b = s.IndexOf(close, a + 1);
+                return b > a ? s.Substring(a + 1, b - a - 1).Trim() : null;
+            }
+            var r = e;
+            if (Inside(raw, '(', ')') is { } cq && int.TryParse(cq, out int z) && z > 0) r = r with { CqZone = z };
+            if (Inside(raw, '[', ']') is { } itu && int.TryParse(itu, out int iz) && iz > 0) r = r with { ItuZone = iz };
+            if (Inside(raw, '{', '}') is { } cont && cont.Length == 2) r = r with { Continent = cont.ToUpperInvariant() };
+            return r;
         }
 
         /// <summary>Toglie le correzioni di zona e continente: (cq) [itu] &lt;lat/lon&gt; {cont} ~fuso~.</summary>

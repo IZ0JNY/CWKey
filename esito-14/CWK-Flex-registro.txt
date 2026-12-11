@@ -1,0 +1,7 @@
+2026-12-11 10:23:34 Avvio · CWK for ICOM 1.4.0 · Microsoft Windows 10.0.26100 · X64 · .NET 8.0.34
+2026-12-11 10:23:34 D3XX: C:\Users\runneradmin\AppData\Local\CWK-ICOM\ftd3xx\FTD3XX.dll
+2026-12-11 10:23:34 IC-7610/IC-7760: presa [USB 2]/[USB] RF deck (IQ) non trovata: cavo USB 3.0 collegato e driver «IC-7610/IC-7760 USB I/Q Package» installato?
+2026-12-11 10:23:34 Log per i colori: C:\Users\runneradmin\Documents\CWKey\cwkey.adi (0 QSO, 0 nominativi)
+2026-12-11 10:23:34 Contest dal Z: 0 QSO, 0 paesi + 0 zone, 0 punti
+2026-12-11 10:23:41 IC-7610/IC-7760 non trovato sulle porte COM (cavo USB sulla presa [USB 1]/[USB B], driver Icom installato?)
+2026-12-11 10:23:46 D3XX: FTDIBUS3.sys assente (driver IQ Icom non installato)

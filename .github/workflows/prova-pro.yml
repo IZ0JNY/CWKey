@@ -1,0 +1,72 @@
+name: Prova CWK for EESDR 1.3 nuovo motore (temporaneo)
+on:
+  push:
+    branches: [claude/project-thread-mnqe23]
+    paths: ['.github/workflows/prova-pro.yml']
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish-new -p:Edition=EESDR
+      - run: dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish-old -p:Edition=EESDR -p:OldEngine=true
+      - run: dotnet publish src/HfSunSdr.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o cli
+      - name: Prove sull'exe con foto dello schermo
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue prova-pro
+          New-Item -ItemType Directory -Force prova-pro | Out-Null
+          $out = "prova-pro/esito.txt"
+          Get-ChildItem publish-new | ForEach-Object { "file: " + $_.Name } | Tee-Object -Append $out
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $d = Join-Path $env:APPDATA "HF-Sun-SDR"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          $set = Join-Path $d "settings.json"
+          $docs = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "CWKey"
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("prova-pro/$n.png"); Write-Host "foto $n" }
+          function RunOne($name, $exe, $key) {
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $docs
+            '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","SkimmerOn":true,"IqRate":48000,"DetailedLog":true,"WinX":0,"WinY":0,"WinW":1150,"WinH":780}' | Set-Content $set
+            $p = Start-Process $exe -PassThru
+            Start-Sleep 60; Shot "$name-1-dopo-1-minuto"
+            Start-Sleep 120; Shot "$name-2-dopo-3-minuti"
+            $p.Refresh()
+            "${name}: titolo «$($p.MainWindowTitle)», CPU $([math]::Round($p.TotalProcessorTime.TotalSeconds,1)) s in 180 s, memoria $([math]::Round($p.WorkingSet64/1MB)) MB, ancora vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
+            New-Item -ItemType Directory -Force "prova-pro\registri-$name" | Out-Null
+            Get-ChildItem -Recurse $docs -Filter "*-log*.txt" -ErrorAction SilentlyContinue | Copy-Item -Destination "prova-pro\registri-$name"
+            $calls = @{}
+            Get-ChildItem "prova-pro\registri-$name" -Filter *.txt | ForEach-Object { Get-Content $_.FullName } | ForEach-Object {
+              if ($_ -match 'SKIMMER [0-9.,]+ kHz (\S+) ') { $calls[$Matches[1]] = 1 } }
+            $right = @($calls.Keys | Where-Object { $key -contains $_ })
+            $wrong = @($calls.Keys | Where-Object { $key -notcontains $_ })
+            "${name}: nominativi giusti $($right.Count) su $($key.Count), sbagliati $($wrong.Count): " + (($wrong | Sort-Object) -join " ") | Tee-Object -Append $out
+          }
+          # radio simulata: 40 stazioni con nominativi veri del database (1 su 5 nuovo), le stesse per le due versioni; due livelli di segnale
+          foreach ($snr in @("6", "3")) {
+            $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001","--stations","40","--snr",$snr,"--scp","data\SCP.DB","--key","prova-pro\nominativi-giusti-$snr.txt" -PassThru
+            Start-Sleep 5
+            $key = Get-Content "prova-pro\nominativi-giusti-$snr.txt"
+            "--- segnale $snr dB, nominativi trasmessi ($($key.Count)): " + ($key -join " ") | Tee-Object -Append $out
+            RunOne "1-vecchio-motore-snr$snr" "publish-old\CWK-EESDR.exe" $key
+            RunOne "2-nuovo-motore-snr$snr" "publish-new\CWK-EESDR.exe" $key
+            Stop-Process -Id $sim.Id -Force; Start-Sleep 3
+          }
+          "versione exe: " + (Get-Item publish-new\CWK-EESDR.exe).VersionInfo.FileVersion | Tee-Object -Append $out
+          New-Item -ItemType Directory -Force test | Out-Null
+          Compress-Archive -Path publish-new\CWK-EESDR.exe -DestinationPath test\CWK-EESDR-1.3-nuovo-motore-prova.zip -Force
+          (Get-ChildItem publish-new).Name -join ", " | Tee-Object -Append $out
+      - name: Salva nel ramo
+        shell: bash
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git rm -q --cached test/CWK-Pro-EESDR-1.3-prova.zip 2>/dev/null; rm -f test/CWK-Pro-EESDR-1.3-prova.zip; git add -A -f prova-pro test/CWK-EESDR-1.3-nuovo-motore-prova.zip
+          git commit -m "Prova CWK for EESDR 1.3 nuovo motore: foto, registri e zip dalla macchina Windows [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-mnqe23 && git push origin HEAD:claude/project-thread-mnqe23 && break; sleep 5; done
+# run 3: nome CWK for EESDR, motore nuovo contro vecchio

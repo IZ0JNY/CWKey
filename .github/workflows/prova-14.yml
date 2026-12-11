@@ -1,0 +1,87 @@
+name: CWK 1.4 - tre edizioni, zip, installer, prova su Windows (temporaneo)
+on:
+  push:
+    branches: [claude/project-thread-netehz]
+    paths: ['.github/workflows/prova-14.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      # i test girano anche su Linux (Compilazione e test); qui solo per registro
+      - run: dotnet test tests/HfSunSdr.Tests
+        continue-on-error: true
+      - run: dotnet publish src/HfSunSdr.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o cli
+      - name: Compila le tre edizioni, installer e zip
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          New-Item -ItemType Directory -Force test | Out-Null
+          foreach ($e in @(@("EESDR","CWK-EESDR"),@("ICOM","CWK-ICOM"),@("FLEX","CWK-Flex"))) {
+            $ed = $e[0]; $fn = $e[1]
+            dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o "publish-$ed" "-p:Edition=$ed"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Copy-Item LICENSE "publish-$ed/LICENSE.txt"
+            Copy-Item THIRD-PARTY-NOTICES.txt "publish-$ed/"
+            & $iscc "/DMyVersion=$v" "/DSrcDir=..\..\publish-$ed" "packaging\windows\$fn.iss"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Copy-Item "dist-installer\$fn-Setup.exe" "test\$fn-Setup.exe" -Force
+            Compress-Archive -Path "publish-$ed\$fn.exe" -DestinationPath "test\$fn.zip" -Force
+          }
+      - name: Installa, avvia, reinstalla ogni edizione
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue esito-14
+          New-Item -ItemType Directory -Force esito-14 | Out-Null
+          $out = "esito-14/esito.txt"
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("esito-14/$n.png") }
+          $d = Join-Path $env:APPDATA "HF-Sun-SDR"; New-Item -ItemType Directory -Force $d | Out-Null
+          $set = Join-Path $d "settings.json"
+          foreach ($e in @(@("CWK-EESDR","CWK EESDR","CWK for EESDR","sunsdr"),@("CWK-ICOM","CWK ICOM","CWK for ICOM","icom"),@("CWK-Flex","CWK Flex","CWK for Flex","flex"))) {
+            $fn = $e[0]; $dir = $e[1]; $name = $e[2]; $radio = $e[3]
+            "==== $name" | Tee-Object -Append $out
+            "zip: $((Get-Item "test\$fn.zip").Length) byte; dentro: $((Add-Type -AssemblyName System.IO.Compression.FileSystem); ([System.IO.Compression.ZipFile]::OpenRead((Resolve-Path "test\$fn.zip")).Entries | ForEach-Object FullName) -join ', ')" | Tee-Object -Append $out
+            ('{"Radio":"' + $radio + '","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","SkimmerOn":true,"IqRate":48000,"WinX":0,"WinY":0,"WinW":1020,"WinH":740,"MyName":"PROVA-IMPOSTAZIONI"}') | Set-Content $set
+            $setup = "test\$fn-Setup.exe"
+            Start-Process $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LANG=it" -Wait
+            $exe = "C:\Program Files\$dir\$fn.exe"
+            "1a installazione in «C:\Program Files\$dir»: $(Test-Path $exe)" | Tee-Object -Append $out
+            Get-ChildItem "C:\Program Files\$dir" | ForEach-Object { "   $($_.Name) $($_.Length)" } | Tee-Object -Append $out
+            "menu Start: $(Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\$name.lnk")" | Tee-Object -Append $out
+            $sim = $null
+            if ($radio -eq "sunsdr") { $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001","--stations","20","--snr","6","--scp","data\SCP.DB" -PassThru; Start-Sleep 5 }
+            $p = Start-Process $exe -PassThru
+            Start-Sleep 60
+            Shot "$fn-1-avviato"
+            $p.Refresh(); "titolo «$($p.MainWindowTitle)», vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
+            Start-Process $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LANG=it" -Wait
+            "2a installazione sopra: $(Test-Path $exe); impostazioni intatte (MyCall IZ0JNY): $((Get-Content $set -Raw) -match '"MyCall": *"IZ0JNY"')" | Tee-Object -Append $out
+            $p = Start-Process $exe -PassThru
+            Start-Sleep 25
+            Shot "$fn-2-dopo-reinstallazione"
+            $p.Refresh(); "dopo la 2a installazione: titolo «$($p.MainWindowTitle)», vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            if ($sim) { Stop-Process -Id $sim.Id -Force -ErrorAction SilentlyContinue }
+            "versione del file: $((Get-Item $exe).VersionInfo.FileVersion)" | Tee-Object -Append $out
+            Get-ChildItem "$env:USERPROFILE\Documents\CWKey" -Filter "*.txt" -ErrorAction SilentlyContinue | Select-Object -Last 1 | ForEach-Object { Copy-Item $_.FullName "esito-14/$fn-registro.txt" }
+          }
+          "cartelle CWK in Program Files: $((Get-ChildItem 'C:\Program Files' -Filter 'CWK*' | ForEach-Object Name) -join ', ')" | Tee-Object -Append $out
+      - name: Salva nel ramo
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A -f esito-14 test/CWK-EESDR.zip test/CWK-EESDR-Setup.exe test/CWK-ICOM.zip test/CWK-ICOM-Setup.exe test/CWK-Flex.zip test/CWK-Flex-Setup.exe
+          git commit -m "CWK 1.4: tre edizioni, installer e prova dalla macchina Windows [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-netehz && git push origin HEAD:claude/project-thread-netehz && break; sleep 5; done

@@ -1,0 +1,62 @@
+name: Installer CWK for EESDR 1.3 con AUTO - installa e reinstalla (temporaneo)
+on:
+  push:
+    branches: [claude/project-thread-k16qvz]
+    paths: ['.github/workflows/prova-setup-auto.yml']
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet publish src/HfSunSdr.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o cli
+      - name: Installa, avvia, reinstalla (le impostazioni devono restare)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue esito-setup-auto
+          New-Item -ItemType Directory -Force esito-setup-auto | Out-Null
+          $out = "esito-setup-auto/esito.txt"
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("esito-setup-auto/$n.png") }
+          $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          $setup = "test\CWK-EESDR-Setup.exe"
+          "installer: $setup $([math]::Round((Get-Item $setup).Length/1MB,1)) MB" | Tee-Object -Append $out
+          $d = Join-Path $env:APPDATA "HF-Sun-SDR"; New-Item -ItemType Directory -Force $d | Out-Null
+          $set = Join-Path $d "settings.json"
+          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","SkimmerOn":true,"IqRate":48000,"WinX":0,"WinY":0,"WinW":1020,"WinH":740,"MyName":"PROVA-IMPOSTAZIONI"}' | Set-Content $set
+          Start-Process $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LANG=it" -Wait
+          $exe = "C:\Program Files\CWK EESDR\CWK-EESDR.exe"
+          "1a installazione: exe in «C:\Program Files\CWK EESDR»: $(Test-Path $exe)" | Tee-Object -Append $out
+          Get-ChildItem "C:\Program Files\CWK EESDR" | ForEach-Object { "   $($_.Name) $($_.Length)" } | Tee-Object -Append $out
+          "collegamento nel menu Start: $(Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\CWK for EESDR.lnk")" | Tee-Object -Append $out
+          "icona sul desktop: $(Test-Path "$env:PUBLIC\Desktop\CWK for EESDR.lnk")" | Tee-Object -Append $out
+          $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001","--stations","20","--snr","6","--scp","data\SCP.DB" -PassThru
+          Start-Sleep 5
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 60
+          Shot "1-installato-e-avviato"
+          $p.Refresh(); "avviato dalla cartella installata: titolo «$($p.MainWindowTitle)», vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
+          Stop-Process -Id $p.Id -Force; Start-Sleep 3
+          # seconda installazione sopra la prima: stessa cartella, impostazioni intatte
+          Start-Process $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LANG=it" -Wait
+          "2a installazione: stessa cartella: $(Test-Path $exe); cartelle CWK in Program Files: $((Get-ChildItem 'C:\Program Files' -Filter 'CWK*' | ForEach-Object Name) -join ', ')" | Tee-Object -Append $out
+          "impostazioni ancora lì (MyCall IZ0JNY): $((Get-Content $set -Raw) -match 'IZ0JNY')" | Tee-Object -Append $out
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 30
+          Shot "2-dopo-la-seconda-installazione"
+          $p.Refresh(); "dopo la 2a installazione: titolo «$($p.MainWindowTitle)», vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Stop-Process -Id $sim.Id -Force -ErrorAction SilentlyContinue
+          (Get-Item $exe).VersionInfo.FileVersion | Tee-Object -Append $out
+      - name: Salva nel ramo
+        shell: bash
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A -f esito-setup-auto
+          git commit -m "CWK for EESDR 1.3 con AUTO: prova dell'installer sulla macchina Windows [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-k16qvz && git push origin HEAD:claude/project-thread-k16qvz && break; sleep 5; done

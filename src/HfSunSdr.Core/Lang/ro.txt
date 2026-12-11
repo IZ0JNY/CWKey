@@ -1737,3 +1737,15 @@ TR: placa de sunet „{0}” nu pornește
 
 EN: the sound card \"{0}\" stopped sending audio
 TR: placa de sunet „{0}” nu mai trimite audio
+
+# CWK for EESDR (1.3)
+EN: developed by Ivan IZ0JNY and Yasu JI0VIF
+TR: dezvoltat de Ivan IZ0JNY și Yasu JI0VIF
+EN: {0} · developed by Ivan IZ0JNY and Yasu JI0VIF
+TR: {0} · dezvoltat de Ivan IZ0JNY și Yasu JI0VIF
+EN: CW decoder, skimmer and keyer for SunSDR (TCI) and SunSDR MB1
+TR: Decodor, skimmer și manipulator CW pentru SunSDR (TCI) și SunSDR MB1
+EN: Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM (Costantino Cerrotta) as co-developer: TCI link, decoder, waterfall and macros come from his IP-TRX-CTRL.
+TR: Dezvoltat de Ivan IZ0JNY și Yasu JI0VIF, cu IC8TEM (Costantino Cerrotta) co-dezvoltator: legătura TCI, decodorul, cascada și macro-urile vin din IP-TRX-CTRL al lui. Versiunea în limba română: YO7SY.
+EN: SunSDR2 DX/PRO/QRP with ExpertSDR3 (TCI link); MB1: like the SunSDR plus the Kenwood CAT port for the amplifier
+TR: SunSDR2 DX/PRO/QRP cu ExpertSDR3 (legătură TCI); MB1: ca SunSDR plus portul CAT Kenwood pentru amplificator
