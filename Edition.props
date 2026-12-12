@@ -12,12 +12,24 @@
     <BaseIntermediateOutputPath>obj-eesdr\</BaseIntermediateOutputPath>
     <BaseOutputPath>bin-eesdr\</BaseOutputPath>
   </PropertyGroup>
+  <!-- solo per le prove di confronto: il vecchio modo di leggere i nominativi (1.2): ... -p:OldEngine=true -->
+  <PropertyGroup Condition="'$(OldEngine)' == 'true'">
+    <DefineConstants>$(DefineConstants);OLD_ENGINE</DefineConstants>
+    <BaseIntermediateOutputPath>obj-old\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-old\</BaseOutputPath>
+  </PropertyGroup>
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-icom/**;bin-icom/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-old/**;bin-old/**;obj-icom/**;bin-icom/**;obj-flex/**;bin-flex/**</DefaultItemExcludes>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Edition)' == 'ICOM'">
     <DefineConstants>$(DefineConstants);ICOM</DefineConstants>
     <BaseIntermediateOutputPath>obj-icom\</BaseIntermediateOutputPath>
     <BaseOutputPath>bin-icom\</BaseOutputPath>
+  </PropertyGroup>
+  <!-- CWK for Flex (dalla 1.4): solo FlexRadio: dotnet publish ... -p:Edition=FLEX -->
+  <PropertyGroup Condition="'$(Edition)' == 'FLEX'">
+    <DefineConstants>$(DefineConstants);FLEX</DefineConstants>
+    <BaseIntermediateOutputPath>obj-flex\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-flex\</BaseOutputPath>
   </PropertyGroup>
 </Project>

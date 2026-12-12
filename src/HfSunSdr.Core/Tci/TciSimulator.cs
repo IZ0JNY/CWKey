@@ -48,6 +48,41 @@ namespace HfSunSdr.Tci
             (2300, 14, "CQ DE I0JX I0JX K"), (8000, 22, "UA3AAA 5NN 001"), (8150, 28, "CQ DE EA4ZZ EA4ZZ K"), (15500, 38, "CQ TEST F5XX F5XX"),
             (9300, 27, "DL1XYZ DL1XYZ R TU 5NN"), (10400, 25, "IZ0ABC IZ0ABC TU 599 599"),
         };
+        /// <summary>
+        /// Stazione finta che fa un QSO con il programma (per provare AUTO): nell'audio c'è solo rumore finché
+        /// non tocca a lei; risponde al CQ, passa il rapporto e saluta. Null = audio con <see cref="Text"/> ripetuto.
+        /// </summary>
+        public string? Partner { get; set; }
+        /// <summary>Con <see cref="Partner"/>: lei chiama CQ ogni tanto finché qualcuno non la chiama.</summary>
+        public bool PartnerCq { get; set; }
+        /// <summary>Testi detti dalla stazione finta, nell'ordine (per le prove).</summary>
+        public ConcurrentQueue<string> PartnerSaid { get; } = new();
+        private readonly ConcurrentQueue<string> _say = new();
+        private string _partnerLast = "";
+        private bool _partnerCalled;
+
+        /// <summary>La stazione finta sente il testo trasmesso dal programma e decide cosa rispondere.</summary>
+        private void PartnerHears(string sent)
+        {
+            if (Partner == null) return;
+            string p = Partner;
+            var w = sent.ToUpperInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            int de = Array.IndexOf(w, "DE");
+            string my = de >= 0 && de + 1 < w.Length ? w[de + 1] : "";
+            bool rst = Array.Exists(w, x => x is "599" or "5NN");
+            bool toMe = Array.IndexOf(w, p) >= 0;
+            string reply = "";
+            if (Array.IndexOf(w, "AGN?") >= 0 || Array.IndexOf(w, "AGN") >= 0) reply = _partnerLast;
+            else if (Array.IndexOf(w, "CQ") >= 0 && my.Length > 0) reply = $"{my} DE {p} {p} K";
+            else if (toMe && rst && Array.IndexOf(w, "73") < 0) reply = $"BK {my} UR 5NN 5NN TU";
+            else if (toMe && my.Length > 0 && !rst) { _partnerCalled = true; reply = $"{my} DE {p} UR 599 599 BK"; }
+            else if (Array.IndexOf(w, "73") >= 0) reply = "TU 73 EE";
+            if (reply.Length == 0) return;
+            _partnerLast = reply;
+            _say.Enqueue(reply);
+            PartnerSaid.Enqueue(reply);
+        }
+
         /// <summary>Comandi ricevuti dai client, nell'ordine.</summary>
         public IEnumerable<string> Received => _received;
         public event Action<string>? CommandReceived;
@@ -211,6 +246,8 @@ namespace HfSunSdr.Tci
                                     await Send("cw_macros_empty:0;");
                                     await Task.Delay(200, ct);
                                     await Send("trx:0,false;");
+                                    await Task.Delay(700, ct);
+                                    PartnerHears(text);
                                 });
                                 break;
                             case "cw_macros_stop":
@@ -259,7 +296,17 @@ namespace HfSunSdr.Tci
             float[] MakeSeed(int r, int sd) => new MorseSynth { SampleRate = r, PitchHz = PitchHz - (Frequency - f0), Wpm = Wpm, SnrDb = SnrDb, Jitter = 0.05, Seed = sd, LeadInMs = 300, TailMs = 1500 }.Generate(Text);
             float[] Make(int r) => MakeSeed(r, seed++);
             int r0 = rate();
-            float[] sig = Make(r0);
+            // stazione finta: rumore, e la sua voce solo quando tocca a lei (CQ ogni 12 s se chiama CQ)
+            var quietSince = System.Diagnostics.Stopwatch.StartNew();
+            float[] Next(int r)
+            {
+                if (Partner == null) return Make(r);
+                if (PartnerCq && !_partnerCalled && quietSince.Elapsed.TotalSeconds > 12) { quietSince.Restart(); _say.Enqueue($"CQ CQ DE {Partner} {Partner} K"); }
+                var syn = new MorseSynth { SampleRate = r, PitchHz = PitchHz - (Frequency - f0), Wpm = Wpm, SnrDb = SnrDb, Jitter = 0.05, Seed = seed++, LeadInMs = 300, TailMs = 300 };
+                if (_say.TryDequeue(out var t)) { quietSince.Restart(); return syn.Generate(t); }
+                return syn.Generate("");
+            }
+            float[] sig = Next(r0);
             int pos = 0;
             uint count = 0;
             var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -267,14 +314,14 @@ namespace HfSunSdr.Tci
             while (!linked.IsCancellationRequested)
             {
                 int r = rate();
-                if (r != r0) { r0 = r; sig = Make(r); pos = 0; sent = 0; sw.Restart(); }
-                if (Frequency != fNow) { fNow = Frequency; var keep = pos; sig = MakeSeed(r, seed - 1); pos = Math.Min(keep, sig.Length - 1); }
+                if (r != r0) { r0 = r; sig = Next(r); pos = 0; sent = 0; sw.Restart(); }
+                if (Frequency != fNow && Partner == null) { fNow = Frequency; var keep = pos; sig = MakeSeed(r, seed - 1); pos = Math.Min(keep, sig.Length - 1); }
                 int block = r / 50;   // 20 ms
                 var b = new float[block];
                 for (int i = 0; i < block; i++)
                 {
                     b[i] = sig[pos++];
-                    if (pos >= sig.Length) { sig = Make(r); pos = 0; }
+                    if (pos >= sig.Length) { sig = Next(r); pos = 0; }
                 }
                 try { await send(TciClient.BuildAudioBlock(0, r, b, 1, count++)); } catch { break; }
                 sent += block;

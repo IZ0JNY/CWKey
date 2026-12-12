@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -25,7 +26,7 @@ namespace HfSunSdr.Cli
   sunkey-cli synth <file.wav> ""TESTO"" [--wpm 20] [--pitch 600] [--snr 10] [--jitter 0] [--rate 8000] [--seed 1]
       genera un file WAV di prova con il CW del testo, con rumore e irregolarità a scelta
 
-  sunkey-cli simulate [--port 40001] [--text ""CQ DE IK0ABC K""] [--wpm 20] [--pitch 620] [--snr 15] [--mode usb]
+  sunkey-cli simulate [--scene pro] [--port 40001] [--text ""CQ DE IK0ABC K""] [--wpm 20] [--pitch 620] [--snr 15] [--mode usb]
       radio finta TCI su questo PC, per provare il programma senza la SunSDR
 
   sunkey-cli bench
@@ -50,6 +51,10 @@ namespace HfSunSdr.Cli
                     case "bench-skimmer": return BenchSkimmer(opt);
                     case "deepcw": return DeepDecode(args[1], opt);
                     case "bench-hard": return BenchHard(opt);
+                    case "bench-core": return BenchCore.Run(opt);
+                    case "bench-clean": return BenchCore.Clean(opt);
+                    case "bench-load": return BenchCore.Load(opt);
+                    case "bench-trust": return BenchCore.Trust(opt);
                     case "probe": return Probe(opt);
                     case "passband":
                         {
@@ -129,7 +134,43 @@ namespace HfSunSdr.Cli
                 Wpm = D(o, "wpm", 20), PitchHz = D(o, "pitch", 620), SnrDb = D(o, "snr", 15),
                 Modulation = o.TryGetValue("mode", out var md) ? md.ToLowerInvariant() : "cw"
             };
+            // --stations N: stazioni del flusso IQ con nominativi veri del database (--scp), 1 su 5 inventato; --key: file con i nominativi giusti
+            if (o.TryGetValue("stations", out var ns) && int.TryParse(ns, out int nst))
+            {
+                var db = CallDatabase.Load(o.TryGetValue("scp", out var sp) ? sp : "data/SCP.DB") ?? throw new FileNotFoundException("SCP");
+                var known = db.All.Where(kv => kv.Value >= 20 && kv.Key.Length >= 4 && kv.Key.Length <= 7 && !kv.Key.Contains('/')).Select(kv => kv.Key).OrderBy(k => k, StringComparer.Ordinal).ToList();
+                var rnd = new Random((int)D(o, "seed", 1));
+                sim.IqStations.Clear();
+                var key = new List<string>();
+                for (int i = 0; i < nst; i++)
+                {
+                    string c = known[rnd.Next(known.Count)];
+                    if (rnd.Next(5) == 0) { var a = c.ToCharArray(); do a[^1] = (char)('A' + rnd.Next(26)); while (db.Contains(new string(a))); c = new string(a); }
+                    double off = -20000 + 40000.0 * (i + 0.5) / nst + rnd.Next(-30, 30);
+                    sim.IqStations.Add((off, 18 + rnd.Next(17), $"CQ TEST {c} {c} TEST"));
+                    key.Add(c);
+                }
+                if (o.TryGetValue("key", out var kf)) File.WriteAllLines(kf, key);
+                Console.WriteLine($"{nst} stazioni: {string.Join(' ', key)}");
+            }
+            // --scene pro: la scena dello screenshot di CW Key PRO (pile-up del DX VP8DX, chi passa con 5NN, stazioni in CQ)
+            if (o.TryGetValue("scene", out var scene) && scene == "pro")
+            {
+                sim.IqStations.Clear();
+                sim.IqStations.AddRange(new (double, double, string)[]
+                {
+                    (-21000, 24, "CQ TEST JA1XYZ JA1XYZ TEST"), (-18500, 31, "CQ TEST K3ZO K3ZO TEST K3ZO"), (-16000, 19, "CQ CQ DE OK1XX OK1XX K"),
+                    (-13500, 22, "CQ TEST SP9ZZ SP9ZZ TEST"), (-11000, 29, "TEST G4ABC G4ABC CQ TEST G4ABC"), (-8700, 35, "VP8DX UP 5NN TU VP8DX UP"),
+                    (-7150, 28, "UA3ABC 599 15 TU UA3ABC 599 15"), (-6400, 26, "TU 5NN 14 HB9XYZ R TU"), (-4000, 18, "CQ DE IK0ABC IK0ABC K"),
+                    (-1500, 27, "CQ DE EA4ZZ EA4ZZ K CQ"), (1200, 32, "TEST OH2BH OH2BH TEST OH2BH"), (3600, 23, "YO7AB 599 20 YO7AB 599"),
+                    (6000, 25, "CQ TEST S57AA S57AA CQ"), (8500, 38, "CQ TEST F5XX F5XX CQ TEST"), (11000, 21, "LZ1QQ 5NN 13 TU LZ1QQ"),
+                });
+                Console.WriteLine("scena pro: " + sim.IqStations.Count + " stazioni");
+            }
+            // --partner OH2BH: stazione finta che fa il QSO con AUTO (--partner-cq: lei chiama CQ)
+            if (o.TryGetValue("partner", out var pt)) { sim.Partner = pt.ToUpperInvariant(); sim.PartnerCq = o.ContainsKey("partner-cq"); }
             sim.CommandReceived += c => Console.WriteLine("← " + c);
+            var saidTask = System.Threading.Tasks.Task.Run(async () => { while (true) { while (sim.PartnerSaid.TryDequeue(out var said)) Console.WriteLine("→ " + said); await System.Threading.Tasks.Task.Delay(200); } });
             sim.Start();
             Console.WriteLine($"Radio simulata TCI su ws://127.0.0.1:{port} (Ctrl+C per uscire)");
             var done = new ManualResetEventSlim();

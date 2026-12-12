@@ -51,6 +51,11 @@ namespace HfSunSdr.Dsp
         internal int Chars;
         internal readonly StringBuilder Word = new();
         /// <summary>Caratteri decodificati da quando il segnale è stato trovato.</summary>
+        /// <remarks>
+        /// Nella 1.2 contava solo i caratteri del decodificatore classico: un segnale debole letto solo da DeepCW non entrava
+        /// nell'elenco. Con il nuovo motore del Core (<see cref="HfSunSdr.Brand.NewEngine"/>) contano anche quelli di DeepCW.
+        /// </remarks>
+
         public int CharCount => HfSunSdr.Brand.NewEngine ? Math.Max(Chars, DeepChars) : Chars;
     }
 

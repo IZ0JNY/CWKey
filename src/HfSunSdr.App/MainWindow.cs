@@ -43,6 +43,10 @@ namespace HfSunSdr.App
         public string Pfx { get => _pfx; set => Set(ref _pfx, value, nameof(Pfx)); }
         /// <summary>«CQ» se la stazione chiama CQ.</summary>
         public string Cq { get => _cq; set => Set(ref _cq, value, nameof(Cq)); }
+        private IBrush _cqBack = CqBlue;
+        /// <summary>Sfondo del badge: azzurro per CQ, arancione per il DX di DX Alert.</summary>
+        public IBrush CqBack { get => _cqBack; set { if (ReferenceEquals(_cqBack, value)) return; _cqBack = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CqBack))); } }
+        public static readonly IBrush CqBlue = new SolidColorBrush(Color.FromRgb(0, 200, 230));
         private string _country = "";
         public string Country { get => _country; set => Set(ref _country, value, nameof(Country)); }
         private IBrush _callBrush = Brushes.Gold;
@@ -66,7 +70,7 @@ namespace HfSunSdr.App
     /// Finestra principale, piccola: stato della radio, cascata e testo decodificato (oppure l'elenco dello
     /// skimmer), tasti F1–F8 delle macro, riga per scrivere e trasmettere.
     /// </summary>
-    public sealed class MainWindow : Window
+    public sealed partial class MainWindow : Window
     {
         private readonly AppSettings _s;
         private readonly Engine _engine;
@@ -76,6 +80,7 @@ namespace HfSunSdr.App
         private readonly TextBox _tx, _call;
         private TextBox _nameBox = null!;
         private TextBox _rstBox = null!;
+        private TextBox _myRstBox = null!;
         private readonly SelectableTextBlock _rx;
         private readonly ScrollViewer _rxScroll;
         private readonly Avalonia.Controls.Documents.Run _rxPending = new() { Foreground = new SolidColorBrush(Color.FromRgb(140, 150, 160)) };
@@ -180,6 +185,9 @@ namespace HfSunSdr.App
         private int _displaySpanHz;
         private readonly List<(ToggleButton b, int hz)> _zoomButtons = new();
         private static readonly IBrush DxBlink = new SolidColorBrush(Color.FromRgb(255, 60, 60));
+        private static readonly IBrush DxOrange = new SolidColorBrush(Color.FromRgb(255, 160, 30));
+        private volatile HfSunSdr.Logging.ContestScore? _score;
+        private double _dxWpm;
         private static readonly IBrush PileRed = new SolidColorBrush(Color.FromRgb(220, 40, 40));
         private static readonly IBrush PileRedDim = new SolidColorBrush(Color.FromRgb(90, 20, 20));
         private readonly TextBlock _callHint = new() { FontSize = 10, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0) };
@@ -217,6 +225,12 @@ namespace HfSunSdr.App
             // nome della build di prova dopo «CWKey» (per esempio «CWKey Multi-Session»)
             foreach (var md in System.Reflection.CustomAttributeExtensions.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>(typeof(MainWindow).Assembly))
                 if (md.Key == "TestName" && !string.IsNullOrWhiteSpace(md.Value)) Title = Title.Insert(HfSunSdr.Brand.Name.Length, " " + md.Value);
+            // edizioni per radio (CWK for EESDR / ICOM / Flex): la versione nel titolo, «CWK for ICOM 1.4»
+            if (HfSunSdr.Brand.OnlyExpertSdr || HfSunSdr.Brand.OnlyIcom || HfSunSdr.Brand.OnlyFlex)
+            {
+                var av = typeof(MainWindow).Assembly.GetName().Version;
+                if (av != null) Title = Title.Insert(HfSunSdr.Brand.Name.Length, " " + (av.Build > 0 ? $"{av.Major}.{av.Minor}.{av.Build}" : $"{av.Major}.{av.Minor}"));
+            }
             Width = s.WinW; Height = s.WinH;
             try { using var ico = typeof(MainWindow).Assembly.GetManifestResourceStream("SunKey.icon.png"); if (ico != null) Icon = new WindowIcon(ico); } catch { }
             MinWidth = HfSunSdr.Brand.OnlyIcom ? 1000 : 400; MinHeight = 300;
@@ -318,7 +332,10 @@ namespace HfSunSdr.App
             ToolTip.SetTip(_contest, Lang.T("Modo contest. Acceso: Invio nella casella del nominativo manda la macro giusta (vuota → CQ con F1; con il nominativo → lo scambio con Maiusc + F2; ancora Invio → TU con Maiusc + F3 e il QSO si registra da solo). Il progressivo {NR} sale solo dopo il log. Spento: tutto come prima", "Contest mode. On: Enter in the callsign box sends the right macro (empty → CQ with F1; with a callsign → the exchange with Shift + F2; Enter again → TU with Shift + F3 and the QSO is logged by itself). The serial {NR} goes up only after logging. Off: everything as before", "Modo contest. Activado: Intro en la casilla del indicativo envía la macro adecuada (vacía → CQ con F1; con un indicativo → el intercambio con Mayús + F2; Intro otra vez → TU con Mayús + F3 y el QSO se registra solo). El número {NR} sube solo después del registro. Desactivado: todo como antes", "Mode contest. Activé : Entrée dans la case de l'indicatif envoie la bonne macro (vide → CQ avec F1 ; avec un indicatif → l'échange avec Maj + F2 ; Entrée encore → TU avec Maj + F3 et le QSO est enregistré tout seul). Le numéro {NR} n'augmente qu'après l'enregistrement. Désactivé : tout comme avant", "Режим contest. Вкл.: Enter в поле позывного передаёт нужный макрос (пусто → CQ кнопкой F1; с позывным → контрольный номер кнопкой Shift + F2; ещё Enter → TU кнопкой Shift + F3, и связь записывается сама). Номер {NR} растёт только после записи. Выкл.: всё как раньше", "Contest-Modus. An: Enter im Rufzeichenfeld sendet das passende Makro (leer → CQ mit F1; mit Rufzeichen → den Austausch mit Umschalt + F2; nochmals Enter → TU mit Umschalt + F3 und das QSO wird von selbst geloggt). Die Nummer {NR} steigt erst nach dem Loggen. Aus: alles wie bisher"));
             _contest.Click += async (_, _) =>
             {
-                _s.ContestMode = _contest.IsChecked == true; _contestStep = 0; _dirty = true; UpdateContestLook(); RefreshMacros();
+                _s.ContestMode = _contest.IsChecked == true; _contestStep = 0; _dirty = true;
+                // un contest nuovo se l'ultimo è iniziato più di 4 giorni fa (il CQ WW dura 48 ore)
+                if (_s.ContestMode && (_s.ContestStartUtc is not { } cs || DateTime.UtcNow - cs > TimeSpan.FromDays(4))) { _s.ContestStartUtc = DateTime.UtcNow; ReloadWorked(); }
+                UpdateContestLook(); RefreshMacros(); UpdateSkimmer();
                 // contributo volontario: dopo 5 usi del contest o un mese, finché non si spunta «Non mostrare più»; non blocca nulla
                 if (_s.ContestMode)
                 {
@@ -494,7 +511,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 _huntBlink = DxHeard && !_huntBlink;
                 UpdateHuntLook();
                 // solo il nominativo nella colonna lampeggia; il testo decodificato resta fermo
-                foreach (var row in _rows) if (row.IsDx) row.CallBrush = _huntBlink ? DxBlink : Brushes.White;
+                foreach (var row in _rows) if (row.IsDx) row.CallBrush = _huntBlink ? Brushes.White : DxOrange;
+                UpdateCards();
             }).Start();
 
             var top = new DockPanel { Margin = new Thickness(6, 4, 6, 2) };
@@ -509,7 +527,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 _dx = hw.Call; _dxSeen = default; _dxHz = 0;
                 UpdateHuntLook(); Update599Info(); UpdateSkimmer();
             };
-            right.Children.AddRange(new Control[] { _update, _tabDecode, _tabSkim, _tabMacro, _opacity, _pin, credits, gear });
+            right.Children.AddRange(new Control[] { _update, BuildAutoButton(), _tabDecode, _tabSkim, _tabMacro, _opacity, _pin, credits, gear });
             DockPanel.SetDock(right, Dock.Right);
             top.Children.Add(right);
             var left = new DockPanel { ClipToBounds = true };
@@ -634,7 +652,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             dp.RowDefinitions[3].MinHeight = 40;
             split.DragCompleted += (_, _) => { _s.WaterfallHeight = Math.Round(dp.RowDefinitions[0].ActualHeight); _dirty = true; };
             // pulsanti su un rigo loro, sopra il testo: non lo coprono più
-            var rxGrid = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+            var rxGrid = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             Grid.SetRow(tools, 0); Grid.SetRow(_rxScroll, 1);
             _modeHostDecode.Margin = new Thickness(2, 2, 0, 1);
             Grid.SetRow(_modeHostDecode, 0);
@@ -642,6 +660,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             tools.Margin = new Thickness(0, 2, 2, 1);
             rxGrid.Children.Add(tools);
             rxGrid.Children.Add(_rxScroll);
+            // modalità AUTO: riquadro con i passi del QSO a destra del testo
+            var autoCard = BuildAutoCard();
+            Grid.SetRow(autoCard, 1); Grid.SetColumn(autoCard, 1);
+            rxGrid.Children.Add(autoCard);
+            Grid.SetColumnSpan(_modeHostDecode, 2); Grid.SetColumnSpan(tools, 2);
             Grid.SetRow(rxGrid, 3);
             dp.Children.Add(rxGrid);
             _decodePanel = dp;
@@ -662,7 +685,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 pfx.Bind(ToolTip.TipProperty, new Binding("Country"));
                 g.Children.Add(pfx);
                 var cq = Cell("Cq", 4, Brushes.Black);
-                cq.Background = new SolidColorBrush(Color.FromRgb(0, 200, 230));
+                cq.Bind(TextBlock.BackgroundProperty, new Binding("CqBack"));
                 cq.FontWeight = FontWeight.Bold;
                 cq.HorizontalAlignment = HorizontalAlignment.Left;
                 cq.Bind(IsVisibleProperty, new Binding("Cq") { Converter = Avalonia.Data.Converters.StringConverters.IsNotNullOrEmpty });
@@ -708,6 +731,18 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         while (b + 1 < text.Length && InWord(text[b + 1])) b++;
 
                         string word = text[a..(b + 1)].ToUpperInvariant();
+
+                        if (NormalizeMyRst(word) is { } report)
+                        {
+                            if (!string.IsNullOrWhiteSpace(_call.Text) &&
+                                string.Equals(row.Call, _call.Text.Trim(),
+                                    StringComparison.OrdinalIgnoreCase))
+                            {
+                                _myRstBox.Text = report;
+                                Flash($"MYRST: {report}", 3);
+                            }
+                            return;
+                        }
 
                         if (System.Text.RegularExpressions.Regex.IsMatch(word, "[0-9]"))
                         {
@@ -770,27 +805,16 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _onlyCq = new ToggleButton { Content = "CQ only", IsChecked = s.SkimOnlyCq, FontSize = 10, Padding = new Thickness(6, 1), Margin = new Thickness(0, 0, 3, 0) };
             ToolTip.SetTip(_onlyCq, Lang.T("Mostra solo le stazioni che chiamano CQ (o TEST)", "Shows only stations calling CQ (or TEST)", "Muestra solo las estaciones que llaman CQ (o TEST)", "N'affiche que les stations qui appellent CQ (ou TEST)", "Показывает только станции, дающие CQ (или TEST)", "Zeigt nur Stationen, die CQ (oder TEST) rufen"));
             _onlyCq.Click += (_, _) => { _s.SkimOnlyCq = _onlyCq.IsChecked == true; _dirty = true; UpdateSkimmer(); };
-            _onlyCalls = new ToggleButton
-            {
-                Content = "Trust",
-                IsChecked = s.SkimTrust,
-                FontSize = 10,
-                Padding = new Thickness(6, 1),
-                Margin = new Thickness(0, 0, 3, 0)
-            };
-            ToolTip.SetTip(_onlyCalls, "Trust: show reliable decoded rows. OFF: show all rows.");
-            _onlyCalls.Click += (_, _) =>
-            {
-                _s.SkimTrust = _onlyCalls.IsChecked == true;
-                _dirty = true;
-                UpdateSkimmer();
-            };
-            DockPanel.SetDock(_onlyCalls, Dock.Right);
-            skBar.Children.Add(_onlyCalls);
+            _onlyCalls = new ToggleButton { Content = "Trust", IsChecked = s.SkimTrust, FontSize = 10, Padding = new Thickness(6, 1), Margin = new Thickness(0, 0, 3, 0) };
+            ToolTip.SetTip(_onlyCalls, Lang.T("Trust: mostra solo le righe decodificate bene (nominativo affidabile, oppure testo leggibile secondo la sicurezza di DeepCW e le parole sensate). Spento: si vedono tutte", "Trust: shows only well decoded rows (trusted callsign, or readable text by DeepCW confidence and sensible words). Off: all rows are shown", "Trust: muestra solo las filas bien decodificadas (indicativo fiable, o texto legible según la seguridad de DeepCW y las palabras con sentido). Apagado: se ven todas", "Trust : n'affiche que les lignes bien décodées (indicatif fiable, ou texte lisible selon la confiance de DeepCW et les mots sensés). Éteint : toutes les lignes s'affichent", "Trust: показывает только хорошо декодированные строки (надёжный позывной или читаемый текст по уверенности DeepCW и осмысленным словам). Выкл.: видны все", "Trust: zeigt nur gut dekodierte Zeilen (verlässliches Rufzeichen oder lesbarer Text nach DeepCW-Sicherheit und sinnvollen Wörtern). Aus: alle Zeilen sichtbar"));
+            _onlyCalls.Click += (_, _) => { _s.SkimTrust = _onlyCalls.IsChecked == true; _dirty = true; UpdateSkimmer(); };
+
             DockPanel.SetDock(_onlyNew, Dock.Right);
             DockPanel.SetDock(_onlyCq, Dock.Right);
+            DockPanel.SetDock(_onlyCalls, Dock.Right);
             skBar.Children.Add(_onlyNew);
             skBar.Children.Add(_onlyCq);
+            skBar.Children.Add(_onlyCalls);
             // larghezza di banda dello skimmer: un clic e riparte con la nuova larghezza
             var bwButtons = new List<(ToggleButton b, int rate)>();
             foreach (int rate in new[] { 48000, 96000, 192000 })
@@ -853,6 +877,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             DockPanel.SetDock(_strip, Dock.Top);
             DockPanel.SetDock(_info599, Dock.Top);
             sp.Children.Add(skBar);
+            var cards = BuildCards();
+            DockPanel.SetDock(cards, Dock.Right);
+            sp.Children.Add(cards);
             sp.Children.Add(_strip);
             sp.Children.Add(_info599);
             _info599.IsVisible = false;
@@ -926,7 +953,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 macros.Children.Add(b);
             }
             _tx = new TextBox { Watermark = Lang.T("Testo da trasmettere (Invio)", "Text to send (Enter)", "Texto a enviar (Intro)", "Texte à envoyer (Entrée)", "Текст для передачи (Enter)", "Zu sendender Text (Enter)"), FontFamily = Mono, Padding = new Thickness(4, 0), MinHeight = 34, VerticalContentAlignment = VerticalAlignment.Center };
-            _tx.KeyDown += (_, e) => { if (e.Key == Key.Enter) { SendText(_tx.Text ?? ""); _tx.Text = ""; e.Handled = true; } };
+            _tx.KeyDown += (_, e) => { if (e.Key == Key.Enter) { AutoManual(); SendText(_tx.Text ?? ""); _tx.Text = ""; e.Handled = true; } };
             _txWpm = new NumericUpDown { Minimum = 5, Maximum = 60, Value = s.TxWpm, Increment = 1, FormatString = "0", Width = 40, MinWidth = 40, MinHeight = 24, Padding = new Thickness(4, 0), ShowButtonSpinner = false, FontFamily = Mono, HorizontalContentAlignment = HorizontalAlignment.Center };
             ToolTip.SetTip(_txWpm, Lang.T("Velocità di trasmissione in WPM (rotella o frecce su e giù)", "Transmit speed in WPM (wheel or up/down arrows)", "Velocidad de transmisión en WPM (rueda o flechas arriba/abajo)", "Vitesse d'émission en WPM (molette ou flèches haut/bas)", "Скорость передачи в WPM (колесо или стрелки вверх/вниз)", "Sendetempo in WPM (Mausrad oder Pfeile auf/ab)"));
             _txWpm.ValueChanged += (_, _) => _s.TxWpm = (int)(_txWpm.Value ?? 22);
@@ -965,6 +992,29 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 IsVisible = HfSunSdr.Brand.OnlyIcom
             };
 
+            _myRstBox = new TextBox
+            {
+                Watermark = "MYRST",
+                Text = "599",
+                Width = 48,
+                MaxLength = 3,
+                FontFamily = Mono,
+                FontSize = 15,
+                FontWeight = FontWeight.SemiBold,
+                Foreground = Brushes.LightSkyBlue,
+                Padding = new Thickness(2, 0),
+                Height = 34,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                IsVisible = HfSunSdr.Brand.OnlyIcom
+            };
+
+            if (HfSunSdr.Brand.OnlyIcom)
+                HfSunSdr.SmartRstInput.Attach(_myRstBox);
+
+            ToolTip.SetTip(_myRstBox,
+                "MYRST: received report. Double-click decoded RST or type manually.");
+
             ToolTip.SetTip(_nameBox, "Operator name: double-click or type manually");
             ToolTip.SetTip(_rstBox, "RST sent to the other station (default 599)");
             if (HfSunSdr.Brand.OnlyIcom) HfSunSdr.SmartRstInput.Attach(_rstBox);
@@ -980,6 +1030,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 {
                     _nameBox.Text = "";
                     _rstBox.Text = "599";
+                    _myRstBox.Text = "599";
                 }
                 _s.Call = c;
                 _callSentAt = DateTime.UtcNow.AddMilliseconds(400);   // a Log4OM appena si smette di scrivere
@@ -999,7 +1050,25 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _txWpm.MinHeight = 34; _txWpm.Height = 34; _txWpm.VerticalAlignment = VerticalAlignment.Center; _txWpm.VerticalContentAlignment = VerticalAlignment.Center;
             var wpmBox = WithArrows(_txWpm, st => _txWpm.Value = Math.Clamp((_txWpm.Value ?? 22) + st, _txWpm.Minimum, _txWpm.Maximum),
                 HorizontalAlignment.Center, new Thickness(0));
-            txRight.Children.AddRange(new Control[] { _callHint, _call, _nameBox, _rstBox, wpmBox, wpmLabel, log, stop });
+            var hisLabel = new TextBlock
+            {
+                Text = "HIS",
+                FontSize = 10,
+                Foreground = Brushes.Gold,
+                VerticalAlignment = VerticalAlignment.Center,
+                IsVisible = HfSunSdr.Brand.OnlyIcom
+            };
+
+            var myLabel = new TextBlock
+            {
+                Text = "MY",
+                FontSize = 10,
+                Foreground = Brushes.LightSkyBlue,
+                VerticalAlignment = VerticalAlignment.Center,
+                IsVisible = HfSunSdr.Brand.OnlyIcom
+            };
+
+            txRight.Children.AddRange(new Control[] { _callHint, _call, _nameBox, hisLabel, _rstBox, myLabel, _myRstBox, wpmBox, wpmLabel, log, stop });
             DockPanel.SetDock(txRight, Dock.Right);
             txRow.Children.Add(txRight);
             txRow.Children.Add(_tx);
@@ -1353,7 +1422,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 // 1.2: una volta sola, l'avviso che lo sviluppo si ferma qui (con il grazie ai sostenitori)
                 string ver = typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "";
                 // CWK for EESDR (1.3): lo sviluppo continua, l'avviso di fine sviluppo pubblico della 1.2 non si mostra
-                if (!HfSunSdr.Brand.OnlyExpertSdr && !HfSunSdr.Brand.OnlyIcom && _s.EndNoticeShownFor != ver)
+                if (!HfSunSdr.Brand.OnlyExpertSdr && !HfSunSdr.Brand.OnlyIcom && !HfSunSdr.Brand.OnlyFlex && _s.EndNoticeShownFor != ver)
                 {
                     var en = new EndNoticeWindow { Topmost = Topmost };
                     en.Opened += (_, _) => en.Activate();
@@ -1398,6 +1467,148 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             };
         }
 
+
+        // ---- riquadri a destra dello skimmer (aspetto PRO): DX Alert grande, Contest, 599 · NEXT
+        private Border _dxCard = null!, _contestCard = null!, _nextCard = null!;
+        private StackPanel? _cardsHost;
+        private TextBlock _dxCardCall = null!, _dxCardInfo = null!, _dxCardTitle = null!;
+        private TextBlock _cQso = null!, _cMult = null!, _cRate = null!, _cPoints = null!;
+        private TextBlock _n2 = null!, _n1 = null!, _nNext = null!;
+        private static readonly IBrush CardBack = new SolidColorBrush(Color.FromRgb(17, 24, 34));
+        private static readonly IBrush CardLine = new SolidColorBrush(Color.FromArgb(50, 255, 255, 255));
+        private static readonly IBrush DxCardBack = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(Color.FromRgb(255, 205, 40), 0), new GradientStop(Color.FromRgb(245, 150, 25), 1) },
+        };
+        private static readonly IBrush DxCardDim = new SolidColorBrush(Color.FromRgb(150, 95, 20));
+
+        private static Border Card(Control content, IBrush back) => new()
+        {
+            Child = content, Background = back, BorderBrush = CardLine, BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 8), Margin = new Thickness(0, 0, 0, 8),
+        };
+
+        private static TextBlock CardTitle(string t, IBrush b) => new() { Text = t, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = b, LetterSpacing = 1 };
+
+        private Control BuildCards()
+        {
+            var col = new StackPanel { Width = 200, Margin = new Thickness(8, 0, 0, 0) };
+            _cardsHost = col;
+            // DX Alert
+            _dxCardTitle = CardTitle("⚠ DX ALERT", Brushes.Black);
+            _dxCardCall = new TextBlock { FontSize = 24, FontWeight = FontWeight.Bold, Foreground = Brushes.Black, FontFamily = Mono };
+            _dxCardInfo = new TextBlock { FontSize = 11, Foreground = Brushes.Black, TextWrapping = TextWrapping.Wrap };
+            _dxCard = Card(new StackPanel { Children = { _dxCardTitle, _dxCardCall, _dxCardInfo } }, DxCardBack);
+            _dxCard.Cursor = new Cursor(StandardCursorType.Hand);
+            ToolTip.SetTip(_dxCard, Lang.T("DX Alert: clic = la radio va sul DX (VFO A)", "DX Alert: click = the radio goes to the DX (VFO A)", "DX Alert: clic = la radio va al DX (VFO A)", "DX Alert : clic = la radio va sur le DX (VFO A)", "DX Alert: щелчок = трансивер на DX (VFO A)", "DX Alert: Klick = Funkgerät auf den DX (VFO A)"));
+            _dxCard.PointerPressed += async (_, _) => { if (_dxHz > 0 && _engine.Tci != null) { await _engine.Tci.SetFreqAAsync(_dxHz); await CenterOnClickAsync(_dxHz); } };
+            // Contest
+            Grid Line(string label, TextBlock value)
+            {
+                var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 1) };
+                g.Children.Add(new TextBlock { Text = label, FontSize = 11, Foreground = Brushes.LightGray });
+                Grid.SetColumn(value, 1);
+                g.Children.Add(value);
+                return g;
+            }
+            TextBlock Val(IBrush b) => new() { FontSize = 11, FontWeight = FontWeight.Bold, Foreground = b, FontFamily = Mono };
+            _cQso = new TextBlock { FontSize = 24, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Right, FontFamily = Mono };
+            _cMult = Val(Brushes.White); _cRate = Val(Brushes.LightGreen); _cPoints = Val(Brushes.White);
+            var reset = new Button { Content = "↺", FontSize = 10, Padding = new Thickness(5, 0), MinHeight = 0, Height = 18, VerticalAlignment = VerticalAlignment.Center };
+            ToolTip.SetTip(reset, Lang.T("Nuovo contest: il conteggio riparte da zero adesso (i QSO restano nel file .adi)", "New contest: the count restarts from zero now (the QSOs stay in the .adi file)", "Nuevo contest: el recuento empieza de cero ahora (los QSO se quedan en el archivo .adi)", "Nouveau contest : le comptage repart de zéro maintenant (les QSO restent dans le fichier .adi)", "Новый контест: счёт начинается с нуля сейчас (связи остаются в файле .adi)", "Neuer Contest: die Zählung beginnt jetzt bei null (die QSOs bleiben in der .adi-Datei)"));
+            reset.Click += (_, _) => { _s.ContestStartUtc = DateTime.UtcNow; _dirty = true; ReloadWorked(); };
+            var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            head.Children.Add(CardTitle("CONTEST · CQ WW CW", Brushes.White));
+            Grid.SetColumn(reset, 1); head.Children.Add(reset);
+            var qsoLine = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 2, 0, 2) };
+            qsoLine.Children.Add(new TextBlock { Text = "QSO", FontSize = 11, Foreground = Brushes.LightGray, VerticalAlignment = VerticalAlignment.Top });
+            Grid.SetColumn(_cQso, 1); qsoLine.Children.Add(_cQso);
+            _contestCard = Card(new StackPanel { Children = { head, qsoLine, Line(Lang.T("Molt.", "Mult.", "Mult.", "Mult.", "Множ.", "Mult."), _cMult), Line("Rate", _cRate), Line(Lang.T("Punti", "Points", "Puntos", "Points", "Очки", "Punkte"), _cPoints) } }, CardBack);
+            // 599 · NEXT
+            TextBlock F(IBrush b) => new() { FontSize = 11, Foreground = b, FontFamily = Mono };
+            Grid Row(string mark, IBrush mb, string label, TextBlock value)
+            {
+                var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 1) };
+                g.Children.Add(new TextBlock { Text = mark + label, FontSize = 11, Foreground = mb });
+                Grid.SetColumn(value, 1); g.Children.Add(value);
+                return g;
+            }
+            _n2 = F(Brushes.LightGray); _n1 = F(Brushes.LightGray); _nNext = F(BandStrip.NextBrush);
+            var nextRow = Row("▽ ", BandStrip.NextBrush, Lang.T("prossimo", "next", "próximo", "suivant", "следующий", "nächste"), _nNext);
+            nextRow.Background = Brushes.Transparent;
+            nextRow.Cursor = new Cursor(StandardCursorType.Hand);
+            ToolTip.SetTip(nextRow, Lang.T("Clic: la trasmissione (VFO B, split) va sulla frequenza prevista", "Click: transmit (VFO B, split) goes to the predicted frequency", "Clic: la transmisión (VFO B, split) va a la frecuencia prevista", "Clic : l'émission (VFO B, split) va sur la fréquence prévue", "Щелчок: передача (VFO B, split) на предсказанную частоту", "Klick: Senden (VFO B, Split) geht auf die vorhergesagte Frequenz"));
+            nextRow.PointerPressed += async (_, _) =>
+            {
+                long next = _strip.NextHz;
+                if (next <= 0 || _engine.Tci == null) return;
+                if (_s.XitOn) { _s.XitOn = false; _xitSplit = false; _xit.IsChecked = false; _dirty = true; }
+                await _engine.Tci.SetFreqBAsync(next);
+                if (!_engine.Tci.Split) await _engine.Tci.SetSplitAsync(true);
+            };
+            _nextCard = Card(new StackPanel { Children = { CardTitle("599 · NEXT", Brushes.White), Row("▼", BandStrip.PrevBrush, "2", _n2), Row("▼", BandStrip.LastBrush, "1", _n1), nextRow } }, CardBack);
+            col.Children.AddRange(new Control[] { _dxCard, _contestCard, _nextCard });
+            UpdateCards();
+            return col;
+        }
+
+        /// <summary>Migliaia separate da uno spazio sottile (1 284), uguale in tutte le lingue.</summary>
+        private static string Grp(long n) => n.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '\u2009');
+
+        /// <summary>Riempie i riquadri; ognuno si vede solo con la sua funzione accesa (DX Alert con un nominativo, Contest, Pile Up).</summary>
+        private void UpdateCards()
+        {
+            if (_dxCard == null) return;
+            // DX Alert
+            _dxCard.IsVisible = _dx.Length > 0;
+            if (_dx.Length > 0)
+            {
+                _dxCardCall.Text = _dx;
+                if (DxHeard)
+                {
+                    string side = "";
+                    var offs = _reports.Select(r => (r.hz - _dxHz) / 1000.0).Where(o => Math.Abs(o) >= 0.2 && Math.Abs(o) <= 10).ToList();   // lo split di un DX sta entro 10 kHz
+                    if (offs.Count > 0)
+                    {
+                        bool up = offs.Average() > 0;
+                        int a = (int)Math.Floor(offs.Min(Math.Abs)), b = (int)Math.Ceiling(offs.Max(Math.Abs));
+                        if (a < 1) a = 1;
+                        side = " · " + (up ? "UP " : "DOWN ") + (b > a ? $"{a}–{b}" : $"{b}");
+                    }
+                    _dxCardInfo.Text = Qrg(_dxHz) + side + (_dxWpm > 0 ? $" · {_dxWpm:0} WPM" : "");
+                    _dxCard.Background = _huntBlink ? DxCardDim : DxCardBack;
+                }
+                else
+                {
+                    _dxCardInfo.Text = Lang.T("in ascolto: non ancora sentito", "listening: not heard yet", "escuchando: aún no oído", "à l'écoute : pas encore entendu", "слушаю: ещё не слышно", "höre: noch nicht gehört");
+                    _dxCard.Background = DxCardBack;
+                }
+            }
+            // Contest
+            _contestCard.IsVisible = _s.ContestMode;
+            if (_s.ContestMode)
+            {
+                var sc = _score;
+                int qso = sc?.Qsos ?? 0;
+                _cQso.Text = Grp(qso);
+                _cMult.Text = (sc?.Mults ?? 0).ToString(CultureInfo.InvariantCulture);
+                ToolTip.SetTip(_cMult, Lang.T($"{sc?.Countries ?? 0} paesi + {sc?.Zones ?? 0} zone (una volta per banda)", $"{sc?.Countries ?? 0} countries + {sc?.Zones ?? 0} zones (once per band)", $"{sc?.Countries ?? 0} países + {sc?.Zones ?? 0} zonas (una vez por banda)", $"{sc?.Countries ?? 0} pays + {sc?.Zones ?? 0} zones (une fois par bande)", $"{sc?.Countries ?? 0} стран + {sc?.Zones ?? 0} зон (раз на диапазон)", $"{sc?.Countries ?? 0} Länder + {sc?.Zones ?? 0} Zonen (einmal pro Band)"));
+                _cRate.Text = Lang.T($"{sc?.Rate(DateTime.UtcNow) ?? 0}/ora", $"{sc?.Rate(DateTime.UtcNow) ?? 0}/h", $"{sc?.Rate(DateTime.UtcNow) ?? 0}/h", $"{sc?.Rate(DateTime.UtcNow) ?? 0}/h", $"{sc?.Rate(DateTime.UtcNow) ?? 0}/ч", $"{sc?.Rate(DateTime.UtcNow) ?? 0}/h");
+                _cPoints.Text = Grp(sc?.Score ?? 0);
+                ToolTip.SetTip(_cPoints, Lang.T($"{sc?.Points ?? 0} punti QSO × {sc?.Mults ?? 0} moltiplicatori · dal {_s.ContestStartUtc?.ToLocalTime():dd/MM HH:mm}", $"{sc?.Points ?? 0} QSO points × {sc?.Mults ?? 0} multipliers · since {_s.ContestStartUtc?.ToLocalTime():dd/MM HH:mm}", $"{sc?.Points ?? 0} puntos QSO × {sc?.Mults ?? 0} multiplicadores · desde {_s.ContestStartUtc?.ToLocalTime():dd/MM HH:mm}", $"{sc?.Points ?? 0} points QSO × {sc?.Mults ?? 0} multiplicateurs · depuis {_s.ContestStartUtc?.ToLocalTime():dd/MM HH:mm}", $"{sc?.Points ?? 0} очков × {sc?.Mults ?? 0} множителей · с {_s.ContestStartUtc?.ToLocalTime():dd/MM HH:mm}", $"{sc?.Points ?? 0} QSO-Punkte × {sc?.Mults ?? 0} Multiplikatoren · seit {_s.ContestStartUtc?.ToLocalTime():dd/MM HH:mm}"));
+            }
+            // 599 · NEXT
+            _nextCard.IsVisible = PileActive && _s.Show599 && AppSettings.InSunKey(_s.Where599);
+            if (HfSunSdr.Brand.OnlyIcom && _cardsHost != null)
+                _cardsHost.IsVisible =
+                    _dxCard.IsVisible ||
+                    _contestCard.IsVisible ||
+                    _nextCard.IsVisible;
+            _n2.Text = _reports.Count > 1 ? Qrg(_reports[1].hz) : "—";
+            _n1.Text = _reports.Count > 0 ? Qrg(_reports[0].hz) : "—";
+            _nNext.Text = _strip.NextHz > 0 ? Qrg(_strip.NextHz) : "—";
+        }
         private readonly TextBlock _skimInfo;
         private ToggleButton? _skimOn;
         private readonly Button _opacity;
@@ -1673,6 +1884,16 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 return;
             }
             if ((_s.CqZone.Length == 0 || _s.ItuZone.Length == 0) && _engine.Cty?.Lookup(_s.MyCall) is { } me) { _s.CqZone = me.CqZone.ToString("D2", CultureInfo.InvariantCulture); _s.ItuZone = me.ItuZone.ToString("D2", CultureInfo.InvariantCulture); }
+            if (!HfSunSdr.Brand.OnlyIcom)
+            {
+                if (AutoOn && i == 0)
+                {
+                    AutoStartCq(_s.Expand(m.Text));
+                    return;
+                }
+                AutoManual();
+            }
+
             string macroText = m.Text;
 
             if (HfSunSdr.Brand.OnlyIcom)
@@ -1715,6 +1936,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     .Replace(expanded, @"[ \t]+", " ").Trim();
 
             SendText(expanded);
+
             // in modo contest il progressivo sale solo quando il QSO si registra
             if (!_s.ContestMode && m.Text.Contains("{NR}", StringComparison.OrdinalIgnoreCase)) _s.Nr++;
         }
@@ -1771,18 +1993,32 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             }
         }
         private System.Threading.CancellationTokenSource? _txSeq;
-        private void StopTx() { _txSeq?.Cancel(); _ = _engine.Tci?.StopCwAsync(); }
+        private void StopTx() { _txSeq?.Cancel(); _ = _engine.Tci?.StopCwAsync(); AutoOff(); }
 
         /// <summary>Log QSO: finestra con i dati, poi ADIF a Log4OM via UDP e in coda al file .adi.</summary>
         private async void LogQso() => await LogQsoAsync(false);
 
         /// <summary>Registra il QSO; <paramref name="quiet"/> (modo contest) senza la finestra di conferma.</summary>
-        private async System.Threading.Tasks.Task LogQsoAsync(bool quiet)
+        private async System.Threading.Tasks.Task LogQsoAsync(bool quiet, string? rstRcvd = null)
         {
             var t = _engine.Tci;
             long rx = t?.FreqA ?? 0;
             string qsoName = "";
             string qsoRst = _s.Rst;
+            string qsoMyRst = rstRcvd ?? "599";
+
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                qsoMyRst = (_myRstBox.Text ?? "").Trim();
+
+                if (!System.Text.RegularExpressions.Regex
+                    .IsMatch(qsoMyRst, @"^[1-5][1-9][1-9]$"))
+                {
+                    Flash("Invalid MYRST: check received report", 4, error: true);
+                    _myRstBox.Focus();
+                    return;
+                }
+            }
 
             if (HfSunSdr.Brand.OnlyIcom)
             {
@@ -1800,7 +2036,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var q = new HfSunSdr.Logging.Qso
             {
                 Call = _s.Call, StartUtc = _qsoStart, EndUtc = DateTime.UtcNow, FrequencyHz = rx,
-                TxFrequencyHz = t != null && t.Split ? t.FreqB : 0, RstSent = qsoRst, RstRcvd = "599", StationCall = _s.MyCall, Name = qsoName,
+                TxFrequencyHz = t != null && t.Split ? t.FreqB : 0, RstSent = qsoRst, RstRcvd = qsoMyRst, StationCall = _s.MyCall, Name = qsoName,
+
             };
             if (q.StartUtc > q.EndUtc || (q.EndUtc - q.StartUtc).TotalHours > 6) q.StartUtc = q.EndUtc;
             if (quiet && q.Call.Length == 0) { Flash(Lang.T("Scrivi prima il nominativo", "Type the callsign first", "Escribe primero el indicativo", "Tapez d'abord l'indicatif", "Сначала введите позывной", "Zuerst das Rufzeichen eingeben"), 4); return; }
@@ -1815,6 +2052,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             catch (Exception ex) { Log("File ADIF: " + ex.Message); }
             // subito nei colori dei nominativi (anche se il file non si è potuto scrivere)
             _worked.Add(q.Call, HfSunSdr.Logging.Adif.Band(q.TxFrequencyHz > 0 ? q.TxFrequencyHz : q.FrequencyHz));
+            if (_s.ContestMode) _score?.Add(q.Call, HfSunSdr.Logging.Adif.Band(q.TxFrequencyHz > 0 ? q.TxFrequencyHz : q.FrequencyHz), q.StartUtc);
             if (_s.ContestMode) { _s.Nr++; _dirty = true; UpdateContestLook(); }
             _contestStep = 0;
             if (_s.LogUdpOn)
@@ -1851,17 +2089,36 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             inl.Clear();
             var db = _engine.Calls;
             int last = 0;
-            if (db != null)
+            string me = _s.MyCall.Trim().ToUpperInvariant();
+            if (db != null || me.Length > 0)
             {
                 static bool In(char c) => char.IsAsciiLetterOrDigit(c) || c == '/';
                 int i = 0;
                 while (i < text.Length)
                 {
+                    // riga trasmessa da AUTO («▶ …»): in azzurro, come nell'anteprima
+                    if (text[i] == '▶')
+                    {
+                        int eol = text.IndexOf('\n', i);
+                        if (eol < 0) eol = text.Length;
+                        if (i > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..i]));
+                        inl.Add(new Avalonia.Controls.Documents.Run(text[i..eol]) { Foreground = AutoTxBlue });
+                        last = i = eol;
+                        continue;
+                    }
                     if (!In(text[i])) { i++; continue; }
                     int s = i;
                     while (i < text.Length && In(text[i])) i++;
                     string w = text[s..i].Trim('/');
-                    if (w.Length < 3 || !w.Any(char.IsAsciiDigit) || !w.Any(char.IsAsciiLetter) || !db.Contains(w)) continue;
+                    // il mio nominativo, ogni volta che il decoder lo legge: rosso
+                    if (HfSunSdr.Brand.OnlyExpertSdr && me.Length > 0 && string.Equals(w, me, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (s > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..s]));
+                        inl.Add(new Avalonia.Controls.Documents.Run(text[s..i]) { Foreground = MyCallRed, FontWeight = FontWeight.Bold });
+                        last = i;
+                        continue;
+                    }
+                    if (db == null || w.Length < 3 || !w.Any(char.IsAsciiDigit) || !w.Any(char.IsAsciiLetter) || !db.Contains(w)) continue;
                     if (s > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..s]));
                     inl.Add(new Avalonia.Controls.Documents.Run(text[s..i]) { Foreground = ScpBrush, FontWeight = FontWeight.Bold });
                     _scpHits.Add((s, i, w));
@@ -1887,6 +2144,16 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         }
 
         /// <summary>La parola sotto il doppio clic, controllata con cty.dat: valida → casella del nominativo, altrimenti avviso.</summary>
+        private static string? NormalizeMyRst(string word)
+        {
+            string rst = word.ToUpperInvariant()
+                .Replace('N', '9');
+
+            return System.Text.RegularExpressions.Regex
+                .IsMatch(rst, @"^[1-5][1-9][1-9]$")
+                ? rst : null;
+        }
+
         private void PickCall()
         {
             string text = _rxShown + (_rxPending.Text ?? "");
@@ -1903,6 +2170,18 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             if (HfSunSdr.Brand.OnlyIcom)
             {
                 word = word.ToUpperInvariant();
+
+                if (NormalizeMyRst(word) is { } report)
+                {
+                    if (!string.IsNullOrWhiteSpace(_call.Text))
+                    {
+                        _myRstBox.Text = report;
+                        Flash($"MYRST: {report}", 3);
+                    }
+
+                    _rx.ClearSelection();
+                    return;
+                }
 
                 if (System.Text.RegularExpressions.Regex.IsMatch(word, "^[A-Z]{2,24}$"))
                 {
@@ -1934,6 +2213,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             if (r.Valid)
             {
                 _call!.Text = r.Call;
+                AutoPicked(r.Call);
                 Flash($"✓ {r.Call} · {r.Entity!.Name} ({r.Entity.Continent}, CQ {r.Entity.CqZone})", 5);
                 Log(Lang.T($"Nominativo dal testo: {r.Call} ({r.Entity.Name})", $"Callsign from the text: {r.Call} ({r.Entity.Name})", $"Indicativo del texto: {r.Call} ({r.Entity.Name})", $"Indicatif du texte : {r.Call} ({r.Entity.Name})", $"Позывной из текста: {r.Call} ({r.Entity.Name})", $"Rufzeichen aus dem Text: {r.Call} ({r.Entity.Name})"));
             }
@@ -2145,8 +2425,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         private void ClearDecode()
         {
             _rxText.Clear(); _rxPending.Text = ""; RenderRx(); _wf.ClearChars();
-            if (_engine.Receiver.Deep is { } d)
-                _engine.MainFromFrame = HfSunSdr.Morse.CallReader.LastFrame(d) + 1;
+            if (_engine.Receiver.Deep is { } d) _engine.MainFromFrame = HfSunSdr.Morse.CallReader.LastFrame(d) + 1;
+
         }
 
         private void Log(string l) => _engine.LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}");
@@ -2166,7 +2446,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             if (any && _decodePanel.IsVisible) _wf.InvalidateVisual();
 
             bool txt = false;
-            while (_engine.RxText.TryDequeue(out var t)) { _rxText.Append(t); txt = true; }
+            while (_engine.RxText.TryDequeue(out var t)) { _rxText.Append(t); txt = true; _auto.AddRx(t, DateTime.UtcNow); }
+            bool txBusy = !_engine.TxQueueEmpty || _engine.Tci?.Trx == true;
+            _auto.Tick(DateTime.UtcNow, txBusy);
+            AutoTick(txBusy);
             if (txt)
             {
                 if (_rxText.Length > 6000) _rxText.Remove(0, _rxText.Length - 5000);
@@ -2585,12 +2868,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 bool isCq = IsCq(text0);
                 // filtri «solo CQ» e «solo nuovi» (i doppi su questa banda spariscono)
                 if (_s.SkimOnlyCq && !isCq) continue;
-                if (_s.SkimTrust &&
-                    HfSunSdr.Morse.DecodeQuality.Score(text0, c.DeepStream, _engine.Calls) <
-                    (call0 != null
-                        ? HfSunSdr.Morse.DecodeQuality.CallThreshold
-                        : HfSunSdr.Morse.DecodeQuality.Threshold))
-                    continue;
+                if (_s.SkimTrust && HfSunSdr.Morse.DecodeQuality.Score(text0, c.DeepStream, _engine.Calls) < (call0 != null ? HfSunSdr.Morse.DecodeQuality.CallThreshold : HfSunSdr.Morse.DecodeQuality.Threshold)) continue;   // «Trust»: solo righe decodificate bene (con un nominativo basta meno)
+
                 if (_s.SkimOnlyNew && (call0 == null || _worked.Status(call0, HfSunSdr.Logging.Adif.Band(c.FrequencyHz)) == HfSunSdr.Logging.WorkedStatus.Dupe)) continue;
                 seen.Add(c.Id);
                 if (!_rowById.TryGetValue(c.Id, out var r))
@@ -2609,13 +2888,17 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 r.IsDx = _dx.Length > 0 && (call == _dx || System.Text.RegularExpressions.Regex.IsMatch(text.Length > 80 ? text[^80..] : text, $@"(?<![A-Z0-9/]){System.Text.RegularExpressions.Regex.Escape(_dx)}(?![A-Z0-9/])"));
                 if (r.IsDx) { call = _dx; r.Call = _dx; _dxHz = c.FrequencyHz; _dxSeen = DateTime.UtcNow; }
                 r.NormalBrush = (call != null ? WorkedBrush(call, HfSunSdr.Logging.Adif.Band(c.FrequencyHz)) : null) ?? Brushes.Gold;
-                r.CallBrush = r.IsDx ? (_huntBlink ? DxBlink : Brushes.White) : r.NormalBrush;
+                r.CallBrush = r.IsDx ? (_huntBlink ? Brushes.White : DxOrange) : r.NormalBrush;
                 var ent = call != null ? cty?.Lookup(call) : null;
                 r.Pfx = ent?.Prefix ?? "";
                 r.Country = ent != null ? $"{ent.Name} · {ent.Continent} · CQ {ent.CqZone}" : "";
-                r.Cq = IsCq(text) ? "CQ" : "";
+                r.Cq = r.IsDx ? "DX" : IsCq(text) ? "CQ" : "";
+                r.CqBack = r.IsDx ? DxOrange : SkimmerRow.CqBlue;
+                if (r.IsDx) _dxWpm = c.Wpm;
                 r.Wpm = c.Wpm.ToString("0", CultureInfo.InvariantCulture);
-                r.Text = text.Length > 60 ? text[^60..] : text;
+                int displayChars = HfSunSdr.Brand.OnlyIcom ? 120 : 60;
+                r.Text = text.Length > displayChars
+                    ? text[^displayChars..] : text;
                 r.FullText = text;
                 if (call != null) _engine.SpotServer?.Spot(c.FrequencyHz, call, c.SnrDb, c.Wpm, text.Contains("CQ"));
                 // registro dettagliato: ogni nominativo nuovo letto da un canale dello skimmer, col testo decodificato
@@ -2680,7 +2963,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             int deepN = sk.DeepChannelCount;
             _skimInfo.Text = ic73 != null
                 ? Lang.T($"{_rows.Count} stazioni · decodifica nel filtro (~3 kHz)", $"{_rows.Count} stations · decoding in the filter (~3 kHz)", $"{_rows.Count} estaciones · decodificación en el filtro (~3 kHz)", $"{_rows.Count} stations · décodage dans le filtre (~3 kHz)", $"{_rows.Count} станций · декодирование в фильтре (~3 кГц)", $"{_rows.Count} Stationen · Dekodierung im Filter (~3 kHz)") + (scope == null ? Lang.T(" · scope non ricevuto", " · no scope data", " · sin datos del scope", " · pas de données du scope", " · нет данных спектроскопа", " · keine Scope-Daten") : "")
-                : Lang.T($"{_rows.Count} stazioni · {sk.SampleRate / 1000} kHz · {chans.Count} segnali", $"{_rows.Count} stations · {sk.SampleRate / 1000} kHz · {chans.Count} signals", $"{_rows.Count} estaciones · {sk.SampleRate / 1000} kHz · {chans.Count} señales", $"{_rows.Count} stations · {sk.SampleRate / 1000} kHz · {chans.Count} signaux", $"{_rows.Count} станций · {sk.SampleRate / 1000} кГц · {chans.Count} сигналов", $"{_rows.Count} Stationen · {sk.SampleRate / 1000} kHz · {chans.Count} Signale") + (deepN > 0 ? $" ({deepN} DeepCW)" : "") + (logs > 0 ? Lang.T($" · {logs} log collegati", $" · {logs} loggers connected", $" · {logs} programas de log conectados", $" · {logs} logiciels de log connectés", $" · подключено журналов: {logs}", $" · {logs} Logprogramme verbunden") : "");
+                : Lang.T($"{_rows.Count} stazioni · {sk.SampleRate / 1000} kHz · {chans.Count} segnali", $"{_rows.Count} stations · {sk.SampleRate / 1000} kHz · {chans.Count} signals", $"{_rows.Count} estaciones · {sk.SampleRate / 1000} kHz · {chans.Count} señales", $"{_rows.Count} stations · {sk.SampleRate / 1000} kHz · {chans.Count} signaux", $"{_rows.Count} станций · {sk.SampleRate / 1000} кГц · {chans.Count} сигналов", $"{_rows.Count} Stationen · {sk.SampleRate / 1000} kHz · {chans.Count} Signale") + (HfSunSdr.Brand.NewEngine ? Lang.T("  (motore potenziato)", "  (enhanced engine)", "  (motor mejorado)", "  (moteur renforcé)", "  (усиленный движок)", "  (verstärkte Engine)") : deepN > 0 ? $" ({deepN} DeepCW)" : "") + (logs > 0 ? Lang.T($" · {logs} log collegati", $" · {logs} loggers connected", $" · {logs} programas de log conectados", $" · {logs} logiciels de log connectés", $" · подключено журналов: {logs}", $" · {logs} Logprogramme verbunden") : "");
         }
 
         /// <summary>Il file .adi dei QSO: quello scelto in ⚙ oppure Documenti › CWKey › cwkey.adi.</summary>
@@ -2694,6 +2977,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             {
                 int n = _worked.Load(path);
                 Engine.LogToFile($"Log per i colori: {path} ({n} QSO, {_worked.Count} nominativi)");
+                // il contest in corso: i QSO dall'inizio del contest, con paesi e zone da cty.dat (atteso se non è ancora caricato)
+                for (int k = 0; k < 50 && _engine.Cty == null; k++) System.Threading.Thread.Sleep(100);
+                var sc = HfSunSdr.Logging.ContestScore.FromFile(path, _s.ContestStartUtc ?? DateTime.UtcNow, _engine.Cty, _s.MyCall);
+                _score = sc;
+                Engine.LogToFile($"Contest dal {_s.ContestStartUtc:yyyy-MM-dd HH:mm}Z: {sc.Qsos} QSO, {sc.Countries} paesi + {sc.Zones} zone, {sc.Points} punti");
                 Dispatcher.UIThread.Post(() => { UpdateLabels(); UpdateSkimmer(); UpdateCallHint(); });
             });
         }
@@ -2789,6 +3077,15 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         private IBrush? WorkedBrush(string call, string? band)
         {
             if (!_s.WorkedColorsOn || string.IsNullOrEmpty(call)) return null;
+            // Contest acceso: i colori dicono i moltiplicatori (verde paese nuovo, giallo solo zona nuova, bianco niente, grigio doppio)
+            if (_s.ContestMode && _score != null)
+                return _score.Status(call, band ?? CurrentBand()) switch
+                {
+                    HfSunSdr.Logging.MultStatus.Dupe => _dupeBrush,
+                    HfSunSdr.Logging.MultStatus.NewCountry => _newBrush,
+                    HfSunSdr.Logging.MultStatus.NewZone => _bandBrush,
+                    _ => Brushes.White,
+                };
             return _worked.Status(call, band ?? CurrentBand()) switch
             {
                 HfSunSdr.Logging.WorkedStatus.Dupe => _dupeBrush,
@@ -2869,7 +3166,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             bool show = PileActive && AppSettings.InSunKey(_s.Where599);
             _info599.IsVisible = show;
             _strip.NextHz = 0;
-            if (!show) return;
+            if (!show) { UpdateCards(); return; }
             var inl = new Avalonia.Controls.Documents.InlineCollection();
             void Add(string t, IBrush b, bool bold = false) => inl.Add(new Avalonia.Controls.Documents.Run(t) { Foreground = b, FontWeight = bold ? FontWeight.Bold : FontWeight.Normal });
             // una riga sola, poche cose: chi, dove, da che parte ascolta, chi è passato, ultimo 599, prossimo
@@ -2920,6 +3217,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 }
             }
             _info599.Inlines = inl;
+            UpdateCards();
         }
 
         private async System.Threading.Tasks.Task ShowFirstRunAsync()
