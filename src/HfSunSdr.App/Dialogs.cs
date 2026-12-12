@@ -257,8 +257,8 @@ namespace HfSunSdr.App
             ToolTip.SetTip(lang, Lang.T($"La nuova lingua vale dal prossimo avvio di {HfSunSdr.Brand.Name}", $"The new language applies from the next start of {HfSunSdr.Brand.Name}"));
 
             Head(Lang.T("Radio", "Radio"));
-            var radio = Add(Lang.T("Tipo di radio", "Radio type"), new ComboBox { ItemsSource = new[] { Lang.T("SunSDR (ExpertSDR3, TCI)", "SunSDR (ExpertSDR3, TCI)"), "FlexRadio (SmartSDR)" }, SelectedIndex = s.IsFlex ? 1 : 0 });
-            ToolTip.SetTip(radio, Lang.T("SunSDR2 DX/PRO/QRP e MB1 con ExpertSDR3 (collegamento TCI), oppure FLEX-6400/6500/6600/6700, FLEX-8400/8600 e Aurora con SmartSDR v3 o v4 (API in rete)", "SunSDR2 DX/PRO/QRP and MB1 with ExpertSDR3 (TCI link), or FLEX-6400/6500/6600/6700, FLEX-8400/8600 and Aurora with SmartSDR v3 or v4 (network API)"));
+            var radio = Add(Lang.T("Tipo di radio", "Radio type"), new ComboBox { ItemsSource = new[] { Lang.T("SunSDR (ExpertSDR3, TCI)", "SunSDR (ExpertSDR3, TCI)"), "FlexRadio (SmartSDR)", Lang.T("Yaesu FTDX10 (CAT USB)", "Yaesu FTDX10 (USB CAT)") }, SelectedIndex = s.IsYaesu ? 2 : s.IsFlex ? 1 : 0 });
+            ToolTip.SetTip(radio, Lang.T("SunSDR2 DX/PRO/QRP e MB1 con ExpertSDR3 (collegamento TCI), oppure FLEX-6400/6500/6600/6700, FLEX-8400/8600 e Aurora con SmartSDR v3 o v4 (API in rete), oppure Yaesu FTDX10 (anche FTDX101 e FT-710) con il cavo USB: CAT, audio della radio e CW", "SunSDR2 DX/PRO/QRP and MB1 with ExpertSDR3 (TCI link), FLEX-6400/6500/6600/6700, FLEX-8400/8600 and Aurora with SmartSDR v3 or v4 (network API), or Yaesu FTDX10 (also FTDX101 and FT-710) over the USB cable: CAT, radio audio and CW"));
 
             var tciHead = Head(Lang.T("Collegamento TCI (ExpertSDR3 › Opzioni › TCI)", "TCI connection (ExpertSDR3 › Options › TCI)"));
             var host = Add(Lang.T("Indirizzo", "Address"), new TextBox { Text = s.TciHost });
@@ -275,14 +275,99 @@ namespace HfSunSdr.App
             var dax = Add(Lang.T("Canale DAX", "DAX channel"), Num(Math.Clamp(s.DaxChannel, 1, 8), 1, 8, 1));
             ToolTip.SetTip(dax, Lang.T("Canale DAX per l'audio del decodificatore, se la slice non ne ha già uno (l'audio arriva in rete, non serve il programma DAX). Lo skimmer usa il DAX IQ con lo stesso numero (1–4)", "DAX channel for the decoder audio, if the slice has none yet (the audio comes over the network, the DAX program is not needed). The skimmer uses DAX IQ with the same number (1–4)"));
 
+            var yHead = Head(Lang.T("Collegamento Yaesu FTDX10 (cavo USB)", "Yaesu FTDX10 connection (USB cable)"));
+            var yVia = Add(Lang.T("CAT", "CAT"), new ComboBox { ItemsSource = new[] { Lang.T("Porta COM diretta", "Direct COM port"), "OmniRig Rig1", "OmniRig Rig2" }, SelectedIndex = Math.Clamp(s.YaesuCatVia, 0, 2) });
+            ToolTip.SetTip(yVia, Lang.T("Porta COM diretta: solo CWKey usa il CAT. OmniRig (Windows): OmniRig tiene la porta della radio e la divide con CW Skimmer, SDRuno, il log… In OmniRig scegli la radio FTDX10, la porta Enhanced e la velocità; qui solo Rig1 o Rig2",
+                "Direct COM port: only CWKey uses the CAT. OmniRig (Windows): OmniRig holds the radio port and shares it with CW Skimmer, SDRuno, the logger… Set the FTDX10, the Enhanced port and the speed in OmniRig; here only Rig1 or Rig2"));
+            // porte con il loro nome (Windows: «Silicon Labs Dual CP2105 … Enhanced/Standard COM Port»)
+            var portInfo = HfSunSdr.Yaesu.ComPorts.List();
+            if (!string.IsNullOrWhiteSpace(s.YaesuCatPort) && !portInfo.Exists(p => p.Port.Equals(s.YaesuCatPort, StringComparison.OrdinalIgnoreCase)))
+                portInfo.Add(new HfSunSdr.Yaesu.ComPortInfo(s.YaesuCatPort, Lang.T("non presente", "not present")));
+            if (!string.IsNullOrWhiteSpace(s.YaesuKeyPort) && !portInfo.Exists(p => p.Port.Equals(s.YaesuKeyPort, StringComparison.OrdinalIgnoreCase)))
+                portInfo.Add(new HfSunSdr.Yaesu.ComPortInfo(s.YaesuKeyPort, Lang.T("non presente", "not present")));
+            int PortIndex(string port) => portInfo.FindIndex(p => p.Port.Equals(port, StringComparison.OrdinalIgnoreCase));
+            // nessuna porta scelta: la Enhanced del FTDX10, se c'è
+            int catIndex = string.IsNullOrWhiteSpace(s.YaesuCatPort) ? portInfo.FindIndex(p => p.IsEnhanced) : PortIndex(s.YaesuCatPort);
+            var yCat = Add(Lang.T("Porta CAT", "CAT port"), new ComboBox { ItemsSource = portInfo, SelectedIndex = catIndex });
+            ToolTip.SetTip(yCat, Lang.T("La «Enhanced COM Port» del FTDX10 (Windows: Gestione dispositivi › Porte, «Silicon Labs Dual CP2105 … Enhanced COM Port»)", "The FTDX10 \"Enhanced COM Port\" (Windows: Device Manager › Ports, \"Silicon Labs Dual CP2105 … Enhanced COM Port\")"));
+            int[] yBauds = { 4800, 9600, 19200, 38400 };
+            var yBaud = Add(Lang.T("Velocità (baud)", "Speed (baud)"), new ComboBox { ItemsSource = yBauds, SelectedIndex = Math.Max(0, Array.IndexOf(yBauds, s.YaesuBaud)) });
+            ToolTip.SetTip(yBaud, Lang.T("La stessa del menu della radio OPERATION SETTING › GENERAL › CAT RATE", "The same as the radio menu OPERATION SETTING › GENERAL › CAT RATE"));
+            var keyPorts = new System.Collections.Generic.List<object> { Lang.T("Keyer della radio (CAT)", "Radio keyer (CAT)") };
+            keyPorts.AddRange(portInfo);
+            var yKey = Add(Lang.T("Trasmissione CW", "CW transmit"), new ComboBox { ItemsSource = keyPorts, SelectedIndex = string.IsNullOrWhiteSpace(s.YaesuKeyPort) ? 0 : PortIndex(s.YaesuKeyPort) + 1 });
+            ToolTip.SetTip(yKey, Lang.T("Keyer della radio: il testo va nella memoria del keyer del FTDX10 via CAT (a pezzi di 50 caratteri; il break-in della radio va acceso). " +
+                "Oppure una porta COM, di solito la «Standard COM Port»: il programma manipola KEY e PTT su DTR o RTS come scegli qui sotto",
+                "Radio keyer: the text goes into the FTDX10 keyer memory via CAT (in 50-character pieces; turn on the radio break-in). " +
+                "Or a COM port, usually the \"Standard COM Port\": the program drives KEY and PTT on DTR or RTS as chosen below"));
+            var yMem = Add(Lang.T("Memoria del keyer", "Keyer memory"), new ComboBox { ItemsSource = new[] { "1", "2", "3", "4", "5" }, SelectedIndex = Math.Clamp(s.YaesuKeyerMemory, 1, 5) - 1 });
+            ToolTip.SetTip(yMem, Lang.T("Con il keyer della radio: la memoria (MEM 1–5) dove va il testo. Il messaggio che c'era viene letto prima e rimesso quando la radio torna in ricezione; meglio comunque sceglierne una che non usi",
+                "With the radio keyer: the memory (MEM 1–5) the text goes into. Its message is read first and put back when the radio returns to receive; better still pick one you do not use"));
+            var yLine = Add(Lang.T("KEY (manipolazione)", "KEY (keying)"), new ComboBox { ItemsSource = new[] { "DTR", "RTS" }, SelectedIndex = s.YaesuKeyRts ? 1 : 0 });
+            ToolTip.SetTip(yLine, Lang.T("La linea che manipola il CW; sulla radio lo stesso nel menu di KEYING della porta USB", "The line that keys the CW; on the radio the same in the USB port KEYING menu"));
+            var yPtt = Add("PTT", new ComboBox { ItemsSource = new[] { Lang.T("CAT (TX1)", "CAT (TX1)"), "DTR", "RTS", Lang.T("Nessuno (break-in della radio)", "None (radio break-in)") }, SelectedIndex = Math.Clamp(s.YaesuPtt, 0, 3) });
+            ToolTip.SetTip(yPtt, Lang.T("Come passa in trasmissione prima del primo segno (poi aspetta il «Ritardo PTT → CW»): comando CAT, l'altra linea della stessa porta (sulla radio il PTT della porta USB sulla stessa linea) o nessuno se basta il break-in. KEY e PTT non possono stare sulla stessa linea",
+                "How it switches to transmit before the first element (then waits the \"PTT → CW delay\"): CAT command, the other line of the same port (on the radio the USB port PTT on the same line) or none if break-in is enough. KEY and PTT cannot share a line"));
+            // KEY e PTT su linee diverse: se coincidono il PTT va sull'altra
+            void FixPtt(bool keyChanged)
+            {
+                int key = yLine.SelectedIndex + 1;   // 1 DTR, 2 RTS come PttMode
+                if (yPtt.SelectedIndex != key) return;
+                if (keyChanged) yPtt.SelectedIndex = key == 1 ? 2 : 1;
+                else yLine.SelectedIndex = key == 1 ? 1 : 0;
+            }
+            yLine.SelectionChanged += (_, _) => FixPtt(true);
+            yPtt.SelectionChanged += (_, _) => FixPtt(false);
+            FixPtt(true);
+            var audioNames = SoundCard.InputNames();
+            audioNames.Insert(0, Lang.T($"Automatica («{SoundCard.YaesuCodec}»)", $"Automatic (\"{SoundCard.YaesuCodec}\")"));
+            if (!string.IsNullOrWhiteSpace(s.YaesuAudio) && !audioNames.Contains(s.YaesuAudio)) audioNames.Add(s.YaesuAudio);
+            var yAudio = Add(Lang.T("Audio della radio", "Radio audio"), new ComboBox { ItemsSource = audioNames, SelectedIndex = string.IsNullOrWhiteSpace(s.YaesuAudio) ? 0 : audioNames.IndexOf(s.YaesuAudio) });
+            ToolTip.SetTip(yAudio, Lang.T("La scheda audio USB del FTDX10 per il decodificatore. Il ricevitore va in CW con il filtro stretto", "The FTDX10 USB sound card for the decoder. The receiver should be in CW with a narrow filter"));
+
+            var iqNames = SoundCard.InputNames();
+            iqNames.Insert(0, Lang.T("Nessuno (niente skimmer)", "None (no skimmer)"));
+            iqNames.Insert(1, Lang.T("SDRplay RSP diretto (SDRplay API)", "SDRplay RSP direct (SDRplay API)"));
+            if (!string.IsNullOrWhiteSpace(s.YaesuIqDevice) && !iqNames.Contains(s.YaesuIqDevice)) iqNames.Add(s.YaesuIqDevice);
+            var yIq = Add(Lang.T("IQ dell'SDR (tap RF)", "SDR IQ (RF tap)"), new ComboBox { ItemsSource = iqNames, SelectedIndex = string.IsNullOrWhiteSpace(s.YaesuIqDevice) ? 0 : s.IqFromSdrPlay ? 1 : iqNames.IndexOf(s.YaesuIqDevice) });
+            ToolTip.SetTip(yIq, Lang.T("Per lo skimmer: la scheda (di solito un cavo audio virtuale, VAC o VB-Cable) dove il programma dell'SDR sul tap RF manda l'IQ stereo, come per CW Skimmer. Sinistro = I, destro = Q; se le frequenze escono a specchio accendi «Spettro rovesciato» nelle impostazioni dello skimmer. La larghezza (48/96/192 kHz) è quella dello skimmer",
+                "For the skimmer: the sound card (usually a virtual audio cable, VAC or VB-Cable) where the program of the SDR on the RF tap sends stereo IQ, as for CW Skimmer. Left = I, right = Q; if frequencies come out mirrored turn on \"Inverted spectrum\" in the skimmer settings. The width (48/96/192 kHz) is the skimmer one"));
+            var yCenter = Add(Lang.T("Centro dell'SDR (kHz)", "SDR centre (kHz)"), Num(s.YaesuSdrCenterHz / 1000.0, 0, 60000, 1, "0.000"));
+            ToolTip.SetTip(yCenter, Lang.T("La frequenza centrale (LO) impostata nel programma dell'SDR, per esempio 14040. 0 = la stessa del VFO A del FTDX10, se il programma dell'SDR resta centrato sulla radio",
+                "The centre frequency (LO) set in the SDR program, for example 14040. 0 = the same as the FTDX10 VFO A, if the SDR program stays centred on the radio"));
+            var yCal = Add(Lang.T("Correzione SDR (Hz)", "SDR correction (Hz)"), Num(s.YaesuSdrCalHz, -20000, 20000, 1));
+            ToolTip.SetTip(yCal, Lang.T("Se una stazione nota appare spostata nello skimmer, scrivi qui la differenza (frequenza vera − frequenza mostrata)", "If a known station appears shifted in the skimmer, enter the difference here (true frequency − shown frequency)"));
+
+            var rspLna = Add(Lang.T("SDRplay: LNA", "SDRplay: LNA"), Num(s.RspLna, 0, 9, 1));
+            ToolTip.SetTip(rspLna, Lang.T("Stato LNA: 0 = guadagno massimo; sull'RSP1A in HF da 0 a 6. Con l'antenna in comune con la radio di solito 2–4", "LNA state: 0 = maximum gain; on the RSP1A in HF 0 to 6. With the antenna shared with the radio usually 2–4"));
+            var rspGr = Add(Lang.T("SDRplay: riduzione guadagno (dB)", "SDRplay: gain reduction (dB)"), Num(s.RspGainReduction, 20, 59, 1));
+            var rspAgc = Add(Lang.T("SDRplay: AGC", "SDRplay: AGC"), new CheckBox { IsChecked = s.RspAgc, Content = Lang.T("guadagno automatico (se no fisso, meglio per lo skimmer)", "automatic gain (otherwise fixed, better for the skimmer)") });
+            var rspPpm = Add(Lang.T("SDRplay: correzione (ppm)", "SDRplay: correction (ppm)"), Num(s.RspPpm, -100, 100, 0.1, "0.0"));
+            ToolTip.SetTip(rspPpm, Lang.T("Errore del quarzo dell'RSP: se una stazione nota appare spostata di Δ Hz a F MHz, ppm = Δ / F", "RSP crystal error: if a known station appears Δ Hz off at F MHz, ppm = Δ / F"));
+            var rspNotch = Add(Lang.T("SDRplay: notch broadcast", "SDRplay: broadcast notch"), new CheckBox { IsChecked = s.RspNotch, Content = Lang.T("filtri AM/FM/DAB dell'RSP1A", "RSP1A AM/FM/DAB filters") });
+            var rspRows = new Control[] { rspLna, rspGr, rspAgc, rspPpm, rspNotch };
+
             var tciRows = new Control[] { tciHead, host, port, rx };
             var flexRows = new Control[] { flexHead, flexHost, flexPort, slice, dax };
+            var yaesuRows = new Control[] { yHead, yVia, yCat, yBaud, yKey, yLine, yPtt, yAudio, yIq, yCenter, yCal };
             void ShowRadio()
             {
-                bool flex = radio.SelectedIndex == 1;
-                foreach (var c in tciRows) SetRowVisible(c, !flex);
-                foreach (var c in flexRows) SetRowVisible(c, flex);
+                int kind = radio.SelectedIndex;
+                foreach (var c in tciRows) SetRowVisible(c, kind == 0);
+                foreach (var c in flexRows) SetRowVisible(c, kind == 1);
+                foreach (var c in yaesuRows) SetRowVisible(c, kind == 2);
+                SetRowVisible(yLine, kind == 2 && yKey.SelectedIndex > 0);
+                SetRowVisible(yPtt, kind == 2 && yKey.SelectedIndex > 0);
+                SetRowVisible(yCat, kind == 2 && yVia.SelectedIndex == 0);
+                SetRowVisible(yBaud, kind == 2 && yVia.SelectedIndex == 0);
+                // SDRplay diretto: il centro lo decide il programma (segue la radio); con un cavo audio si scrive
+                SetRowVisible(yCenter, kind == 2 && yIq.SelectedIndex > 1);
+                SetRowVisible(yCal, kind == 2 && yIq.SelectedIndex > 1);
+                foreach (var c in rspRows) SetRowVisible(c, kind == 2 && yIq.SelectedIndex == 1);
             }
+            yIq.SelectionChanged += (_, _) => ShowRadio();
+            yVia.SelectionChanged += (_, _) => ShowRadio();
+            yKey.SelectionChanged += (_, _) => ShowRadio();
             radio.SelectionChanged += (_, _) => ShowRadio();
             ShowRadio();
 
@@ -321,12 +406,12 @@ namespace HfSunSdr.App
             var logPort = Add(Lang.T("Porta UDP", "UDP port"), Num(s.LogUdpPort, 1, 65535, 1));
             var logFile = Add(Lang.T("File ADIF", "ADIF file"), new TextBox { Text = s.LogFile, Watermark = Lang.T($"Documenti › {HfSunSdr.Brand.Name} › {HfSunSdr.Brand.AdiFile}", $"Documents › {HfSunSdr.Brand.Name} › {HfSunSdr.Brand.AdiFile}") });
             ToolTip.SetTip(logFile, Lang.T("Ogni QSO si aggiunge anche a questo file: si importa in qualunque log se l'invio UDP non è arrivato", "Every QSO is also appended to this file: any logger can import it if the UDP send did not arrive"));
-            ToolTip.SetTip(ptt, Lang.T("Attesa tra il passaggio in trasmissione e il primo segno CW, per dare tempo ai relè di amplificatore e antenna (" + (s.IsFlex ? "su un Flex si regola in SmartSDR: Settings › Radio Setup › TX › TX Delay" : "CW_MACROS_DELAY di ExpertSDR3") + ")", "Wait between switching to transmit and the first CW element, to give amplifier and antenna relays time (" + (s.IsFlex ? "on a Flex it is set in SmartSDR: Settings › Radio Setup › TX › TX Delay" : "ExpertSDR3 CW_MACROS_DELAY") + ")"));
+            ToolTip.SetTip(ptt, Lang.T("Attesa tra il passaggio in trasmissione e il primo segno CW, per dare tempo ai relè di amplificatore e antenna (" + (s.IsYaesu ? "FTDX10: vale con DTR/RTS; con il keyer della radio conta il break-in della radio" : s.IsFlex ? "su un Flex si regola in SmartSDR: Settings › Radio Setup › TX › TX Delay" : "CW_MACROS_DELAY di ExpertSDR3") + ")", "Wait between switching to transmit and the first CW element, to give amplifier and antenna relays time (" + (s.IsYaesu ? "FTDX10: applies with DTR/RTS; with the radio keyer the radio break-in counts" : s.IsFlex ? "on a Flex it is set in SmartSDR: Settings › Radio Setup › TX › TX Delay" : "ExpertSDR3 CW_MACROS_DELAY") + ")"));
 
             Head(Lang.T("Decodificatore", "Decoder"));
             var deep = Add(Lang.T("Motore", "Engine"), new CheckBox { IsChecked = s.UseDeep, Content = Lang.T("DeepCW, rete neurale (se no: classico)", "DeepCW neural network (otherwise: classic)") });
             ToolTip.SetTip(deep, Lang.T("DeepCW sbaglia molto meno con rumore, QSB e stazioni vicine; il testo arriva con circa 2 secondi di ritardo", "DeepCW makes far fewer errors with noise, QSB and nearby stations; the text arrives about 2 seconds late"));
-            var autoPitch = Add(Lang.T("Pitch dalla radio", "Pitch from the radio"), new CheckBox { IsChecked = s.AutoPitch, Content = s.IsFlex ? Lang.T("dal pitch CW di SmartSDR", "from the SmartSDR CW pitch") : Lang.T("dal filtro di ricezione di ExpertSDR3", "from the ExpertSDR3 receive filter") });
+            var autoPitch = Add(Lang.T("Pitch dalla radio", "Pitch from the radio"), new CheckBox { IsChecked = s.AutoPitch, Content = s.IsYaesu ? Lang.T("dal pitch CW del FTDX10 (KP)", "from the FTDX10 CW pitch (KP)") : s.IsFlex ? Lang.T("dal pitch CW di SmartSDR", "from the SmartSDR CW pitch") : Lang.T("dal filtro di ricezione di ExpertSDR3", "from the ExpertSDR3 receive filter") });
             var pitch = Add("Pitch CW (Hz)", Num(s.PitchHz, 200, 1500, 10));
             var track = Add(Lang.T("Aggancio automatico", "Automatic lock"), new CheckBox { IsChecked = s.AutoTrack, Content = Lang.T("segue il segnale vicino al pitch", "follows the signal near the pitch") });
             var thr = Add(Lang.T("Soglia (classico, 0,25–0,75)", "Threshold (classic, 0.25–0.75)"), Num(s.Threshold, 0.25, 0.75, 0.05, "0.00"));
@@ -416,7 +501,23 @@ namespace HfSunSdr.App
             var cancel = new Button { Content = Lang.T("Annulla", "Cancel"), IsCancel = true };
             ok.Click += (_, _) =>
             {
-                s.Radio = radio.SelectedIndex == 1 ? "flex" : "sunsdr";
+                s.Radio = radio.SelectedIndex switch { 1 => "flex", 2 => "yaesu", _ => "sunsdr" };
+                s.YaesuCatPort = yCat.SelectedItem is HfSunSdr.Yaesu.ComPortInfo cp ? cp.Port : s.YaesuCatPort;
+                s.YaesuCatVia = Math.Max(0, yVia.SelectedIndex);
+                s.YaesuBaud = yBaud.SelectedItem is int yb ? yb : 4800;
+                s.YaesuKeyPort = yKey.SelectedItem is HfSunSdr.Yaesu.ComPortInfo kp ? kp.Port : "";
+                s.YaesuKeyRts = yLine.SelectedIndex == 1;
+                s.YaesuPtt = Math.Max(0, yPtt.SelectedIndex);
+                s.YaesuKeyerMemory = Math.Max(0, yMem.SelectedIndex) + 1;
+                s.YaesuAudio = yAudio.SelectedIndex > 0 ? yAudio.SelectedItem as string ?? "" : "";
+                s.YaesuIqDevice = yIq.SelectedIndex switch { 0 => "", 1 => HfSunSdr.Settings.AppSettings.SdrPlayDevice, _ => yIq.SelectedItem as string ?? "" };
+                s.RspLna = (int)(rspLna.Value ?? 3);
+                s.RspGainReduction = (int)(rspGr.Value ?? 40);
+                s.RspAgc = rspAgc.IsChecked == true;
+                s.RspPpm = (double)(rspPpm.Value ?? 0);
+                s.RspNotch = rspNotch.IsChecked == true;
+                s.YaesuSdrCenterHz = (long)Math.Round((double)(yCenter.Value ?? 0) * 1000);
+                s.YaesuSdrCalHz = (int)(yCal.Value ?? 0);
                 s.TciHost = (host.Text ?? "127.0.0.1").Trim();
                 s.TciPort = (int)(port.Value ?? 40001);
                 s.Receiver = (int)(rx.Value ?? 0);
