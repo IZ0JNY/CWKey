@@ -90,7 +90,16 @@ namespace HfSunSdr.Yaesu
         /// Porta CAT automatica: prova le porte (prima quelle che si chiamano «Enhanced», salta le «Standard») e le
         /// velocità del menu «CAT RATE» (prima quella scelta), con «ID;»; usa la prima porta dove risponde una radio Yaesu.
         /// </summary>
+        /// <summary>Porta e velocità che <see cref="Find"/> sta provando adesso («COM5 · 19200»); null quando non cerca. Per la riga di stato.</summary>
+        public static volatile string? Probing;
+
         public static SerialCatLink Find(int baud, int waitMs = 300)
+        {
+            try { return FindCore(baud, waitMs); }
+            finally { Probing = null; }
+        }
+
+        private static SerialCatLink FindCore(int baud, int waitMs)
         {
             var ports = ComPorts.List();
             ports.RemoveAll(p => p.IsStandard);
@@ -101,6 +110,7 @@ namespace HfSunSdr.Yaesu
                 foreach (int b in bauds)
                 {
                     SerialCatLink? link = null;
+                    Probing = $"{p.Port} · {b.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
                     try
                     {
                         link = new SerialCatLink(p.Port, b);

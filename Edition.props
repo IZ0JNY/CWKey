@@ -19,7 +19,7 @@
     <BaseOutputPath>bin-old\</BaseOutputPath>
   </PropertyGroup>
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-old/**;bin-old/**;obj-icom/**;bin-icom/**;obj-flex/**;bin-flex/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-old/**;bin-old/**;obj-icom/**;bin-icom/**;obj-flex/**;bin-flex/**;obj-yaesu/**;bin-yaesu/**</DefaultItemExcludes>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Edition)' == 'ICOM'">
     <DefineConstants>$(DefineConstants);ICOM</DefineConstants>
@@ -31,5 +31,11 @@
     <DefineConstants>$(DefineConstants);FLEX</DefineConstants>
     <BaseIntermediateOutputPath>obj-flex\</BaseIntermediateOutputPath>
     <BaseOutputPath>bin-flex\</BaseOutputPath>
+  </PropertyGroup>
+  <!-- CWK for Yaesu (Yaesu edition, DA6NEL): solo Yaesu via CAT: dotnet publish ... -p:Edition=YAESU -->
+  <PropertyGroup Condition="'$(Edition)' == 'YAESU'">
+    <DefineConstants>$(DefineConstants);YAESU</DefineConstants>
+    <BaseIntermediateOutputPath>obj-yaesu\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-yaesu\</BaseOutputPath>
   </PropertyGroup>
 </Project>

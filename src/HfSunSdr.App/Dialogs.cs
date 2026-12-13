@@ -110,8 +110,34 @@ namespace HfSunSdr.App
             };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 6, 0, 6) };
             buttons.Children.Add(save); buttons.Children.Add(cancel);
+            // CQ automatico (F1): pausa, limiti, fermarsi alla risposta (Yaesu edition)
+            NumericUpDown Num(int v, int min, int max) => new() { Value = v, Minimum = min, Maximum = max, Increment = 1, FormatString = "0", Width = 110, FontSize = 12, Margin = new Thickness(0, 1, 6, 1) };
+            var cqPause = Num(s.CqPauseS, 2, 60); var cqCalls = Num(s.CqMaxCalls, 1, 99); var cqMin = Num(s.CqMaxMin, 1, 60);
+            cqPause.ValueChanged += (_, _) => { s.CqPauseS = (int)(cqPause.Value ?? 5); Changed?.Invoke(); };
+            cqCalls.ValueChanged += (_, _) => { s.CqMaxCalls = (int)(cqCalls.Value ?? 10); Changed?.Invoke(); };
+            cqMin.ValueChanged += (_, _) => { s.CqMaxMin = (int)(cqMin.Value ?? 10); Changed?.Invoke(); };
+            var cqAnswer = new CheckBox { IsChecked = s.CqStopOnAnswer, FontSize = 12, Content = Lang.T("Fermarsi quando qualcuno risponde (il nominativo va nella casella)", "Stop when someone answers (the callsign goes into the box)", "Detenerse cuando alguien responde (el indicativo va a la casilla)", "S'arrêter quand quelqu'un répond (l'indicatif va dans la case)", "Остановиться, когда кто-то ответит (позывной попадёт в поле)", "Stoppen, wenn jemand antwortet (Rufzeichen kommt ins Feld)") };
+            cqAnswer.IsCheckedChanged += (_, _) => { s.CqStopOnAnswer = cqAnswer.IsChecked == true; Changed?.Invoke(); };
+            var cqGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*"), Margin = new Thickness(0, 2, 0, 0) };
+            void CqRow(int r, string label, Control box, string unit)
+            {
+                cqGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                var l = new TextBlock { Text = label, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+                var u = new TextBlock { Text = unit, FontSize = 11, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center };
+                Grid.SetRow(l, r); Grid.SetRow(box, r); Grid.SetRow(u, r); Grid.SetColumn(box, 1); Grid.SetColumn(u, 2);
+                cqGrid.Children.Add(l); cqGrid.Children.Add(box); cqGrid.Children.Add(u);
+            }
+            CqRow(0, Lang.T("Pausa d'ascolto", "Listening pause", "Pausa de escucha", "Pause d'écoute", "Пауза для приёма", "Hörpause"), cqPause, Lang.T("secondi dopo ogni chiamata", "seconds after each call", "segundos tras cada llamada", "secondes après chaque appel", "секунд после каждого вызова", "Sekunden nach jedem Ruf"));
+            CqRow(1, Lang.T("Al massimo", "At most", "Como máximo", "Au plus", "Не более", "Höchstens"), cqCalls, Lang.T("chiamate", "calls", "llamadas", "appels", "вызовов", "Rufe"));
+            CqRow(2, Lang.T("Al massimo", "At most", "Como máximo", "Au plus", "Не более", "Höchstens"), cqMin, Lang.T("minuti", "minutes", "minutos", "minutes", "минут", "Minuten"));
+            var cqBox = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+            cqBox.Children.Add(new TextBlock { Text = Lang.T("CQ automatico (F1)", "CQ automatic (F1)", "CQ automático (F1)", "CQ automatique (F1)", "Авто-CQ (F1)", "CQ-Automatik (F1)"), FontSize = 13, FontWeight = FontWeight.SemiBold });
+            cqBox.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 10, Foreground = Brushes.Gray, Margin = new Thickness(0, 2, 0, 2),
+                Text = Lang.T("Il ↻ nel tasto F1 (o Ctrl + F1) ripete F1 con una pausa d'ascolto. Esc, testo, un'altra macro, la sintonia o il log lo fermano.", "The ↻ in the F1 key (or Ctrl + F1) repeats F1 with a listening pause. Esc, typing, another macro, tuning or logging stops it.", "El ↻ de la tecla F1 (o Ctrl + F1) repite F1 con una pausa de escucha. Esc, escribir, otra macro, sintonizar o registrar lo detienen.", "Le ↻ de la touche F1 (ou Ctrl + F1) répète F1 avec une pause d'écoute. Échap, la saisie, une autre macro, l'accord ou le log l'arrêtent.", "↻ на кнопке F1 (или Ctrl + F1) повторяет F1 с паузой для приёма. Esc, ввод текста, другой макрос, перестройка или запись в журнал останавливают.", "Das ↻ in der F1-Taste (oder Strg + F1) wiederholt F1 mit Hörpause. Esc, Tippen, ein anderes Makro, Abstimmen oder Loggen stoppt.") });
+            cqBox.Children.Add(cqGrid);
+            cqBox.Children.Add(cqAnswer);
             var root = new StackPanel();
-            root.Children.AddRange(new Control[] { bar, g, help });
+            root.Children.AddRange(new Control[] { bar, g, help, cqBox });
             var dock = new DockPanel();
             DockPanel.SetDock(buttons, Dock.Bottom);
             dock.Children.Add(buttons);
@@ -254,7 +280,7 @@ namespace HfSunSdr.App
     /// <summary>Testi per chi sceglie lo Yaesu FTDX10: come collegarlo e il suo limite (solo audio, niente I/Q).</summary>
     public static class Ftdx10Text
     {
-        public static string Head => Lang.T("Collegamento Yaesu FTDX10 (USB, CAT)", "Yaesu FTDX10 connection (USB, CAT)", "Conexión Yaesu FTDX10 (USB, CAT)", "Connexion Yaesu FTDX10 (USB, CAT)", "Подключение Yaesu FTDX10 (USB, CAT)", "Yaesu FTDX10 Verbindung (USB, CAT)");
+        public static string Head => Lang.T("Collegamento Yaesu (USB, CAT)", "Yaesu connection (USB, CAT)", "Conexión Yaesu (USB, CAT)", "Connexion Yaesu (USB, CAT)", "Подключение Yaesu (USB, CAT)", "Yaesu-Verbindung (USB, CAT)") + (HfSunSdr.Brand.YaesuModel.Length > 0 ? Lang.T(" · trovata: ", " · found: ", " · encontrada: ", " · trouvée : ", " · найден: ", " · gefunden: ") + HfSunSdr.Brand.YaesuModel : "");
         public static string Help => Lang.T(
             $"Un solo cavo USB tra la radio e il PC (driver «CP210x» di Silicon Labs installato): la radio dà due porte COM (Enhanced e Standard) e la scheda audio «USB Audio CODEC». {HfSunSdr.Brand.Name} trova da solo la porta CAT e prende l'audio dalla radio. La velocità del menu della radio «CAT RATE» deve essere la stessa di ⚙ › Radio (38400 se non la cambi). Le macro CW partono dal keyer della radio: tieni acceso il break-in.",
             $"A single USB cable between the radio and the PC (Silicon Labs \"CP210x\" driver installed): the radio shows two COM ports (Enhanced and Standard) and the \"USB Audio CODEC\" sound card. {HfSunSdr.Brand.Name} finds the CAT port by itself and takes the audio from the radio. The speed of the radio menu \"CAT RATE\" must be the same as in ⚙ › Radio (38400 unless you change it). CW macros are sent by the radio keyer: keep break-in on.",
@@ -263,19 +289,19 @@ namespace HfSunSdr.App
             $"Один USB-кабель между трансивером и ПК (установлен драйвер Silicon Labs «CP210x»): трансивер даёт два COM-порта (Enhanced и Standard) и звуковую карту «USB Audio CODEC». {HfSunSdr.Brand.Name} сам находит CAT-порт и берёт звук от трансивера. Скорость в меню трансивера «CAT RATE» должна совпадать с ⚙ › Трансивер (38400, если не меняли). CW-макросы передаёт ключ трансивера: держите break-in включённым.",
             $"Ein einziges USB-Kabel zwischen Funkgerät und PC (Silicon-Labs-Treiber «CP210x» installiert): das Funkgerät zeigt zwei COM-Ports (Enhanced und Standard) und die Soundkarte «USB Audio CODEC». {HfSunSdr.Brand.Name} findet den CAT-Port selbst und nimmt das Audio vom Funkgerät. Die Geschwindigkeit im Menü des Funkgeräts «CAT RATE» muss dieselbe sein wie in ⚙ › Funkgerät (38400, wenn du sie nicht änderst). CW-Makros sendet der Keyer des Funkgeräts: lass Break-in eingeschaltet.");
         public static string Limit => Lang.T(
-            "Attenzione: il FTDX10 manda al PC solo l'audio, non l'I/Q. La decodifica funziona sulle stazioni dentro il filtro della radio; lo skimmer su tutta la banda non c'è.",
-            "Note: the FTDX10 sends only audio to the PC, not I/Q. Decoding works on the stations inside the radio filter; there is no full-band skimmer.",
-            "Atención: el FTDX10 envía al PC solo el audio, no el I/Q. La decodificación funciona con las estaciones dentro del filtro de la radio; no hay skimmer de toda la banda.",
-            "Attention : le FTDX10 n'envoie au PC que l'audio, pas l'I/Q. Le décodage fonctionne sur les stations dans le filtre de la radio ; il n'y a pas de skimmer sur toute la bande.",
-            "Внимание: FTDX10 передаёт на ПК только звук, без I/Q. Декодирование работает по станциям внутри фильтра трансивера; скиммера по всему диапазону нет.",
-            "Achtung: der FTDX10 sendet nur Audio an den PC, kein I/Q. Die Dekodierung arbeitet mit den Stationen im Filter des Funkgeräts; einen Skimmer über das ganze Band gibt es nicht.");
+            "Attenzione: lo Yaesu (FTDX10, FTDX101, FT-710) manda al PC solo l'audio, non l'I/Q. La decodifica funziona sulle stazioni dentro il filtro della radio; lo skimmer su tutta la banda non c'è.",
+            "Note: the Yaesu (FTDX10, FTDX101, FT-710) sends only audio to the PC, not I/Q. Decoding works on the stations inside the radio filter; there is no full-band skimmer.",
+            "Atención: la Yaesu (FTDX10, FTDX101, FT-710) envía al PC solo el audio, no el I/Q. La decodificación funciona con las estaciones dentro del filtro de la radio; no hay skimmer de toda la banda.",
+            "Attention : la Yaesu (FTDX10, FTDX101, FT-710) n'envoie au PC que l'audio, pas l'I/Q. Le décodage fonctionne sur les stations dans le filtre de la radio ; il n'y a pas de skimmer sur toute la bande.",
+            "Внимание: Yaesu (FTDX10, FTDX101, FT-710) передаёт на ПК только звук, без I/Q. Декодирование работает по станциям внутри фильтра трансивера; скиммера по всему диапазону нет.",
+            "Achtung: das Yaesu (FTDX10, FTDX101, FT-710) sendet nur Audio an den PC, kein I/Q. Die Dekodierung arbeitet mit den Stationen im Filter des Funkgeräts; einen Skimmer über das ganze Band gibt es nicht.");
         public static string Hint => Lang.T(
-            "FTDX10 non trovato: cavo USB collegato e «CAT RATE» uguale? (passa sopra per l'aiuto)",
-            "FTDX10 not found: USB cable connected and same \"CAT RATE\"? (hover for help)",
-            "FTDX10 no encontrada: ¿cable USB conectado y mismo «CAT RATE»? (pasa el ratón para ayuda)",
-            "FTDX10 introuvable : câble USB branché et même «CAT RATE» ? (survolez pour l'aide)",
-            "FTDX10 не найден: USB-кабель подключён и «CAT RATE» совпадает? (наведите для подсказки)",
-            "FTDX10 nicht gefunden: USB-Kabel angeschlossen und gleiche «CAT RATE»? (Maus darüber für Hilfe)");
+            "Radio Yaesu non trovata: cavo USB collegato e «CAT RATE» uguale? (passa sopra per l'aiuto)",
+            "Yaesu radio not found: USB cable connected and same \"CAT RATE\"? (hover for help)",
+            "Radio Yaesu no encontrada: ¿cable USB conectado y mismo «CAT RATE»? (pasa el ratón para ayuda)",
+            "Radio Yaesu introuvable : câble USB branché et même «CAT RATE» ? (survolez pour l'aide)",
+            "Трансивер Yaesu не найден: USB-кабель подключён и «CAT RATE» совпадает? (наведите для подсказки)",
+            "Yaesu-Funkgerät nicht gefunden: USB-Kabel angeschlossen und gleiche «CAT RATE»? (Maus darüber für Hilfe)");
         public static string Steps => Lang.T(
             "1. Accendi la radio e collega il cavo USB (driver «CP210x» di Silicon Labs installato).\n2. Guarda nella radio il menu «CAT RATE» e metti la stessa velocità in ⚙ › Radio.\n3. Porta CAT: lascia Automatica, oppure scegli quella che si chiama «Enhanced COM Port».\n4. Chiudi gli altri programmi che usano la stessa porta (log, CW Skimmer).",
             "1. Switch on the radio and connect the USB cable (Silicon Labs \"CP210x\" driver installed).\n2. Check the radio menu \"CAT RATE\" and set the same speed in ⚙ › Radio.\n3. CAT port: leave Automatic, or choose the one called \"Enhanced COM Port\".\n4. Close other programs using the same port (logger, CW Skimmer).",
@@ -829,7 +855,11 @@ namespace HfSunSdr.App
             foreach (var pi in yPortList) { yPorts.Add(pi.Label); yPortKeys.Add(pi.Port); }
             if (!string.IsNullOrWhiteSpace(s.YaesuCatPort) && !yPortKeys.Contains(s.YaesuCatPort)) { yPorts.Add(s.YaesuCatPort); yPortKeys.Add(s.YaesuCatPort); }
             var yCat = Add(Lang.T("Porta CAT", "CAT port", "Puerto CAT", "Port CAT", "CAT-порт", "CAT-Port"), new ComboBox { ItemsSource = yPorts, SelectedIndex = Math.Max(0, yPortKeys.IndexOf(s.YaesuCatPort ?? "")) });
-            ToolTip.SetTip(yCat, Lang.T("La «Enhanced COM Port» del cavo USB della radio. Automatica: CWKey prova le porte e usa quella dove risponde il FTDX10", "The \"Enhanced COM Port\" of the radio USB cable. Automatic: CWKey tries the ports and uses the one where the FTDX10 answers", "El «Enhanced COM Port» del cable USB de la radio. Automático: CWKey prueba los puertos y usa aquel en el que responde el FTDX10", "Le «Enhanced COM Port» du câble USB de la radio. Automatique : CWKey essaie les ports et utilise celui où le FTDX10 répond", "«Enhanced COM Port» USB-кабеля трансивера. Автоматически: CWKey перебирает порты и использует тот, где отвечает FTDX10", "Der «Enhanced COM Port» des USB-Kabels des Funkgeräts. Automatisch: CWKey probiert die Ports und nimmt den, an dem der FTDX10 antwortet"));
+            // porta trovata da sola e salvata (Yaesu edition): lo si dice sotto la casella
+            if (HfSunSdr.Brand.OnlyYaesu && !string.IsNullOrWhiteSpace(s.YaesuCatPort))
+                Add("", new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(0x3F, 0xB9, 0x50)),
+                    Text = Lang.T("Trovata da sola e salvata. «Automatica» per cercarla di nuovo (per esempio con un'altra radio).", "Found automatically and saved. Choose \"Automatic\" to search again (for example with another radio).", "Encontrado automáticamente y guardado. «Automático» para buscarlo de nuevo (por ejemplo con otra radio).", "Trouvé automatiquement et enregistré. «Automatique» pour le chercher à nouveau (par exemple avec une autre radio).", "Найден автоматически и сохранён. «Автоматически» — искать снова (например, с другим трансивером).", "Automatisch gefunden und gespeichert. «Automatisch» wählen, um neu zu suchen (z. B. mit einem anderen Funkgerät).") });
+            ToolTip.SetTip(yCat, Lang.T("La «Enhanced COM Port» del cavo USB della radio. Automatica: CWKey prova le porte e usa quella dove risponde la radio Yaesu", "The \"Enhanced COM Port\" of the radio USB cable. Automatic: CWKey tries the ports and uses the one where the Yaesu radio answers", "El «Enhanced COM Port» del cable USB de la radio. Automático: CWKey prueba los puertos y usa aquel en el que responde la radio Yaesu", "Le «Enhanced COM Port» du câble USB de la radio. Automatique : CWKey essaie les ports et utilise celui où le FTDX10 répond", "«Enhanced COM Port» USB-кабеля трансивера. Автоматически: CWKey перебирает порты и использует тот, где отвечает FTDX10", "Der «Enhanced COM Port» des USB-Kabels des Funkgeräts. Automatisch: CWKey probiert die Ports und nimmt den, an dem der FTDX10 antwortet"));
             int[] yBauds = { 4800, 9600, 19200, 38400 };
             var yBaud = Add(Lang.T("Velocità (CAT RATE)", "Speed (CAT RATE)", "Velocidad (CAT RATE)", "Vitesse (CAT RATE)", "Скорость (CAT RATE)", "Geschwindigkeit (CAT RATE)"), new ComboBox { ItemsSource = yBauds, SelectedIndex = Array.IndexOf(yBauds, s.YaesuBaud) is int bi && bi >= 0 ? bi : 3 });
             ToolTip.SetTip(yBaud, Lang.T("La stessa del menu della radio «CAT RATE»", "The same as the radio menu \"CAT RATE\"", "La misma que el menú de la radio «CAT RATE»", "La même que le menu de la radio «CAT RATE»", "Та же, что в меню трансивера «CAT RATE»", "Dieselbe wie im Menü des Funkgeräts «CAT RATE»"));
@@ -1291,7 +1321,7 @@ namespace HfSunSdr.App
             {
                 int selTab = tabs.SelectedIndex, selRadio = radio.SelectedIndex;
                 bool catWas = catOn.IsChecked == true;
-                if (!HfSunSdr.Brand.OnlyIcom && !HfSunSdr.Brand.OnlyFlex) radio.SelectedIndex = 1;
+                if (!HfSunSdr.Brand.OnlyIcom && !HfSunSdr.Brand.OnlyFlex && !HfSunSdr.Brand.OnlyYaesu) radio.SelectedIndex = 1;
                 double need = 0;
                 for (int i = 0; i < tabs.ItemCount; i++)
                 {

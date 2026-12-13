@@ -54,10 +54,24 @@ namespace HfSunSdr.Yaesu
         /// <param name="ptt">PTT con la manipolazione DTR/RTS: CAT, l'altra linea della porta o nessuno (break-in).</param>
         /// <param name="openAudio">Apre la scheda audio della radio (null = niente audio).</param>
         public YaesuClient(string catPort, int baud, string keyPort, bool keyRts, Func<IAudioSource?>? openAudio, PttMode ptt = PttMode.Cat)
-            : this(() => string.IsNullOrWhiteSpace(catPort) ? SerialCatLink.Find(baud) : new SerialCatLink(catPort.Trim(), baud),
+            : this(() => string.IsNullOrWhiteSpace(catPort) ? SerialCatLink.Find(baud) : OpenOrFind(catPort.Trim(), baud),
                    string.IsNullOrWhiteSpace(keyPort) ? null : () => new SerialKeyLine(keyPort.Trim(), keyRts, ptt),
                    openAudio, string.IsNullOrWhiteSpace(catPort) ? "auto" : $"{catPort.Trim()} {baud.ToString(CultureInfo.InvariantCulture)}")
         { Ptt = ptt; }
+
+        /// <summary>
+        /// Porta salvata (anche trovata da sola in una sessione precedente): se non si apre più (cavo su un'altra presa,
+        /// numero COM cambiato) la cerca di nuovo tra tutte (Yaesu edition).
+        /// </summary>
+        private static ICatLink OpenOrFind(string port, int baud)
+        {
+            try { return new SerialCatLink(port, baud); }
+            catch (Exception) when (ComPorts.List().Count > 0) { return SerialCatLink.Find(baud); }
+        }
+
+        /// <summary>Porta e velocità del CAT in uso («COM5», 38400); vuota se non è una porta seriale.</summary>
+        public string CatPortName { get; private set; } = "";
+        public int CatBaud { get; private set; }
 
         /// <summary>PTT usato con la manipolazione DTR/RTS (con il keyer della radio non serve).</summary>
         public PttMode Ptt { get; init; } = PttMode.Cat;
@@ -132,7 +146,7 @@ namespace HfSunSdr.Yaesu
                     Status = Lang.T($"CAT {_endpoint}: apro la porta", $"CAT {_endpoint}: opening the port", $"CAT {_endpoint}: abriendo el puerto", $"CAT {_endpoint} : ouverture du port", $"CAT {_endpoint}: открываю порт", $"CAT {_endpoint}: öffne den Port");
                     Changed();
                     var link = _openCat();
-                    if (link is SerialCatLink sc) _endpoint = $"{sc.PortName} {sc.Baud.ToString(CultureInfo.InvariantCulture)}";
+                    if (link is SerialCatLink sc) { _endpoint = $"{sc.PortName} {sc.Baud.ToString(CultureInfo.InvariantCulture)}"; CatPortName = sc.PortName; CatBaud = sc.Baud; }
                     _hint = link.NoReplyHint;
                     link.Received += OnData;
                     _link = link;
@@ -264,6 +278,7 @@ namespace HfSunSdr.Yaesu
                         string d = YaesuCat.Model(p);
                         if (d == Device) return false;
                         Device = d;
+                        HfSunSdr.Brand.YaesuModel = d;
                         Write(Lang.T($"Radio: {d}", $"Radio: {d}", $"Radio: {d}", $"Radio : {d}", $"Трансивер: {d}", $"Funkgerät: {d}"));
                         return true;
                     }

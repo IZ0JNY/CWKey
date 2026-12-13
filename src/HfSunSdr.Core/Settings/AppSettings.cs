@@ -63,8 +63,8 @@ namespace HfSunSdr.Settings
         /// <summary>La porta CAT per l'amplificatore lavora solo con la radio MB1 scelta e la porta accesa.</summary>
         public bool CatActive => IsMb1 && CatEnabled;
         /// <summary>Le radio nell'ordine dei menu (prima apertura e ⚙ › Connessione).</summary>
-        public static readonly string[] RadioKeys = Brand.OnlyIcom ? new[] { "icom", "ic7300" } : Brand.OnlyFlex ? new[] { "flex" } : new[] { "sunsdr", "mb1", "flex", "icom", "ic7300", "ftdx10", "thetis", "tci" };
-        public static string[] RadioNames => new[] { Lang.T("SunSDR con ExpertSDR3 (TCI)", "SunSDR with ExpertSDR3 (TCI)", "SunSDR con ExpertSDR3 (TCI)", "SunSDR avec ExpertSDR3 (TCI)", "SunSDR с ExpertSDR3 (TCI)", "SunSDR mit ExpertSDR3 (TCI)"), Lang.T("SunSDR MB1 (TCI + CAT per l'amplificatore)", "SunSDR MB1 (TCI + CAT for the amplifier)", "SunSDR MB1 (TCI + CAT para el amplificador)", "SunSDR MB1 (TCI + CAT pour l'amplificateur)", "SunSDR MB1 (TCI + CAT для усилителя)", "SunSDR MB1 (TCI + CAT für die Endstufe)"), "FlexRadio (SmartSDR)", "Icom IC-7610 / IC-7760 (USB)", "Icom IC-7300 (USB)", "Yaesu FTDX10 (USB, CAT)", "Hermes Lite 2 / ANAN / Red Pitaya (Thetis, TCI)", Lang.T("Altro programma con server TCI", "Other program with a TCI server", "Otro programa con servidor TCI", "Autre programme avec serveur TCI", "Другая программа с сервером TCI", "Anderes Programm mit TCI-Server") }.Skip(Brand.OnlyIcom ? 3 : Brand.OnlyFlex ? 2 : 0).Take(Brand.OnlyIcom ? 2 : Brand.OnlyFlex ? 1 : Brand.OnlyExpertSdr ? 2 : RadioKeys.Length).ToArray();
+        public static readonly string[] RadioKeys = Brand.OnlyIcom ? new[] { "icom", "ic7300" } : Brand.OnlyFlex ? new[] { "flex" } : Brand.OnlyYaesu ? new[] { "ftdx10" } : new[] { "sunsdr", "mb1", "flex", "icom", "ic7300", "ftdx10", "thetis", "tci" };
+        public static string[] RadioNames => new[] { Lang.T("SunSDR con ExpertSDR3 (TCI)", "SunSDR with ExpertSDR3 (TCI)", "SunSDR con ExpertSDR3 (TCI)", "SunSDR avec ExpertSDR3 (TCI)", "SunSDR с ExpertSDR3 (TCI)", "SunSDR mit ExpertSDR3 (TCI)"), Lang.T("SunSDR MB1 (TCI + CAT per l'amplificatore)", "SunSDR MB1 (TCI + CAT for the amplifier)", "SunSDR MB1 (TCI + CAT para el amplificador)", "SunSDR MB1 (TCI + CAT pour l'amplificateur)", "SunSDR MB1 (TCI + CAT для усилителя)", "SunSDR MB1 (TCI + CAT für die Endstufe)"), "FlexRadio (SmartSDR)", "Icom IC-7610 / IC-7760 (USB)", "Icom IC-7300 (USB)", "Yaesu FTDX10 / FTDX101 / FT-710 (USB, CAT)", "Hermes Lite 2 / ANAN / Red Pitaya (Thetis, TCI)", Lang.T("Altro programma con server TCI", "Other program with a TCI server", "Otro programa con servidor TCI", "Autre programme avec serveur TCI", "Другая программа с сервером TCI", "Anderes Programm mit TCI-Server") }.Skip(Brand.OnlyIcom ? 3 : Brand.OnlyFlex ? 2 : Brand.OnlyYaesu ? 5 : 0).Take(Brand.OnlyIcom ? 2 : Brand.OnlyFlex || Brand.OnlyYaesu ? 1 : Brand.OnlyExpertSdr ? 2 : RadioKeys.Length).ToArray();
         public int RadioIndex => Math.Max(0, Array.IndexOf(RadioKeys, (Radio ?? "").ToLowerInvariant()));
 
         public string TciHost { get; set; } = "127.0.0.1";
@@ -208,6 +208,14 @@ namespace HfSunSdr.Settings
         public bool SkimOnlyNew { get; set; }
         /// <summary>Skimmer: «Trust» mostra solo le righe con nominativo affidabile o testo leggibile (DecodeQuality). Acceso di serie.</summary>
         public bool SkimTrust { get; set; } = true;
+        /// <summary>CQ automatico (F1): pausa tra le chiamate in secondi.</summary>
+        public int CqPauseS { get; set; } = 5;
+        /// <summary>CQ automatico: al massimo tante chiamate.</summary>
+        public int CqMaxCalls { get; set; } = 10;
+        /// <summary>CQ automatico: al massimo tanti minuti.</summary>
+        public int CqMaxMin { get; set; } = 10;
+        /// <summary>CQ automatico: fermarsi appena qualcuno risponde.</summary>
+        public bool CqStopOnAnswer { get; set; } = true;
         /// <summary>Modo contest: Invio manda la macro giusta (CQ → scambio → TU e log), il progressivo sale dopo il log.</summary>
         public bool ContestMode { get; set; }
         /// <summary>Inizio del contest in corso (UTC): il pannello Contest conta i QSO del file .adi da qui in poi. Si fissa accendendo Contest dopo più di 4 giorni, o con ↺.</summary>
@@ -458,6 +466,7 @@ namespace HfSunSdr.Settings
             if (Brand.OnlyExpertSdr && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) is not (0 or 1)) s.Radio = "sunsdr";
             if (Brand.OnlyIcom && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) < 0) s.Radio = "icom";
             if (Brand.OnlyFlex) s.Radio = "flex";
+            if (Brand.OnlyYaesu) s.Radio = "ftdx10";
             if (newSession) { s.SpotServerPort = FreeSpotPort(); s.WinX = double.NaN; s.WinY = double.NaN; }
             var def = DefaultMacros();
             while (s.Macros.Count < MacroCount) s.Macros.Add(def[s.Macros.Count]);
