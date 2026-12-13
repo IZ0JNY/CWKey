@@ -70,5 +70,5 @@ jobs:
             gh release create yaesu-v1.4 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CWK for Yaesu 1.4" \
               --notes-file .github/release/cwk-for-yaesu-1.4.md --latest=false dist/CWK-Yaesu-Setup.exe dist/CWK-Yaesu.zip
           fi
-          gh release view yaesu-v1.4 -R "$GITHUB_REPOSITORY" --json url,isLatest,assets --jq '.url, .isLatest, (.assets[] | .name + " " + (.size|tostring))'
-          gh release view v1.4 -R "$GITHUB_REPOSITORY" --json isLatest --jq '"v1.4 latest: " + (.isLatest|tostring)'
+          gh release view yaesu-v1.4 -R "$GITHUB_REPOSITORY" --json url,assets --jq '.url, (.assets[] | .name + " " + (.size|tostring))'
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '"latest: " + .tag_name'
