@@ -700,6 +700,85 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 ToolTip.SetTip(_mainFreqValue, "Click to select MAIN");
                 ToolTip.SetTip(_subFreqValue, "Click to select SUB");
 
+                long wheelGeneration = 0;
+                long wheelDelta = 0;
+                bool wheelSub = false;
+
+                async System.Threading.Tasks.Task WheelTuneAsync(
+                    bool sub, PointerWheelEventArgs e)
+                {
+                    e.Handled = true;
+
+                    if (e.Delta.Y == 0)
+                        return;
+
+                    if (_engine.Tci is not IcomClient radio ||
+                        !radio.CatOnline || !radio.Ready ||
+                        radio.Trx || radio.XfcBusy)
+                    {
+                        wheelGeneration++;
+                        wheelDelta = 0;
+                        return;
+                    }
+
+                    long step =
+                        (e.KeyModifiers & KeyModifiers.Control) != 0 ? 1000 :
+                        (e.KeyModifiers & KeyModifiers.Shift) != 0 ? 100 : 10;
+
+                    long delta = e.Delta.Y > 0 ? step : -step;
+
+                    if (wheelSub != sub)
+                        wheelDelta = 0;
+
+                    wheelSub = sub;
+                    wheelDelta = Math.Clamp(wheelDelta + delta, -10000L, 10000L);
+
+                    long generation = ++wheelGeneration;
+                    bool split = radio.Split;
+                    bool? selected = radio.SubSelected;
+                    bool subIq = radio.SubIqActive;
+                    long originalHz = sub ? radio.SubRxHz : radio.FreqA;
+
+                    await System.Threading.Tasks.Task.Delay(100);
+
+                    if (generation != wheelGeneration)
+                        return;
+
+                    long change = wheelDelta;
+                    wheelDelta = 0;
+
+                    if (!ReferenceEquals(_engine.Tci, radio) ||
+                        !radio.CatOnline || radio.Trx ||
+                        radio.XfcBusy || radio.Split != split ||
+                        radio.SubSelected != selected ||
+                        radio.SubIqActive != subIq ||
+                        originalHz != (sub ? radio.SubRxHz : radio.FreqA))
+                        return;
+
+                    if (change == 0)
+                        return;
+
+                    if (!await radio.TuneWheelAsync(sub, change))
+                    {
+                        Flash("Wheel tuning blocked", 2, error: true);
+                        return;
+                    }
+
+                    _afcHold = DateTime.UtcNow.AddSeconds(2);
+                }
+
+                _mainFreqValue.PointerWheelChanged += async (_, e) =>
+                    await WheelTuneAsync(false, e);
+
+                _subFreqValue.PointerWheelChanged += async (_, e) =>
+                    await WheelTuneAsync(true, e);
+
+                ToolTip.SetTip(_mainFreqValue,
+                    "Click: select MAIN | Wheel: 10 Hz | Shift: 100 Hz | Ctrl: 1 kHz");
+
+                ToolTip.SetTip(_subFreqValue,
+                    "Click: select SUB | Wheel: 10 Hz | Shift: 100 Hz | Ctrl: 1 kHz");
+
                 _mainFreqValue.PointerPressed += async (_, e) =>
                 {
                     if (!e.GetCurrentPoint(_mainFreqValue).Properties.IsLeftButtonPressed)

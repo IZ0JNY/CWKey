@@ -604,6 +604,57 @@ namespace HfSunSdr.App
             }
         }
 
+        public Task<bool> TuneWheelAsync(bool sub, long deltaHz)
+        {
+            lock (_cwLock)
+            {
+                if (!Is7760 || !CatOnline || !Ready ||
+                    Trx || XfcBusy || Xit ||
+                    _cwEnd > DateTime.UtcNow ||
+                    !IsRecent(System.Threading.Interlocked.Read(ref _txSeenTick)) ||
+                    SubSelected == null || !_mainKnown || !_txKnown ||
+                    SubIqRequested != SubIqActive ||
+                    deltaHz == 0 || Math.Abs(deltaHz) > 10000)
+                    return Task.FromResult(false);
+
+                if (SubIqActive)
+                {
+                    long hz = SubRxHz + deltaHz;
+
+                    if (!sub || hz <= 0 || hz == FreqA)
+                        return Task.FromResult(false);
+
+                    return SetSubRxFreqAsync(hz);
+                }
+
+                if (Split)
+                {
+                    if (SubSelected != false ||
+                        DualWatch || FreqB <= 0 ||
+                        _txHz != SubRxHz)
+                        return Task.FromResult(false);
+                }
+                else if (SubSelected != sub)
+                    return Task.FromResult(false);
+
+                long current = sub ? SubRxHz : FreqA;
+                long target = current + deltaHz;
+
+                if (current <= 0 || target <= 0 ||
+                    target > 60000000)
+                    return Task.FromResult(false);
+
+                var d = new byte[6];
+                d[0] = (byte)(sub ? 0x01 : 0x00);
+                Array.Copy(CiV.FreqBcd(target), 0, d, 1, 5);
+
+                Send(0x25, d);
+                Send(0x25, d[0]);
+
+                return Task.FromResult(true);
+            }
+        }
+
         public Task<bool> SelectBandAsync(bool sub)
         {
             lock (_cwLock)
