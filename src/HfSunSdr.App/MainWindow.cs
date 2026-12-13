@@ -273,7 +273,7 @@ namespace HfSunSdr.App
             ToolTip.SetTip(gear, Lang.T("Impostazioni", "Settings", "Configuración", "Paramètres", "Настройки", "Einstellungen"));
             gear.Click += async (_, _) =>
             {
-                var old = (_s.Radio, _s.TciHost, _s.TciPort, _s.Receiver, _s.FlexHost, _s.FlexPort, _s.FlexSlice, _s.DaxChannel, _s.IcomPort, (_s.YaesuCatPort, _s.YaesuBaud, _s.YaesuKeyPort, _s.YaesuKeyRts, _s.YaesuPtt, _s.YaesuKeyerMemory, _s.AudioDevice));
+                var old = (_s.Radio, _s.TciHost, _s.TciPort, _s.Receiver, _s.FlexHost, _s.FlexPort, _s.FlexSlice, _s.DaxChannel, _s.IcomPort, (_s.YaesuCatPort, _s.YaesuBaud, _s.YaesuKeyPort, _s.YaesuKeyRts, _s.YaesuPtt, _s.YaesuKeyerMemory, _s.AudioDevice), _s.Ft991Signature());
                 var oldCat = (_s.CatActive, _s.CatPort, _s.CatBaud, _s.CatId, _s.CatAutoSend);
                 string oldScp = _s.ScpPath, oldLang = _s.Language, oldLog = LogFilePath();
                 int oldIq = _s.IqRate;
@@ -286,7 +286,7 @@ namespace HfSunSdr.App
                     ApplySettings();
                     _macroPanel.Reload();
                     ApplySpotPlaces();
-                    if (old != (_s.Radio, _s.TciHost, _s.TciPort, _s.Receiver, _s.FlexHost, _s.FlexPort, _s.FlexSlice, _s.DaxChannel, _s.IcomPort, (_s.YaesuCatPort, _s.YaesuBaud, _s.YaesuKeyPort, _s.YaesuKeyRts, _s.YaesuPtt, _s.YaesuKeyerMemory, _s.AudioDevice))) { if (_engine.Tci != null) _engine.Connect(); }
+                    if (old != (_s.Radio, _s.TciHost, _s.TciPort, _s.Receiver, _s.FlexHost, _s.FlexPort, _s.FlexSlice, _s.DaxChannel, _s.IcomPort, (_s.YaesuCatPort, _s.YaesuBaud, _s.YaesuKeyPort, _s.YaesuKeyRts, _s.YaesuPtt, _s.YaesuKeyerMemory, _s.AudioDevice), _s.Ft991Signature())) { if (_engine.Tci != null) _engine.Connect(); }
                     // nuova larghezza di banda dello skimmer: subito, senza spegnerlo e riaccenderlo
                     else if (oldIq != _s.IqRate && _engine.SkimmerOn) _engine.SetSkimmer(true);
                     _engine.StartSpotServer();
@@ -2499,6 +2499,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         /// <summary>Riga di stato quando la radio non risponde: la cosa da controllare.</summary>
         private string ConnectionHint(bool connected)
         {
+            if (_s.IsFt991) return Ft991Text.Hint;
             if (_s.IsFtdx10) return Ftdx10Text.Hint;
             if (_s.IsIc7300)
                 return Lang.T("IC-7300 non trovato: cavo USB sulla presa [USB] della radio? (passa sopra per l'aiuto)", "IC-7300 not found: USB cable on the radio [USB] socket? (hover for help)", "IC-7300 no encontrada: ¿cable USB en la toma [USB] de la radio? (pasa el ratón para ayuda)", "IC-7300 introuvable : câble USB sur la prise [USB] de la radio ? (survolez pour l'aide)", "IC-7300 не найден: USB-кабель в разъёме [USB] трансивера? (наведите для подсказки)", "IC-7300 nicht gefunden: USB-Kabel an der Buchse [USB] des Funkgeräts? (Maus darüber für Hilfe)");
@@ -2520,6 +2521,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         /// <summary>Spiegazione passo per passo nel suggerimento della riga di stato.</summary>
         private string ConnectionHelp(bool connected)
         {
+            if (_s.IsFt991) return Ft991Text.Steps;
             if (_s.IsFtdx10) return Ftdx10Text.Steps;
             if (_s.IsIc7300)
                 return Lang.T($"1. Accendi la radio e collega il cavo USB alla presa [USB] sul retro (driver «USB Driver» di Icom installato).\n2. Nella radio: MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} trova da solo la porta COM e la scheda audio «USB Audio CODEC».\n4. Per le macro CW metti il break-in (BK-IN) su SEMI o FULL.\n\n", $"1. Switch on the radio and connect the USB cable to the [USB] socket on the back (Icom \"USB Driver\" installed).\n2. In the radio: MENU › SET › Connectors › CI-V › \"CI-V USB Port\" = Unlink from [REMOTE], \"CI-V USB Baud Rate\" = 115200; \"ACC/USB Output Select\" = AF.\n3. {HfSunSdr.Brand.Name} finds the COM port and the \"USB Audio CODEC\" sound card by itself.\n4. For CW macros set break-in (BK-IN) to SEMI or FULL.\n\n", $"1. Enciende la radio y conecta el cable USB a la toma [USB] de detrás (controlador «USB Driver» de Icom instalado).\n2. En la radio: MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} encuentra por sí solo el puerto COM y la tarjeta de sonido «USB Audio CODEC».\n4. Para las macros CW pon el break-in (BK-IN) en SEMI o FULL.\n\n", $"1. Allumez la radio et branchez le câble USB sur la prise [USB] à l'arrière (pilote Icom «USB Driver» installé).\n2. Dans la radio : MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200 ; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} trouve tout seul le port COM et la carte son «USB Audio CODEC».\n4. Pour les macros CW mettez le break-in (BK-IN) sur SEMI ou FULL.\n\n", $"1. Включите трансивер и подключите USB-кабель к разъёму [USB] на задней панели (установлен драйвер Icom «USB Driver»).\n2. В трансивере: MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} сам найдёт COM-порт и звуковую карту «USB Audio CODEC».\n4. Для CW-макросов установите break-in (BK-IN) в SEMI или FULL.\n\n", $"1. Schalte das Funkgerät ein und verbinde das USB-Kabel mit der Buchse [USB] auf der Rückseite (Icom-Treiber «USB Driver» installiert).\n2. Im Funkgerät: MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} findet den COM-Port und die Soundkarte «USB Audio CODEC» selbst.\n4. Für CW-Makros stelle Break-in (BK-IN) auf SEMI oder FULL.\n\n") + Ic7300Text.Limit;

@@ -167,7 +167,8 @@ namespace HfSunSdr.App
             Detailed = s.DetailedLog;
             HfSunSdr.Brand.Flex = s.IsFlex;
             HfSunSdr.Brand.Icom = s.IsIcom;
-            HfSunSdr.Brand.Yaesu = s.IsFtdx10;
+            HfSunSdr.Brand.Yaesu = s.IsFtdx10 || s.IsFt991;
+            HfSunSdr.Brand.Rigctld = s.IsFt991 && s.Ft991Link == 1;
             HfSunSdr.Brand.Thetis = s.IsThetis;
             HfSunSdr.Brand.OtherTci = s.IsOtherTci;
             try { Model = DeepCwModel.TryLoad(); if (Model == null) ModelError = Lang.T("modello DeepCW non trovato", "DeepCW model not found", "Modelo DeepCW no encontrado", "Modèle DeepCW introuvable", "Модель DeepCW не найдена", "DeepCW-Modell nicht gefunden"); }
@@ -226,7 +227,7 @@ namespace HfSunSdr.App
         {
             string c = new string((call ?? "").Trim().ToUpperInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray()).Trim('-');
             if (c.Length == 0) c = "NOCALL";
-            string r = (radio ?? "").Trim().ToLowerInvariant() switch { "mb1" => "MB1", "flex" => "Flex", "icom" => "Icom", "ic7300" => "IC-7300", "ftdx10" => "FTDX10", "thetis" => "Thetis", "tci" => "TCI", _ => "SunSDR" };
+            string r = (radio ?? "").Trim().ToLowerInvariant() switch { "mb1" => "MB1", "flex" => "Flex", "icom" => "Icom", "ic7300" => "IC-7300", "ftdx10" => "FTDX10", "ft991" => "FT-991A", "thetis" => "Thetis", "tci" => "TCI", _ => "SunSDR" };
             if (HfSunSdr.Settings.AppSettings.Session.Length > 0) r += "_" + HfSunSdr.Settings.AppSettings.Session;   // più copie di CWKey: un registro per sessione
             return $"{HfSunSdr.Brand.FileName.ToLowerInvariant()}-log_{c}_{r}_{when:yyyy-MM-dd_HHmm}.txt";
         }
@@ -319,7 +320,7 @@ namespace HfSunSdr.App
         public static string SystemLine(Settings.AppSettings? s = null)
         {
             string ver = typeof(Engine).Assembly.GetName().Version?.ToString(3) ?? "?";
-            string radio = s == null ? "" : s.IsFtdx10 ? $" · FTDX10 CAT {(string.IsNullOrWhiteSpace(s.YaesuCatPort) ? "auto" : s.YaesuCatPort)} {s.YaesuBaud}" : s.IsIcom ? $" · {(s.IsIc7300 ? "IC-7300" : "Icom")} USB {(string.IsNullOrWhiteSpace(s.IcomPort) ? "auto" : s.IcomPort)}" : s.IsFlex ? $" · Flex {(string.IsNullOrWhiteSpace(s.FlexHost) ? "auto" : s.FlexHost)}" : $" · SunSDR TCI {s.TciHost}:{s.TciPort}";
+            string radio = s == null ? "" : s.IsFt991 ? (s.Ft991Link == 1 ? $" · FT-991A rigctld {s.RigctldHost}:{s.RigctldPort}" : $" · FT-991A CAT {(string.IsNullOrWhiteSpace(s.Ft991CatPort) ? "auto" : s.Ft991CatPort)} {s.Ft991Baud}") + $" · CW {s.Ft991Keying}" : s.IsFtdx10 ? $" · FTDX10 CAT {(string.IsNullOrWhiteSpace(s.YaesuCatPort) ? "auto" : s.YaesuCatPort)} {s.YaesuBaud}" : s.IsIcom ? $" · {(s.IsIc7300 ? "IC-7300" : "Icom")} USB {(string.IsNullOrWhiteSpace(s.IcomPort) ? "auto" : s.IcomPort)}" : s.IsFlex ? $" · Flex {(string.IsNullOrWhiteSpace(s.FlexHost) ? "auto" : s.FlexHost)}" : $" · SunSDR TCI {s.TciHost}:{s.TciPort}";
             return $"{HfSunSdr.Brand.Name} {ver} · {System.Runtime.InteropServices.RuntimeInformation.OSDescription} · {System.Runtime.InteropServices.RuntimeInformation.OSArchitecture} · .NET {Environment.Version}{radio}";
         }
 
@@ -363,8 +364,12 @@ namespace HfSunSdr.App
             HfSunSdr.Brand.Icom = Settings.IsIcom;
             HfSunSdr.Brand.Thetis = Settings.IsThetis;
             HfSunSdr.Brand.OtherTci = Settings.IsOtherTci;
-            HfSunSdr.Brand.Yaesu = Settings.IsFtdx10;
-            IRadio t = Settings.IsFtdx10
+            HfSunSdr.Brand.Yaesu = Settings.IsFtdx10 || Settings.IsFt991;
+            HfSunSdr.Brand.Rigctld = Settings.IsFt991 && Settings.Ft991Link == 1;
+            if (Settings.IsFt991) HfSunSdr.Brand.YaesuModel = HfSunSdr.Brand.Rigctld ? "FT-991A (rigctld)" : "FT-991A";
+            IRadio t = Settings.IsFt991
+                ? Ft991Radio()
+                : Settings.IsFtdx10
                 ? new HfSunSdr.Yaesu.YaesuClient(Settings.YaesuCatPort, Settings.YaesuBaud, Settings.YaesuKeyPort, Settings.YaesuKeyRts,
                     () => new SoundInSource(l => { LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}"); LogToFile(l); }, Settings.AudioDevice),
                     (HfSunSdr.Yaesu.PttMode)Math.Clamp(Settings.YaesuPtt, 0, 3)) { KeyerMemory = Settings.YaesuKeyerMemory }
@@ -382,6 +387,37 @@ namespace HfSunSdr.App
             t.CwQueueEmpty += () => TxQueueEmpty = true;
             Tci = t;
             t.Start();
+        }
+
+        /// <summary>
+        /// Yaesu FT-991A (dalla FT-991A Edition di DA6NEL): CAT diretto o Hamlib rigctld, audio dal «USB Audio CODEC»
+        /// (anche per lo skimmer, largo come il filtro) e CW con il keyer della radio, DTR/RTS o come tono audio.
+        /// Porta vuota: la prima «Enhanced COM Port» (CAT) o «Standard COM Port» (DTR/RTS) del cavo USB.
+        /// </summary>
+        private HfSunSdr.Yaesu.ClassicRadio Ft991Radio()
+        {
+            var keying = (HfSunSdr.Yaesu.YaesuKeying)Math.Clamp(Settings.Ft991Keying, 0, 3);
+            string cat = Settings.Ft991CatPort ?? "", key = Settings.Ft991KeyPort ?? "";
+            if (string.IsNullOrWhiteSpace(cat) || (keying is HfSunSdr.Yaesu.YaesuKeying.Dtr or HfSunSdr.Yaesu.YaesuKeying.Rts && string.IsNullOrWhiteSpace(key)))
+            {
+                try
+                {
+                    var ports = HfSunSdr.Yaesu.ComPorts.List();
+                    if (string.IsNullOrWhiteSpace(cat)) cat = ports.Find(p => p.IsEnhanced)?.Port ?? (ports.Count > 0 ? ports[0].Port : "");
+                    if (string.IsNullOrWhiteSpace(key)) key = ports.Find(p => p.IsStandard)?.Port ?? "";
+                }
+                catch { }
+            }
+            HfSunSdr.Yaesu.ClassicRadio y = Settings.Ft991Link == 1
+                ? new HfSunSdr.Yaesu.RigctldClient(Settings.RigctldHost, Settings.RigctldPort, keying, key, Settings.Ft991Audio, Settings.Ft991CwDirectFreq)
+                : new HfSunSdr.Yaesu.Ft991Client(cat, Settings.Ft991Baud, keying, key, Settings.Ft991Audio, Settings.Ft991Memory, Settings.Ft991CwDirectFreq);
+            y.IqWanted = SkimmerOn ? Settings.IqRate : 0;
+            y.AutoCw = Math.Clamp(Settings.Ft991AutoCw, 0, 2);
+            y.AudioOutDevice = Settings.Ft991AudioOut ?? "";
+            y.ToneLevel = Math.Clamp(Settings.Ft991ToneLevel, 1, 100) / 100.0;
+            y.EdgeMs = Math.Clamp(Settings.Ft991EdgeMs, 1, 20);
+            y.Trace += LogToFile;
+            return y;
         }
 
         private volatile bool _lastSkimmerSub;

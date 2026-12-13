@@ -37,7 +37,7 @@ namespace HfSunSdr.Settings
         /// <summary>Un altro programma con server TCI (deskHPSDR, piHPSDR, Quisk, AetherSDR…).</summary>
         public bool IsOtherTci => string.Equals(Radio, "tci", StringComparison.OrdinalIgnoreCase);
         /// <summary>Una radio Expert Electronics con ExpertSDR3 (SunSDR o MB1): solo lì si sposta il centro del panorama.</summary>
-        public bool IsExpertSdr => !IsFlex && !IsIcom && !IsFtdx10 && !IsThetis && !IsOtherTci;
+        public bool IsExpertSdr => !IsFlex && !IsIcom && !IsFtdx10 && !IsFt991 && !IsThetis && !IsOtherTci;
         /// <summary>Porta TCI di serie per il tipo di radio: ExpertSDR3 40001, Thetis e gli altri server 50001.</summary>
         public static int DefaultTciPort(string radioKey) => radioKey is "thetis" or "tci" ? 50001 : 40001;
         /// <summary>Icom: porta COM del CI-V; vuota = la cerca da sola fra le porte presenti.</summary>
@@ -56,15 +56,45 @@ namespace HfSunSdr.Settings
         public int YaesuPtt { get; set; }
         /// <summary>FTDX10: memoria del keyer della radio (1–5) usata per trasmettere; il suo messaggio viene rimesso dopo.</summary>
         public int YaesuKeyerMemory { get; set; } = 1;
+        /// <summary>Yaesu FT-991A (DA6NEL): CAT diretto sulla «Enhanced COM Port» o via Hamlib rigctld, audio dal «USB Audio CODEC» (skimmer sull'audio).</summary>
+        public bool IsFt991 => string.Equals(Radio, "ft991", StringComparison.OrdinalIgnoreCase);
+        /// <summary>FT-991A: 0 = CAT diretto (porta COM), 1 = Hamlib rigctld (TCP).</summary>
+        public int Ft991Link { get; set; }
+        /// <summary>FT-991A: porta COM del CAT («Enhanced COM Port»); vuota = la prima «Enhanced COM Port» trovata.</summary>
+        public string Ft991CatPort { get; set; } = "";
+        /// <summary>FT-991A: velocità del CAT (menu 031 CAT RATE, 8N2).</summary>
+        public int Ft991Baud { get; set; } = 38400;
+        /// <summary>rigctld per il FT-991A: indirizzo e porta (di solito 127.0.0.1:4532).</summary>
+        public string RigctldHost { get; set; } = "127.0.0.1";
+        public int RigctldPort { get; set; } = 4532;
+        /// <summary>FT-991A, CW: 0 = keyer della radio (memoria TEXT / send_morse), 1 = DTR, 2 = RTS sulla <see cref="Ft991KeyPort"/>, 3 = tono audio (DATA).</summary>
+        public int Ft991Keying { get; set; }
+        /// <summary>FT-991A: porta per DTR/RTS («Standard COM Port»); vuota = la prima «Standard COM Port» trovata.</summary>
+        public string Ft991KeyPort { get; set; } = "";
+        /// <summary>FT-991A: memoria TEXT (1–5) sovrascritta dal keyer della radio.</summary>
+        public int Ft991Memory { get; set; } = 5;
+        /// <summary>FT-991A: ingresso audio (parte del nome).</summary>
+        public string Ft991Audio { get; set; } = "USB Audio CODEC";
+        /// <summary>FT-991A: menu 059 su DIRECT FREQ (la frequenza CW è quella del segnale).</summary>
+        public bool Ft991CwDirectFreq { get; set; }
+        /// <summary>FT-991A: modo messo alla connessione e prima di trasmettere: 0 = nessuno, 1 = CW-U, 2 = CW-L.</summary>
+        public int Ft991AutoCw { get; set; } = 2;
+        /// <summary>FT-991A, CW come tono: uscita audio, livello (%) e fronti (ms).</summary>
+        public string Ft991AudioOut { get; set; } = "USB Audio CODEC";
+        public int Ft991ToneLevel { get; set; } = 50;
+        public int Ft991EdgeMs { get; set; } = 5;
+        /// <summary>Tutte le impostazioni del FT-991A in una riga: se cambia, si ricollega la radio.</summary>
+        public string Ft991Signature() => string.Join("|", Ft991Link, Ft991CatPort, Ft991Baud, RigctldHost, RigctldPort, Ft991Keying, Ft991KeyPort, Ft991Memory, Ft991Audio, Ft991CwDirectFreq, Ft991AutoCw, Ft991AudioOut, Ft991ToneLevel, Ft991EdgeMs);
         /// <summary>FTDX10 / IC-7300: scheda audio della radio ("" = automatica: preferisce «USB Audio CODEC»).</summary>
         public string AudioDevice { get; set; } = "";
         /// <summary>Radio con IQ o TCI: non il FTDX10.</summary>
-        public bool IsTciRadio => !IsFlex && !IsIcom && !IsFtdx10;
+        public bool IsTciRadio => !IsFlex && !IsIcom && !IsFtdx10 && !IsFt991;
         /// <summary>La porta CAT per l'amplificatore lavora solo con la radio MB1 scelta e la porta accesa.</summary>
         public bool CatActive => IsMb1 && CatEnabled;
         /// <summary>Le radio nell'ordine dei menu (prima apertura e ⚙ › Connessione).</summary>
-        public static readonly string[] RadioKeys = Brand.OnlyIcom ? new[] { "icom", "ic7300" } : Brand.OnlyFlex ? new[] { "flex" } : Brand.OnlyYaesu ? new[] { "ftdx10" } : new[] { "sunsdr", "mb1", "flex", "icom", "ic7300", "ftdx10", "thetis", "tci" };
-        public static string[] RadioNames => new[] { Lang.T("SunSDR con ExpertSDR3 (TCI)", "SunSDR with ExpertSDR3 (TCI)", "SunSDR con ExpertSDR3 (TCI)", "SunSDR avec ExpertSDR3 (TCI)", "SunSDR с ExpertSDR3 (TCI)", "SunSDR mit ExpertSDR3 (TCI)"), Lang.T("SunSDR MB1 (TCI + CAT per l'amplificatore)", "SunSDR MB1 (TCI + CAT for the amplifier)", "SunSDR MB1 (TCI + CAT para el amplificador)", "SunSDR MB1 (TCI + CAT pour l'amplificateur)", "SunSDR MB1 (TCI + CAT для усилителя)", "SunSDR MB1 (TCI + CAT für die Endstufe)"), "FlexRadio (SmartSDR)", "Icom IC-7610 / IC-7760 (USB)", "Icom IC-7300 (USB)", "Yaesu FTDX10 / FTDX101 / FT-710 (USB, CAT)", "Hermes Lite 2 / ANAN / Red Pitaya (Thetis, TCI)", Lang.T("Altro programma con server TCI", "Other program with a TCI server", "Otro programa con servidor TCI", "Autre programme avec serveur TCI", "Другая программа с сервером TCI", "Anderes Programm mit TCI-Server") }.Skip(Brand.OnlyIcom ? 3 : Brand.OnlyFlex ? 2 : Brand.OnlyYaesu ? 5 : 0).Take(Brand.OnlyIcom ? 2 : Brand.OnlyFlex || Brand.OnlyYaesu ? 1 : Brand.OnlyExpertSdr ? 2 : RadioKeys.Length).ToArray();
+        public static readonly string[] RadioKeys = Brand.OnlyIcom ? new[] { "icom", "ic7300" } : Brand.OnlyFlex ? new[] { "flex" } : Brand.OnlyYaesu ? new[] { "ftdx10", "ft991" } : new[] { "sunsdr", "mb1", "flex", "icom", "ic7300", "ftdx10", "thetis", "tci" };
+        public static string[] RadioNames => new[] { Lang.T("SunSDR con ExpertSDR3 (TCI)", "SunSDR with ExpertSDR3 (TCI)", "SunSDR con ExpertSDR3 (TCI)", "SunSDR avec ExpertSDR3 (TCI)", "SunSDR с ExpertSDR3 (TCI)", "SunSDR mit ExpertSDR3 (TCI)"), Lang.T("SunSDR MB1 (TCI + CAT per l'amplificatore)", "SunSDR MB1 (TCI + CAT for the amplifier)", "SunSDR MB1 (TCI + CAT para el amplificador)", "SunSDR MB1 (TCI + CAT pour l'amplificateur)", "SunSDR MB1 (TCI + CAT для усилителя)", "SunSDR MB1 (TCI + CAT für die Endstufe)"), "FlexRadio (SmartSDR)", "Icom IC-7610 / IC-7760 (USB)", "Icom IC-7300 (USB)", "Yaesu FTDX10 / FTDX101 / FT-710 (USB, CAT)", "Hermes Lite 2 / ANAN / Red Pitaya (Thetis, TCI)", Lang.T("Altro programma con server TCI", "Other program with a TCI server", "Otro programa con servidor TCI", "Autre programme avec serveur TCI", "Другая программа с сервером TCI", "Anderes Programm mit TCI-Server") }.Skip(Brand.OnlyIcom ? 3 : Brand.OnlyFlex ? 2 : Brand.OnlyYaesu ? 5 : 0).Take(Brand.OnlyIcom ? 2 : Brand.OnlyFlex || Brand.OnlyYaesu ? 1 : Brand.OnlyExpertSdr ? 2 : RadioKeys.Length)
+            .Concat(Brand.OnlyYaesu ? new[] { "Yaesu FT-991A (CAT / rigctld)" } : Array.Empty<string>()).ToArray();
         public int RadioIndex => Math.Max(0, Array.IndexOf(RadioKeys, (Radio ?? "").ToLowerInvariant()));
 
         public string TciHost { get; set; } = "127.0.0.1";
@@ -466,7 +496,7 @@ namespace HfSunSdr.Settings
             if (Brand.OnlyExpertSdr && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) is not (0 or 1)) s.Radio = "sunsdr";
             if (Brand.OnlyIcom && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) < 0) s.Radio = "icom";
             if (Brand.OnlyFlex) s.Radio = "flex";
-            if (Brand.OnlyYaesu) s.Radio = "ftdx10";
+            if (Brand.OnlyYaesu && !s.IsFt991) s.Radio = "ftdx10";
             if (newSession) { s.SpotServerPort = FreeSpotPort(); s.WinX = double.NaN; s.WinY = double.NaN; }
             var def = DefaultMacros();
             while (s.Macros.Count < MacroCount) s.Macros.Add(def[s.Macros.Count]);

@@ -311,6 +311,30 @@ namespace HfSunSdr.App
             "1. Schalte das Funkgerät ein und schließe das USB-Kabel an (Silicon-Labs-Treiber «CP210x» installiert).\n2. Sieh im Funkgerät im Menü «CAT RATE» nach und stelle dieselbe Geschwindigkeit in ⚙ › Funkgerät ein.\n3. CAT-Port: Automatisch lassen oder den wählen, der «Enhanced COM Port» heißt.\n4. Schließe andere Programme, die denselben Port benutzen (Logprogramm, CW Skimmer).");
     }
 
+    /// <summary>Testi per chi sceglie lo Yaesu FT-991A (dalla FT-991A Edition di DA6NEL): CAT diretto o rigctld, skimmer sull'audio.</summary>
+    public static class Ft991Text
+    {
+        public static string Head => Lang.T("Collegamento Yaesu FT-991A (CAT / rigctld)", "Yaesu FT-991A connection (CAT / rigctld)", "Conexión Yaesu FT-991A (CAT / rigctld)", "Connexion Yaesu FT-991A (CAT / rigctld)", "Подключение Yaesu FT-991A (CAT / rigctld)", "Yaesu FT-991A – Verbindung (CAT / rigctld)");
+        public static string CwHead => Lang.T("FT-991A – trasmissione CW", "FT-991A – CW sending", "FT-991A – transmisión CW", "FT-991A – émission CW", "FT-991A – передача CW", "FT-991A – CW senden");
+        public static string Help => Lang.T(
+            $"Un solo cavo USB (driver «CP210x» di Silicon Labs): la «Enhanced COM Port» per il CAT, la «Standard COM Port» per DTR/RTS e la scheda «USB Audio CODEC». CAT diretto: la porta è solo di {HfSunSdr.Brand.Name}. rigctld (Hamlib): la radio si condivide con WSJT-X, il log ecc. (rigctld -m 1035 -r COM5 -s 38400). Menu 031 CAT RATE uguale alla velocità qui. Lo skimmer lavora sull'audio (largo come il filtro, max 3 kHz).",
+            $"A single USB cable (Silicon Labs \"CP210x\" driver): the \"Enhanced COM Port\" for CAT, the \"Standard COM Port\" for DTR/RTS and the \"USB Audio CODEC\" sound card. Direct CAT: the port belongs to {HfSunSdr.Brand.Name} alone. rigctld (Hamlib): the radio is shared with WSJT-X, the logger etc. (rigctld -m 1035 -r COM5 -s 38400). Menu 031 CAT RATE must match the speed here. The skimmer works on the audio (as wide as the filter, max 3 kHz).",
+            $"Un solo cable USB (controlador «CP210x» de Silicon Labs): el «Enhanced COM Port» para el CAT, el «Standard COM Port» para DTR/RTS y la tarjeta «USB Audio CODEC». CAT directo: el puerto es solo de {HfSunSdr.Brand.Name}. rigctld (Hamlib): la radio se comparte con WSJT-X, el log, etc. (rigctld -m 1035 -r COM5 -s 38400). El menú 031 CAT RATE igual a la velocidad de aquí. El skimmer trabaja sobre el audio (tan ancho como el filtro, máx. 3 kHz).",
+            $"Un seul câble USB (pilote Silicon Labs «CP210x») : le «Enhanced COM Port» pour le CAT, le «Standard COM Port» pour DTR/RTS et la carte «USB Audio CODEC». CAT direct : le port appartient à {HfSunSdr.Brand.Name} seul. rigctld (Hamlib) : la radio est partagée avec WSJT-X, le log, etc. (rigctld -m 1035 -r COM5 -s 38400). Menu 031 CAT RATE identique à la vitesse ici. Le skimmer travaille sur l'audio (aussi large que le filtre, max 3 kHz).",
+            $"Один USB-кабель (драйвер Silicon Labs «CP210x»): «Enhanced COM Port» для CAT, «Standard COM Port» для DTR/RTS и звуковая карта «USB Audio CODEC». Прямой CAT: порт занимает только {HfSunSdr.Brand.Name}. rigctld (Hamlib): трансивер делится с WSJT-X, журналом и т. д. (rigctld -m 1035 -r COM5 -s 38400). Меню 031 CAT RATE должно совпадать со скоростью здесь. Скиммер работает по звуку (ширина фильтра, макс. 3 кГц).",
+            $"Ein einziges USB-Kabel (Silicon-Labs-Treiber «CP210x»): der «Enhanced COM Port» für CAT, der «Standard COM Port» für DTR/RTS und die Soundkarte «USB Audio CODEC». CAT direkt: die Schnittstelle gehört nur {HfSunSdr.Brand.Name}. rigctld (Hamlib): das Gerät wird mit WSJT-X, dem Logprogramm usw. geteilt (rigctld -m 1035 -r COM5 -s 38400). Menü 031 CAT RATE wie die Geschwindigkeit hier. Der Skimmer arbeitet auf dem Empfangsaudio (so breit wie das Filter, max. 3 kHz).");
+        public static string Hint => HfSunSdr.Brand.Rigctld
+            ? Lang.T("rigctld non risponde: è avviato e collegato al FT-991A? (passa sopra per l'aiuto)", "rigctld does not answer: is it running and connected to the FT-991A? (hover for help)", "rigctld no responde: ¿está en marcha y conectado al FT-991A? (pasa el ratón para ayuda)", "rigctld ne répond pas : est-il lancé et relié au FT-991A ? (survolez pour l'aide)", "rigctld не отвечает: запущен и подключён к FT-991A? (наведите для подсказки)", "rigctld antwortet nicht: läuft es und hängt das FT-991A daran? (Maus darüber für Hilfe)")
+            : Lang.T("FT-991A non trovato: cavo USB, porta «Enhanced» e menu 031 CAT RATE? (passa sopra per l'aiuto)", "FT-991A not found: USB cable, \"Enhanced\" port and menu 031 CAT RATE? (hover for help)", "FT-991A no encontrado: ¿cable USB, puerto «Enhanced» y menú 031 CAT RATE? (pasa el ratón para ayuda)", "FT-991A introuvable : câble USB, port «Enhanced» et menu 031 CAT RATE ? (survolez pour l'aide)", "FT-991A не найден: USB-кабель, порт «Enhanced» и меню 031 CAT RATE? (наведите для подсказки)", "FT-991A nicht gefunden: USB-Kabel, «Enhanced»-Port und Menü 031 CAT RATE? (Maus darüber für Hilfe)");
+        public static string Steps => Lang.T(
+            "1. Accendi la radio e collega il cavo USB (driver «CP210x» di Silicon Labs).\n2. Menu 031 CAT RATE: la stessa velocità di ⚙ › Radio (38400).\n3. Porta CAT: Automatica o quella «Enhanced COM Port». Con rigctld: avvialo prima (rigctld -m 1035 -r COM5 -s 38400).\n4. Keyer della radio: menu 017–021 della memoria usata su TEXT; break-in acceso.\n5. Chiudi gli altri programmi sulla stessa porta (con rigctld non serve).",
+            "1. Switch on the radio and connect the USB cable (Silicon Labs \"CP210x\" driver).\n2. Menu 031 CAT RATE: the same speed as in ⚙ › Radio (38400).\n3. CAT port: Automatic or the \"Enhanced COM Port\". With rigctld: start it first (rigctld -m 1035 -r COM5 -s 38400).\n4. Radio keyer: set the used memory to TEXT in menu 017–021; break-in on.\n5. Close other programs on the same port (not needed with rigctld).",
+            "1. Enciende la radio y conecta el cable USB (controlador «CP210x» de Silicon Labs).\n2. Menú 031 CAT RATE: la misma velocidad que en ⚙ › Radio (38400).\n3. Puerto CAT: Automático o el «Enhanced COM Port». Con rigctld: arráncalo antes (rigctld -m 1035 -r COM5 -s 38400).\n4. Keyer de la radio: la memoria usada en TEXT en los menús 017–021; break-in activado.\n5. Cierra los otros programas en el mismo puerto (con rigctld no hace falta).",
+            "1. Allumez la radio et branchez le câble USB (pilote Silicon Labs «CP210x»).\n2. Menu 031 CAT RATE : la même vitesse que dans ⚙ › Radio (38400).\n3. Port CAT : Automatique ou le «Enhanced COM Port». Avec rigctld : lancez-le d'abord (rigctld -m 1035 -r COM5 -s 38400).\n4. Keyer de la radio : la mémoire utilisée sur TEXT dans les menus 017–021 ; break-in activé.\n5. Fermez les autres logiciels sur le même port (inutile avec rigctld).",
+            "1. Включите трансивер и подключите USB-кабель (драйвер Silicon Labs «CP210x»).\n2. Меню 031 CAT RATE: та же скорость, что в ⚙ › Трансивер (38400).\n3. CAT-порт: «Автоматически» или «Enhanced COM Port». С rigctld: сначала запустите его (rigctld -m 1035 -r COM5 -s 38400).\n4. Ключ трансивера: используемая память в меню 017–021 на TEXT; break-in включён.\n5. Закройте другие программы на этом порту (с rigctld не нужно).",
+            "1. Schalte das Funkgerät ein und schließe das USB-Kabel an (Silicon-Labs-Treiber «CP210x»).\n2. Menü 031 CAT RATE: dieselbe Geschwindigkeit wie in ⚙ › Funkgerät (38400).\n3. CAT-Port: Automatisch oder den «Enhanced COM Port». Mit rigctld: vorher starten (rigctld -m 1035 -r COM5 -s 38400).\n4. Keyer des Geräts: den benutzten Speicher in Menü 017–021 auf TEXT stellen; Break-in an.\n5. Andere Programme auf derselben Schnittstelle schließen (mit rigctld nicht nötig).");
+    }
+
     /// <summary>Testi per chi sceglie l'IC-7300: come collegarlo e il suo limite (solo audio, niente I/Q).</summary>
     public static class Ic7300Text
     {
@@ -383,16 +407,18 @@ namespace HfSunSdr.App
             void Help()
             {
                 string selectedKey = AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)];
-                bool flex = selectedKey == "flex", mb1 = selectedKey == "mb1", icom = selectedKey == "icom", ic7300 = selectedKey == "ic7300", ftdx10 = selectedKey == "ftdx10",
+                bool flex = selectedKey == "flex", mb1 = selectedKey == "mb1", icom = selectedKey == "icom", ic7300 = selectedKey == "ic7300", ftdx10 = selectedKey == "ftdx10", ft991 = selectedKey == "ft991",
                      thetis = selectedKey == "thetis", otherTci = selectedKey == "tci";
-                portRow.IsVisible = !flex && !icom && !ic7300 && !ftdx10;
+                portRow.IsVisible = !flex && !icom && !ic7300 && !ftdx10 && !ft991;
                 limit.IsVisible = ic7300 || ftdx10;
                 limit.Text = ftdx10 ? Ftdx10Text.Limit : Ic7300Text.Limit;
                 // porta di serie del nuovo programma, se quella scritta era la porta di serie del precedente
                 string key = AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)];
                 if (key != shownKey && (int)(port.Value ?? 0) == AppSettings.DefaultTciPort(shownKey)) port.Value = AppSettings.DefaultTciPort(key);
                 shownKey = key;
-                help.Text = ftdx10
+                help.Text = ft991
+                    ? Ft991Text.Help
+                    : ftdx10
                     ? Ftdx10Text.Help
                     : ic7300
                     ? Ic7300Text.Help
@@ -889,6 +915,64 @@ namespace HfSunSdr.App
             var yNote = new TextBlock { Text = Ftdx10Text.Limit, Foreground = Brushes.Orange, FontSize = 12, TextWrapping = TextWrapping.Wrap };
             Add("", yNote);
 
+            // Yaesu FT-991A (dalla FT-991A Edition di DA6NEL): CAT diretto o Hamlib rigctld, audio PortAudio, CW in quattro modi
+            var fHead = Head(Ft991Text.Head);
+            var fLink = Add(Lang.T("Collegamento", "Connection", "Conexión", "Connexion", "Подключение", "Verbindung"), new ComboBox { ItemsSource = new[] { Lang.T("CAT diretto (porta COM)", "Direct CAT (COM port)", "CAT directo (puerto COM)", "CAT direct (port COM)", "Прямой CAT (COM-порт)", "CAT direkt (COM-Schnittstelle)"), "Hamlib rigctld (TCP)" }, SelectedIndex = Math.Clamp(s.Ft991Link, 0, 1) });
+            ToolTip.SetTip(fLink, Lang.T("Diretto: la porta COM è solo di questo programma. rigctld: la radio si condivide con WSJT-X, Log4OM ecc. (rigctld -m 1035 -r COM5 -s 38400)", "Direct: the COM port belongs to this program alone. rigctld: the radio is shared with WSJT-X, Log4OM etc. (rigctld -m 1035 -r COM5 -s 38400)", "Directo: el puerto COM es solo de este programa. rigctld: la radio se comparte con WSJT-X, Log4OM, etc. (rigctld -m 1035 -r COM5 -s 38400)", "Direct : le port COM appartient à ce programme seul. rigctld : la radio est partagée avec WSJT-X, Log4OM, etc. (rigctld -m 1035 -r COM5 -s 38400)", "Напрямую: COM-порт занимает только эта программа. rigctld: трансивер делится с WSJT-X, Log4OM и т. д. (rigctld -m 1035 -r COM5 -s 38400)", "Direkt: die COM-Schnittstelle gehört nur diesem Programm. rigctld: das Gerät wird mit WSJT-X, Log4OM usw. geteilt (rigctld -m 1035 -r COM5 -s 38400)"));
+            var fPorts = new System.Collections.Generic.List<string> { Lang.T("Automatica («Enhanced COM Port»)", "Automatic (\"Enhanced COM Port\")", "Automático («Enhanced COM Port»)", "Automatique («Enhanced COM Port»)", "Автоматически («Enhanced COM Port»)", "Automatisch («Enhanced COM Port»)") };
+            var fPortKeys = new System.Collections.Generic.List<string> { "" };
+            foreach (var pi in yPortList) { fPorts.Add(pi.Label); fPortKeys.Add(pi.Port); }
+            if (!string.IsNullOrWhiteSpace(s.Ft991CatPort) && !fPortKeys.Contains(s.Ft991CatPort)) { fPorts.Add(s.Ft991CatPort); fPortKeys.Add(s.Ft991CatPort); }
+            var fCat = Add(Lang.T("Porta CAT", "CAT port", "Puerto CAT", "Port CAT", "CAT-порт", "CAT-Port"), new ComboBox { ItemsSource = fPorts, SelectedIndex = Math.Max(0, fPortKeys.IndexOf(s.Ft991CatPort ?? "")) });
+            ToolTip.SetTip(fCat, Lang.T("La «Enhanced COM Port» del driver Silicon Labs CP210x (Gestione dispositivi)", "The \"Enhanced COM Port\" of the Silicon Labs CP210x driver (Device Manager)", "El «Enhanced COM Port» del controlador Silicon Labs CP210x (Administrador de dispositivos)", "Le «Enhanced COM Port» du pilote Silicon Labs CP210x (Gestionnaire de périphériques)", "«Enhanced COM Port» драйвера Silicon Labs CP210x (Диспетчер устройств)", "Der «Enhanced COM Port» des Silicon-Labs-CP210x-Treibers (Geräte-Manager)"));
+            int[] fBauds = { 4800, 9600, 19200, 38400 };
+            var fBaud = Add(Lang.T("Velocità (menu 031 CAT RATE)", "Speed (menu 031 CAT RATE)", "Velocidad (menú 031 CAT RATE)", "Vitesse (menu 031 CAT RATE)", "Скорость (меню 031 CAT RATE)", "Geschwindigkeit (Menü 031 CAT RATE)"), new ComboBox { ItemsSource = fBauds, SelectedIndex = Array.IndexOf(fBauds, s.Ft991Baud) is int fbi && fbi >= 0 ? fbi : 3 });
+            var rigHost = Add(Lang.T("Indirizzo rigctld", "rigctld address", "Dirección rigctld", "Adresse rigctld", "Адрес rigctld", "rigctld-Adresse"), new TextBox { Text = s.RigctldHost });
+            var rigPort = Add(Lang.T("Porta rigctld", "rigctld port", "Puerto rigctld", "Port rigctld", "Порт rigctld", "rigctld-Port"), Num(s.RigctldPort, 1, 65535, 1));
+            ToolTip.SetTip(rigPort, Lang.T("Di solito 4532", "Usually 4532", "Normalmente 4532", "En général 4532", "Обычно 4532", "Meist 4532"));
+            var fInNames = new System.Collections.Generic.List<string>();
+            try { fInNames.AddRange(HfSunSdr.Audio.AudioInput.InputDevices()); } catch { }
+            if (!string.IsNullOrWhiteSpace(s.Ft991Audio) && !fInNames.Exists(a => a.Contains(s.Ft991Audio, StringComparison.OrdinalIgnoreCase))) fInNames.Insert(0, s.Ft991Audio);
+            var fAudio = Add(Lang.T("Ingresso audio", "Audio input", "Entrada de audio", "Entrée audio", "Аудиовход", "Audio-Eingang"), new ComboBox { ItemsSource = fInNames.ToArray(), SelectedItem = fInNames.Find(a => a.Contains(s.Ft991Audio ?? "", StringComparison.OrdinalIgnoreCase)) ?? (fInNames.Count > 0 ? fInNames[0] : null) });
+            ToolTip.SetTip(fAudio, Lang.T("L'audio di ricezione della radio per decodificatore, cascata e skimmer: «USB Audio CODEC»", "The radio's receive audio for decoder, waterfall and skimmer: \"USB Audio CODEC\"", "El audio de recepción de la radio para decodificador, cascada y skimmer: «USB Audio CODEC»", "L'audio de réception de la radio pour le décodeur, la cascade et le skimmer : «USB Audio CODEC»", "Звук приёма трансивера для декодера, водопада и скиммера: «USB Audio CODEC»", "Das Empfangsaudio des Geräts für Decoder, Wasserfall und Skimmer: «USB Audio CODEC»"));
+            var fCwHead = Head(Ft991Text.CwHead);
+            var fKeying = Add(Lang.T("Trasmissione CW", "CW sending", "Transmisión CW", "Émission CW", "Передача CW", "CW senden"), new ComboBox
+            {
+                ItemsSource = new[] { Lang.T("Keyer della radio (CAT)", "Radio keyer (CAT)", "Keyer de la radio (CAT)", "Keyer de la radio (CAT)", "Ключ трансивера (CAT)", "Keyer des Geräts (CAT)"), Lang.T("DTR (2ª porta COM)", "DTR (2nd COM port)", "DTR (2.º puerto COM)", "DTR (2e port COM)", "DTR (2-й COM-порт)", "DTR (2. COM)"), Lang.T("RTS (2ª porta COM)", "RTS (2nd COM port)", "RTS (2.º puerto COM)", "RTS (2e port COM)", "RTS (2-й COM-порт)", "RTS (2. COM)"), Lang.T("Tono audio (DATA)", "Audio tone (DATA)", "Tono de audio (DATA)", "Tonalité audio (DATA)", "Звуковой тон (DATA)", "Ton über Soundkarte (DATA)") },
+                SelectedIndex = Math.Clamp(s.Ft991Keying, 0, 3),
+            });
+            ToolTip.SetTip(fKeying, Lang.T("Keyer della radio: il testo va in una memoria TEXT (KM) e parte con KY; con rigctld usa send_morse. DTR/RTS: menu 060 PC KEYING, porta «Standard COM Port». Tono: menu 070 = REAR, 071 = DAKY, 072 = USB",
+                "Radio keyer: the text goes into a TEXT memory (KM) and is played with KY; with rigctld it uses send_morse. DTR/RTS: menu 060 PC KEYING, \"Standard COM Port\". Tone: menu 070 = REAR, 071 = DAKY, 072 = USB",
+                "Keyer de la radio: el texto va a una memoria TEXT (KM) y se envía con KY; con rigctld usa send_morse. DTR/RTS: menú 060 PC KEYING, «Standard COM Port». Tono: menú 070 = REAR, 071 = DAKY, 072 = USB",
+                "Keyer de la radio : le texte va dans une mémoire TEXT (KM) et part avec KY ; avec rigctld, send_morse. DTR/RTS : menu 060 PC KEYING, «Standard COM Port». Tonalité : menu 070 = REAR, 071 = DAKY, 072 = USB",
+                "Ключ трансивера: текст пишется в память TEXT (KM) и передаётся командой KY; с rigctld — send_morse. DTR/RTS: меню 060 PC KEYING, «Standard COM Port». Тон: меню 070 = REAR, 071 = DAKY, 072 = USB",
+                "Keyer des Geräts: der Text kommt in einen TEXT-Speicher (KM) und wird mit KY gesendet; bei rigctld über send_morse. DTR/RTS: Menü 060 PC KEYING, «Standard COM Port». Ton: Menü 070 = REAR, 071 = DAKY, 072 = USB"));
+            var fKeyPorts = new System.Collections.Generic.List<string> { Lang.T("Automatica («Standard COM Port»)", "Automatic (\"Standard COM Port\")", "Automático («Standard COM Port»)", "Automatique («Standard COM Port»)", "Автоматически («Standard COM Port»)", "Automatisch («Standard COM Port»)") };
+            var fKeyKeys = new System.Collections.Generic.List<string> { "" };
+            foreach (var pi in yPortList) { fKeyPorts.Add(pi.Label); fKeyKeys.Add(pi.Port); }
+            if (!string.IsNullOrWhiteSpace(s.Ft991KeyPort) && !fKeyKeys.Contains(s.Ft991KeyPort)) { fKeyPorts.Add(s.Ft991KeyPort); fKeyKeys.Add(s.Ft991KeyPort); }
+            var fKey = Add(Lang.T("Porta COM DTR/RTS", "DTR/RTS COM port", "Puerto COM DTR/RTS", "Port COM DTR/RTS", "COM-порт DTR/RTS", "COM-Schnittstelle DTR/RTS"), new ComboBox { ItemsSource = fKeyPorts, SelectedIndex = Math.Max(0, fKeyKeys.IndexOf(s.Ft991KeyPort ?? "")) });
+            var fMem = Add(Lang.T("Memoria TEXT usata", "TEXT memory used", "Memoria TEXT usada", "Mémoire TEXT utilisée", "Используемая память TEXT", "Benutzter TEXT-Speicher"), new ComboBox { ItemsSource = new[] { "1", "2", "3", "4", "5" }, SelectedIndex = Math.Clamp(s.Ft991Memory, 1, 5) - 1 });
+            ToolTip.SetTip(fMem, Lang.T("Questa memoria (1–5) viene sovrascritta; nel menu 017–021 va impostata su TEXT", "This memory (1–5) gets overwritten; set it to TEXT in menu 017–021", "Esta memoria (1–5) se sobrescribe; en los menús 017–021 debe estar en TEXT", "Cette mémoire (1–5) est écrasée ; réglez-la sur TEXT dans les menus 017–021", "Эта память (1–5) перезаписывается; в меню 017–021 установите её на TEXT", "Dieser Speicher (1–5) wird überschrieben; im Menü 017–021 auf TEXT stellen"));
+            var fOutNames = new System.Collections.Generic.List<string>();
+            try { fOutNames.AddRange(HfSunSdr.Audio.AudioInput.OutputDevices()); } catch { }
+            if (!string.IsNullOrWhiteSpace(s.Ft991AudioOut) && !fOutNames.Exists(a => a.Contains(s.Ft991AudioOut, StringComparison.OrdinalIgnoreCase))) fOutNames.Insert(0, s.Ft991AudioOut);
+            var fOut = Add(Lang.T("Uscita audio (tono CW)", "Audio output (CW tone)", "Salida de audio (tono CW)", "Sortie audio (tonalité CW)", "Аудиовыход (тон CW)", "Audio-Ausgang (CW-Ton)"), new ComboBox { ItemsSource = fOutNames.ToArray(), SelectedItem = fOutNames.Find(a => a.Contains(s.Ft991AudioOut ?? "", StringComparison.OrdinalIgnoreCase)) ?? (fOutNames.Count > 0 ? fOutNames[0] : null) });
+            var fLevel = Add(Lang.T("Livello del tono (%)", "Tone level (%)", "Nivel del tono (%)", "Niveau de la tonalité (%)", "Уровень тона (%)", "Tonpegel (%)"), Num(Math.Clamp(s.Ft991ToneLevel, 1, 100), 1, 100, 5));
+            ToolTip.SetTip(fLevel, Lang.T("Regolalo finché l'ALC della radio quasi non si muove", "Set it so the radio's ALC barely moves", "Ajústalo hasta que el ALC de la radio apenas se mueva", "Réglez-le pour que l'ALC de la radio bouge à peine", "Подберите так, чтобы ALC трансивера почти не двигался", "So einstellen, dass die ALC-Anzeige kaum ausschlägt"));
+            var fEdge = Add(Lang.T("Fronti (ms)", "Edges (ms)", "Flancos (ms)", "Fronts (ms)", "Фронты (мс)", "Flanken (ms)"), Num(Math.Clamp(s.Ft991EdgeMs, 1, 20), 1, 20, 1));
+            ToolTip.SetTip(fEdge, Lang.T("4–6 ms: morbido e senza click", "4–6 ms: soft and click-free", "4–6 ms: suave y sin clics", "4–6 ms : doux et sans clics", "4–6 мс: мягко и без щелчков", "4–6 ms: weich und ohne Klicks"));
+            var fAutoCw = Add(Lang.T("Modo CW automatico", "Automatic CW mode", "Modo CW automático", "Mode CW automatique", "Автоматический режим CW", "Automatisch auf CW"), new ComboBox
+            {
+                ItemsSource = new[] { Lang.T("no", "no", "no", "non", "нет", "nein"), Lang.T("CW-U (tono: DATA-U)", "CW-U (tone: DATA-U)", "CW-U (tono: DATA-U)", "CW-U (tonalité : DATA-U)", "CW-U (тон: DATA-U)", "CW-U (bei Ton: DATA-U)"), Lang.T("CW-L (tono: DATA-L)", "CW-L (tone: DATA-L)", "CW-L (tono: DATA-L)", "CW-L (tonalité : DATA-L)", "CW-L (тон: DATA-L)", "CW-L (bei Ton: DATA-L)") },
+                SelectedIndex = Math.Clamp(s.Ft991AutoCw, 0, 2),
+            });
+            ToolTip.SetTip(fAutoCw, Lang.T("Alla connessione e prima di trasmettere la radio passa a questo modo", "On connecting and before sending, the radio is switched to this mode", "Al conectar y antes de transmitir, la radio pasa a este modo", "À la connexion et avant d'émettre, la radio passe dans ce mode", "При подключении и перед передачей трансивер переключается в этот режим", "Beim Verbinden und vor dem Senden wird das Funkgerät auf diese Betriebsart gestellt"));
+            var fDirect = Add(Lang.T("Menu 059 DIRECT FREQ", "Menu 059 DIRECT FREQ", "Menú 059 DIRECT FREQ", "Menu 059 DIRECT FREQ", "Меню 059 DIRECT FREQ", "Menü 059 DIRECT FREQ"), new CheckBox { IsChecked = s.Ft991CwDirectFreq });
+            ToolTip.SetTip(fDirect, Lang.T("Acceso solo se nella radio il menu 059 è su DIRECT FREQ", "On only if menu 059 on the radio is DIRECT FREQ", "Activado solo si en la radio el menú 059 está en DIRECT FREQ", "Activé seulement si le menu 059 de la radio est sur DIRECT FREQ", "Включайте, только если в меню 059 трансивера выбрано DIRECT FREQ", "Nur an, wenn am Gerät Menü 059 auf DIRECT FREQ steht"));
+            var fNote = new TextBlock { Text = Ft991Text.Help, Foreground = Brushes.Gray, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+            Add("", fNote);
+
             var tciRows = new Control[] { tciHead, host, port, rx };
             string tciHeadText = tciHead.Text ?? "";
             string shownRadioKey = AppSettings.RadioKeys[Math.Clamp(s.RadioIndex, 0, AppSettings.RadioKeys.Length - 1)];
@@ -897,8 +981,8 @@ namespace HfSunSdr.App
             void ShowRadio()
             {
                 string radioKey = AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)];
-                bool flex = radioKey == "flex", ic7300 = radioKey == "ic7300", icom = radioKey == "icom" || ic7300, ftdx10 = radioKey == "ftdx10";
-                foreach (var c in tciRows) SetRowVisible(c, !flex && !icom && !ftdx10);
+                bool flex = radioKey == "flex", ic7300 = radioKey == "ic7300", icom = radioKey == "icom" || ic7300, ftdx10 = radioKey == "ftdx10", ft991 = radioKey == "ft991";
+                foreach (var c in tciRows) SetRowVisible(c, !flex && !icom && !ftdx10 && !ft991);
                 string key = AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)];
                 tciHead.Text = key switch
                 {
@@ -918,9 +1002,21 @@ namespace HfSunSdr.App
                 SetRowVisible(yMem, ftdx10 && !lines);
                 foreach (var c in new Control[] { yKey, yLine, yPtt }) SetRowVisible(c, ftdx10 && lines);
                 SetRowVisible(audioDev, ftdx10 || ic7300);
+                bool rig = fLink.SelectedIndex == 1;
+                int fk = fKeying.SelectedIndex;
+                foreach (var c in new Control[] { fHead, fLink, fAudio, fCwHead, fKeying, fAutoCw, fDirect, fNote }) SetRowVisible(c, ft991);
+                SetRowVisible(fCat, ft991 && !rig);
+                SetRowVisible(fBaud, ft991 && !rig);
+                SetRowVisible(rigHost, ft991 && rig);
+                SetRowVisible(rigPort, ft991 && rig);
+                SetRowVisible(fMem, ft991 && !rig && fk == 0);
+                SetRowVisible(fKey, ft991 && fk is 1 or 2);
+                foreach (var c in new Control[] { fOut, fLevel, fEdge }) SetRowVisible(c, ft991 && fk == 3);
             }
             radio.SelectionChanged += (_, _) => ShowRadio();
             yTx.SelectionChanged += (_, _) => ShowRadio();
+            fLink.SelectionChanged += (_, _) => ShowRadio();
+            fKeying.SelectionChanged += (_, _) => ShowRadio();
             ShowRadio();
 
             var catHead = Head(Lang.T("CAT Kenwood su porta COM (amplificatore, solo MB1)", "Kenwood CAT on COM port (amplifier, MB1 only)", "CAT Kenwood en puerto COM (amplificador, solo MB1)", "CAT Kenwood sur port COM (amplificateur, MB1 seulement)", "CAT Kenwood на COM-порту (усилитель, только MB1)", "Kenwood-CAT am COM-Port (Endstufe, nur MB1)"));
@@ -1236,6 +1332,20 @@ namespace HfSunSdr.App
                 s.YaesuPtt = Math.Max(0, yPtt.SelectedIndex);
                 s.YaesuKeyerMemory = Math.Max(0, yMem.SelectedIndex) + 1;
                 s.AudioDevice = audioDev.SelectedIndex <= 0 || audioDev.SelectedIndex >= audioKeys.Count ? "" : audioKeys[audioDev.SelectedIndex];
+                s.Ft991Link = Math.Max(0, fLink.SelectedIndex);
+                s.Ft991CatPort = fCat.SelectedIndex <= 0 || fCat.SelectedIndex >= fPortKeys.Count ? "" : fPortKeys[fCat.SelectedIndex];
+                s.Ft991Baud = fBaud.SelectedItem is int fb ? fb : 38400;
+                s.RigctldHost = string.IsNullOrWhiteSpace(rigHost.Text) ? "127.0.0.1" : rigHost.Text.Trim();
+                s.RigctldPort = (int)(rigPort.Value ?? 4532);
+                if (fAudio.SelectedItem is string fa) s.Ft991Audio = fa;
+                s.Ft991Keying = Math.Max(0, fKeying.SelectedIndex);
+                s.Ft991KeyPort = fKey.SelectedIndex <= 0 || fKey.SelectedIndex >= fKeyKeys.Count ? "" : fKeyKeys[fKey.SelectedIndex];
+                s.Ft991Memory = Math.Max(0, fMem.SelectedIndex) + 1;
+                if (fOut.SelectedItem is string fo) s.Ft991AudioOut = fo;
+                s.Ft991ToneLevel = (int)(fLevel.Value ?? 50);
+                s.Ft991EdgeMs = (int)(fEdge.Value ?? 5);
+                s.Ft991AutoCw = Math.Max(0, fAutoCw.SelectedIndex);
+                s.Ft991CwDirectFreq = fDirect.IsChecked == true;
                 s.CatEnabled = catOn.IsChecked == true;
                 s.CatPort = catPort.SelectedItem as string ?? "COM1";
                 s.CatBaud = catBaud.SelectedItem is int b ? b : 4800;

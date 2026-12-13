@@ -30,7 +30,9 @@ jobs:
       - name: Installer (Inno Setup)
         shell: pwsh
         run: |
-          $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          # versione della Yaesu edition (Edition.props, gruppo YAESU), non quella di CWK PRO
+          $v = (([xml](Get-Content Edition.props)).Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          if (!$v) { Write-Error "manca la versione YAESU in Edition.props"; exit 1 }
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
           & $iscc "/DMyVersion=$v" "/DSrcDir=..\..\publish-yaesu" packaging\windows\CWK-Yaesu.iss
@@ -44,8 +46,9 @@ jobs:
             CWK-Yaesu-Setup.exe
             CWK-Yaesu.zip
 
-  # Release «CWK for Yaesu 1.4» (tag yaesu-v1.4): solo se il messaggio del commit contiene [yaesu-release].
-  # Mai «Latest»: la latest del repository resta CWK PRO / CWKey di Ivan.
+  # Release «CWK for Yaesu <versione>» (tag yaesu-v<versione>, versione da Edition.props): solo se il messaggio
+  # del commit contiene [yaesu-release]. Mai «Latest»: la latest del repository resta CWK PRO / CWKey di Ivan.
+  # Le release Yaesu già pubblicate (per esempio yaesu-v1.4) restano come sono.
   release:
     runs-on: ubuntu-latest
     needs: [windows-yaesu]
@@ -58,17 +61,20 @@ jobs:
         with:
           name: CWK-Yaesu-win-x64
           path: dist
-      - name: Release yaesu-v1.4 (non latest)
+      - name: Release yaesu-v<versione> (non latest)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test -s dist/CWK-Yaesu-Setup.exe && test -s dist/CWK-Yaesu.zip
-          if gh release view yaesu-v1.4 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload yaesu-v1.4 dist/CWK-Yaesu-Setup.exe dist/CWK-Yaesu.zip --clobber -R "$GITHUB_REPOSITORY"
-            gh release edit yaesu-v1.4 --notes-file .github/release/cwk-for-yaesu-1.4.md --latest=false -R "$GITHUB_REPOSITORY"
+          v=$(sed -n "/'YAESU'/,/<\/PropertyGroup>/s:.*<Version>\(.*\)</Version>.*:\1:p" Edition.props)
+          test -n "$v" && echo "versione $v"
+          tag="yaesu-v$v"; notes=".github/release/cwk-for-yaesu-$v.md"
+          test -s "$notes" && test -s dist/CWK-Yaesu-Setup.exe && test -s dist/CWK-Yaesu.zip
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/CWK-Yaesu-Setup.exe dist/CWK-Yaesu.zip --clobber -R "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --notes-file "$notes" --latest=false -R "$GITHUB_REPOSITORY"
           else
-            gh release create yaesu-v1.4 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CWK for Yaesu 1.4" \
-              --notes-file .github/release/cwk-for-yaesu-1.4.md --latest=false dist/CWK-Yaesu-Setup.exe dist/CWK-Yaesu.zip
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CWK for Yaesu $v" \
+              --notes-file "$notes" --latest=false dist/CWK-Yaesu-Setup.exe dist/CWK-Yaesu.zip
           fi
-          gh release view yaesu-v1.4 -R "$GITHUB_REPOSITORY" --json url,assets --jq '.url, (.assets[] | .name + " " + (.size|tostring))'
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" --json url,assets --jq '.url, (.assets[] | .name + " " + (.size|tostring))'
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '"latest: " + .tag_name'

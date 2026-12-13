@@ -126,6 +126,8 @@ namespace HfSunSdr
         public static volatile bool Yaesu;
         /// <summary>Il modello Yaesu letto dalla risposta a «ID;» (FTDX101MP, FT-710…); vuoto finché non è collegata.</summary>
         public static volatile string YaesuModel = "";
+        /// <summary>Yaesu FT-991A collegata via Hamlib rigctld invece che col CAT diretto (DA6NEL).</summary>
+        public static volatile bool Rigctld;
         /// <summary>La radio scelta è collegata via TCI a Thetis (Hermes Lite 2, ANAN, Red Pitaya).</summary>
         public static volatile bool Thetis;
         /// <summary>La radio scelta è collegata via TCI a un altro programma (deskHPSDR, piHPSDR, Quisk…).</summary>
@@ -139,6 +141,6 @@ namespace HfSunSdr
             : OnlyYaesu ? Lang.T("sviluppato da IZ0JNY · Yaesu edition DA6NEL", "developed by IZ0JNY · Yaesu edition DA6NEL", "desarrollado por IZ0JNY · Yaesu edition DA6NEL", "développé par IZ0JNY · Yaesu edition DA6NEL", "разработчик IZ0JNY · Yaesu edition DA6NEL", "entwickelt von IZ0JNY · Yaesu-Edition DA6NEL")
             : Lang.T("sviluppato da IZ0JNY", "developed by IZ0JNY", "desarrollado por IZ0JNY", "développé par IZ0JNY", "разработчик IZ0JNY", "entwickelt von IZ0JNY");
         /// <summary>Il collegamento con la radio: TCI o l'API di SmartSDR.</summary>
-        public static string Link => Flex ? "SmartSDR" : Icom ? "CI-V" : Yaesu ? "CAT" : "TCI";
+        public static string Link => Flex ? "SmartSDR" : Icom ? "CI-V" : Yaesu ? (Rigctld ? "rigctld" : "CAT") : "TCI";
     }
 }

@@ -72,6 +72,13 @@ are at the end of this file.
    - ic7610ftdi — https://github.com/df7cb/ic7610ftdi — Copyright (C) 2023 Christoph Berg DF7CB
      — MIT License. Riferimento per i comandi della presa I/Q dell'IC-7610 (1A 0B, tubi 0x02/0x82/0x84).
 
+10. PortAudio — http://www.portaudio.com — Copyright (c) 1999-2011 Ross Bencina, Phil Burk — MIT License.
+    PortAudioSharp2 — https://github.com/csukuangfj/PortAudioSharp2 — Apache License 2.0.
+    Yaesu FT-991A (DA6NEL): audio di ricezione e tono CW / receive audio and CW tone (USB Audio CODEC).
+
+11. Hamlib (rigctld) non è incluso: il programma ne usa solo il protocollo di rete. Il comando send_morse
+    e i parametri della seriale del FT-991 (8N2) seguono Hamlib (rigs/yaesu/ft991.c, newcat.c), LGPL.
+    Hamlib is not bundled; only its network protocol is used.
 
 TESTI COMPLETI DELLE LICENZE / FULL LICENSE TEXTS
 ==========================================================================

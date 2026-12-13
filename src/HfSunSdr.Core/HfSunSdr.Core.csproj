@@ -10,6 +10,8 @@
     <!-- Yaesu FTDX10: CAT e manipolazione DTR/RTS sul cavo USB, nomi delle porte COM su Windows -->
     <PackageReference Include="System.IO.Ports" Version="8.0.0" />
     <PackageReference Include="System.Management" Version="8.0.0" />
+    <!-- Yaesu FT-991A (DA6NEL): audio di ricezione e tono CW con PortAudio -->
+    <PackageReference Include="PortAudioSharp2" Version="1.0.*" />
   </ItemGroup>
   <!-- modello DeepCW (MIT, e04) dentro la DLL: l'eseguibile resta un file solo -->
   <ItemGroup>

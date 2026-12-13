@@ -37,5 +37,7 @@
     <DefineConstants>$(DefineConstants);YAESU</DefineConstants>
     <BaseIntermediateOutputPath>obj-yaesu\</BaseIntermediateOutputPath>
     <BaseOutputPath>bin-yaesu\</BaseOutputPath>
+    <!-- 1.4.1: Yaesu FT-991A (CAT / rigctld) dalla FT-991A Edition; la 1.5 di Ivan verrà dopo -->
+    <Version>1.4.1</Version>
   </PropertyGroup>
 </Project>
