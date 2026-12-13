@@ -1,7 +1,7 @@
 name: CWK for Yaesu (Yaesu edition, prova)
 
 # Solo il ramo della Yaesu edition (DA6NEL): costruisce installer e zip di Windows come artefatto.
-# Nessuna release, nessun tag: la 1.4 pubblicata resta com'è.
+# Release solo con [yaesu-release] nel messaggio del commit (job release sotto), mai «Latest».
 on:
   push:
     branches: [da6nel-yaesu-1.4]
