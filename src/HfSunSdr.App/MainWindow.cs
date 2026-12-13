@@ -1958,7 +1958,25 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                 if (icom.SubIqActive)
                 {
-                    await icom.SetSubRxFreqAsync(r.FrequencyHz);
+                    long oldSubHz = icom.SubRxHz;
+
+                    if (!await icom.SetSubRxFreqAsync(r.FrequencyHz))
+                    {
+                        Flash("SUB tuning blocked", 3, error: true);
+                        return;
+                    }
+
+                    if (!string.IsNullOrEmpty(r.Call))
+                        _call!.Text = r.Call;
+
+                    if (_s.ClearOnQsy &&
+                        Math.Abs(oldSubHz - r.FrequencyHz) >= QsyMinHz)
+                        ClearDecode();
+
+                    CopyFromSkimmer(r.FrequencyHz, r.Call, r.FullText);
+                    _afcHold = DateTime.UtcNow.AddSeconds(2);
+                    ShowTab(0);
+                    _rxScroll.ScrollToEnd();
                     return;
                 }
             }

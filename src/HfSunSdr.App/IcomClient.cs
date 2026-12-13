@@ -1321,10 +1321,16 @@ public Task<bool> SetModulationAsync(string mode)
                     var arr = narrow.ToArray();
                     try { IqData?.Invoke(arr, np, dec.OutRate, center); } catch { }
                 }
-                if (!useSub && audio != null && np > 0)
+                if (audio != null && np > 0)
                 {
                     int pitch = CwPitchHz is >= 200 and <= 1200 ? CwPitchHz : 600;
-                    audio.PitchHz = IsCwLower ? -pitch : pitch;
+                    var subMode = _subMfState;
+
+                    bool cwLower = useSub
+                        ? subMode?.Mode == 0x07
+                        : IsCwLower;
+
+                    audio.PitchHz = cwLower ? -pitch : pitch;
                     audio.OffsetHz = vfo > 0 ? vfo - _anchor : 0;
                     var a = audio.Process(narrow, np);
                     if (a.Length > 0) { var arr = a.ToArray(); try { RxAudio?.Invoke(arr, arr.Length, audio.OutRate); } catch { } }
