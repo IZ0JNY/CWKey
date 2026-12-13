@@ -86,6 +86,78 @@ namespace HfSunSdr.App
         private readonly Avalonia.Controls.Documents.Run _rxPending = new() { Foreground = new SolidColorBrush(Color.FromRgb(140, 150, 160)) };
         private readonly NumericUpDown _txWpm;
         private readonly TextBlock _status, _rxInfo, _echo;
+
+        private readonly TextBlock _catStatus = new()
+        {
+            Text = "● CAT OFF",
+            FontSize = 11,
+            FontWeight = FontWeight.Normal,
+            Foreground = Brushes.Gray,
+            IsVisible = false
+        };
+
+        private readonly TextBlock _iqStatus = new()
+        {
+            Text = "● IQ OFF",
+            FontSize = 11,
+            FontWeight = FontWeight.Normal,
+            Foreground = Brushes.Gray,
+            IsVisible = false
+        };
+
+        private readonly TextBlock _mainFil = new()
+        {
+            FontSize = 11,
+            FontWeight = FontWeight.Normal
+        };
+
+        private readonly TextBlock _subFil = new()
+        {
+            FontSize = 11,
+            FontWeight = FontWeight.Normal
+        };
+
+        private readonly TextBlock _mainModeFilter = new()
+        {
+            FontSize = 11,
+            FontWeight = FontWeight.Normal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Foreground = Brushes.LightGreen
+        };
+
+        private readonly TextBlock _subModeFilter = new()
+        {
+            FontSize = 11,
+            FontWeight = FontWeight.Normal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Foreground = Brushes.LightSkyBlue
+        };
+
+        private readonly TextBlock _mainFreqLabel = new()
+        {
+            Text = "MAIN RX", FontSize = 11,
+            Foreground = Brushes.LightGreen
+        };
+
+        private readonly TextBlock _mainFreqValue = new()
+        {
+            Text = "---", FontFamily = Mono, FontSize = 21,
+            FontWeight = FontWeight.Bold,
+            Foreground = Brushes.LightGreen
+        };
+
+        private readonly TextBlock _subFreqLabel = new()
+        {
+            Text = "SUB RX", FontSize = 11,
+            Foreground = Brushes.LightSkyBlue
+        };
+
+        private readonly TextBlock _subFreqValue = new()
+        {
+            Text = "---", FontFamily = Mono, FontSize = 21,
+            FontWeight = FontWeight.Bold,
+            Foreground = Brushes.LightSkyBlue
+        };
         /// <summary>Sotto la frequenza, con lo split acceso: frequenza di trasmissione e scarto UP/DOWN in kHz.</summary>
         private readonly TextBlock _txInfo = new() { FontFamily = Mono, FontSize = 11, Foreground = Brushes.IndianRed, IsVisible = false };
         private ToggleButton _split = null!;
@@ -391,6 +463,10 @@ namespace HfSunSdr.App
 
             _xfcButton.PointerPressed += async (_, e) =>
             {
+                if (HfSunSdr.Brand.OnlyIcom &&
+                    !(_engine.Tci is IcomClient catRadio && catRadio.CatOnline))
+                    return;
+
                 if (!e.GetCurrentPoint(_xfcButton).Properties.IsLeftButtonPressed)
                     return;
 
@@ -551,9 +627,25 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var ledRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1, 0, 0), Children = { _led, _ledText } };
             var linkBox = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Children = { _link, ledRow, _radioName } };
             _link.Margin = new Thickness(0);
+
             if (HfSunSdr.Brand.OnlyIcom)
             {
-                ledRow.HorizontalAlignment = HorizontalAlignment.Left;
+                linkBox.Children.Insert(2, _catStatus);
+                linkBox.Children.Insert(3, _iqStatus);
+            }
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                ledRow.IsVisible = false;
+                _link.HorizontalAlignment = HorizontalAlignment.Left;
+                _link.HorizontalContentAlignment = HorizontalAlignment.Left;
+                linkBox.HorizontalAlignment = HorizontalAlignment.Left;
+                linkBox.Spacing = 0;
+                _catStatus.HorizontalAlignment = HorizontalAlignment.Left;
+                _iqStatus.HorizontalAlignment = HorizontalAlignment.Left;
+                _catStatus.FontSize = _radioName.FontSize;
+                _iqStatus.FontSize = _radioName.FontSize;
+                _catStatus.FontWeight = FontWeight.Normal;
+                _iqStatus.FontWeight = FontWeight.Normal;
                 _radioName.HorizontalAlignment = HorizontalAlignment.Left;
                 _radioName.TextAlignment = TextAlignment.Left;
             }
@@ -570,6 +662,151 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 _txInfo.FontWeight = FontWeight.Bold;
                 _txInfo.Foreground = new SolidColorBrush(Color.FromRgb(255, 119, 119));
             }
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                freqBox.Children.Clear();
+
+                var mainFreq = new StackPanel
+                {
+                    Width = 116,
+                    Children = {
+                        _mainFreqLabel, _mainFreqValue,
+                        new StackPanel {
+                            Orientation = Orientation.Horizontal,
+                            HorizontalAlignment = HorizontalAlignment.Center,
+                            Spacing = 6,
+                            Children = { _mainModeFilter, _mainFil }
+                        }
+                    }
+                };
+
+                var subFreq = new StackPanel
+                {
+                    Width = 116,
+                    Children = {
+                        _subFreqLabel, _subFreqValue,
+                        new StackPanel {
+                            Orientation = Orientation.Horizontal,
+                            HorizontalAlignment = HorizontalAlignment.Center,
+                            Spacing = 6,
+                            Children = { _subModeFilter, _subFil }
+                        }
+                    }
+                };
+
+                _mainFreqValue.Cursor = new Cursor(StandardCursorType.Hand);
+                _subFreqValue.Cursor = new Cursor(StandardCursorType.Hand);
+
+                ToolTip.SetTip(_mainFreqValue, "Click to select MAIN");
+                ToolTip.SetTip(_subFreqValue, "Click to select SUB");
+
+                _mainFreqValue.PointerPressed += async (_, e) =>
+                {
+                    if (!e.GetCurrentPoint(_mainFreqValue).Properties.IsLeftButtonPressed)
+                        return;
+
+                    e.Handled = true;
+
+                    if (_engine.Tci is IcomClient radio &&
+                        await radio.SelectBandAsync(false))
+                        return;
+
+                    Flash("MAIN selection blocked", 3, error: true);
+                };
+
+                _subFreqValue.PointerPressed += async (_, e) =>
+                {
+                    if (!e.GetCurrentPoint(_subFreqValue).Properties.IsLeftButtonPressed)
+                        return;
+
+                    e.Handled = true;
+
+                    if (_engine.Tci is IcomClient radio &&
+                        await radio.SelectBandAsync(true))
+                        return;
+
+                    Flash("SUB selection blocked", 3, error: true);
+                };
+
+                void AttachModeFilMenu(TextBlock target, bool sub, bool isFilter)
+                {
+                    target.Cursor = new Cursor(StandardCursorType.Hand);
+
+                    var menu = new ContextMenu();
+                    var items = new List<MenuItem>();
+
+                    void AddItem(string label, byte? mode, byte? data, byte? fil)
+                    {
+                        var item = new MenuItem { Header = label };
+
+                        item.Click += async (_, _) =>
+                        {
+                            if (_engine.Tci is IcomClient radio &&
+                                await radio.SetBandModeFilterAsync(
+                                    sub, mode, data, fil))
+                                return;
+
+                            Flash("Mode / FIL change blocked", 3, error: true);
+                        };
+
+                        items.Add(item);
+                    }
+
+                    if (isFilter)
+                    {
+                        AddItem("FIL1", null, null, 1);
+                        AddItem("FIL2", null, null, 2);
+                        AddItem("FIL3", null, null, 3);
+                    }
+                    else
+                    {
+                        AddItem("CW",    0x03, 0, null);
+                        AddItem("CW-R",  0x07, 0, null);
+                        AddItem("USB",   0x01, 0, null);
+                        AddItem("LSB",   0x00, 0, null);
+                        AddItem("AM",    0x02, 0, null);
+                        AddItem("FM",    0x05, 0, null);
+                        AddItem("RTTY",  0x04, 0, null);
+                        AddItem("USB-D1", 0x01, 1, null);
+                        AddItem("LSB-D1", 0x00, 1, null);
+                    }
+
+                    menu.ItemsSource = items;
+                    target.ContextMenu = menu;
+
+                    target.PointerPressed += (_, e) =>
+                    {
+                        if (!e.GetCurrentPoint(target).Properties.IsLeftButtonPressed)
+                            return;
+
+                        if (string.IsNullOrWhiteSpace(target.Text))
+                            return;
+
+                        e.Handled = true;
+                        menu.Open(target);
+                    };
+                }
+
+                AttachModeFilMenu(_mainModeFilter, false, false);
+                AttachModeFilMenu(_mainFil, false, true);
+                AttachModeFilMenu(_subModeFilter, true, false);
+                AttachModeFilMenu(_subFil, true, true);
+
+                var freqRow = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 8,
+                    Children = { mainFreq, subFreq }
+                };
+
+                _status.FontSize = 10;
+                _status.FontWeight = FontWeight.Normal;
+                _status.MaxWidth = 240;
+
+                freqBox.Children.Add(freqRow);
+                freqBox.Children.Add(_status);
+            }
+
             DockPanel.SetDock(freqBox, Dock.Left);
             DockPanel.SetDock(_split, Dock.Left);
             DockPanel.SetDock(_xfcButton, Dock.Left);
@@ -1142,7 +1379,27 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         Padding = new Thickness(8, 2)
                     };
 
-                    ToolTip.SetTip(button, $"{hz / 1000.0:0.###} kHz");
+                    ToolTip.SetTip(button,
+                        $"{hz / 1000.0:0.###} kHz | Left: MAIN | Right: SUB");
+
+                    button.PointerPressed += async (_, e) =>
+                    {
+                        if (!e.GetCurrentPoint(button).Properties.IsRightButtonPressed)
+                            return;
+
+                        e.Handled = true;
+
+                        if (_engine.Tci is not IcomClient icom
+                            || !icom.SupportsSmartCw
+                            || _s.XitOn || _xitSplit
+                            || !await icom.SetSubBandAsync(hz))
+                        {
+                            Flash("SUB Band Jump blocked", 3, error: true);
+                            return;
+                        }
+
+                        Flash($"SUB QSY requested: {Qrg(hz)}", 3);
+                    };
 
                     button.Click += async (_, _) =>
                     {
@@ -1170,15 +1427,57 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     button.ClearValue(Button.BorderThicknessProperty);
 
                     var normalBrush = button.Background;
-                    var activeBrush = new SolidColorBrush(Color.FromRgb(56, 103, 138));
+                    var normalBorder = button.BorderBrush;
+
+                    var mainBrush = new SolidColorBrush(Color.FromRgb(40, 98, 61));
+                    var subBrush = new SolidColorBrush(Color.FromRgb(23, 92, 136));
+                    var txBrush = new SolidColorBrush(Color.FromRgb(130, 45, 45));
+                    var mainBorder = Brushes.LightGreen;
+                    var subBorder = Brushes.LightSkyBlue;
+                    var txBorder = Brushes.IndianRed;
+
                     string bandName = band.Label;
+
+                    button.BorderThickness = new Thickness(1.5);
 
                     new DispatcherTimer(TimeSpan.FromMilliseconds(250),
                         DispatcherPriority.Background, (_, _) =>
                     {
-                        button.Background = _engine.Tci?.Ready == true
-                            && string.Equals(CurrentBand(), bandName, StringComparison.OrdinalIgnoreCase)
-                            ? activeBrush : normalBrush;
+                        var t = _engine.Tci;
+
+                        bool ready = t != null && t.Connected && t.Ready;
+
+                        long mainHz = ready ? t!.FreqA : 0;
+
+                        bool split = ready && t!.Split;
+
+                        long subHz = 0;
+
+                        if (ready && t is IcomClient icom && icom.SupportsSmartCw)
+                            subHz = split ? t.FreqB : icom.SubRxHz;
+
+                        bool isMain = mainHz > 0 &&
+                            string.Equals(
+                                HfSunSdr.Logging.Adif.Band(mainHz),
+                                bandName,
+                                StringComparison.OrdinalIgnoreCase);
+
+                        bool isSub = subHz > 0 &&
+                            string.Equals(
+                                HfSunSdr.Logging.Adif.Band(subHz),
+                                bandName,
+                                StringComparison.OrdinalIgnoreCase);
+
+                        button.Background =
+                            isMain ? mainBrush :
+                            isSub ? (split ? txBrush : subBrush) :
+                            normalBrush;
+
+                        button.BorderBrush =
+                            isSub ? (split ? txBorder : subBorder) :
+                            isMain ? mainBorder :
+                            normalBorder;
+
                     }).Start();
 
                     bandRow.Children.Add(button);
@@ -1876,6 +2175,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
         private void SendMacro(int i)
         {
+            if (HfSunSdr.Brand.OnlyIcom &&
+                !(_engine.Tci is IcomClient ic && ic.CatOnline))
+            {
+                Flash("CAT OFF: CW TX blocked", 4, error: true);
+                return;
+            }
             var m = _s.ActiveMacros[i];
             if (string.IsNullOrWhiteSpace(m.Text)) return;
             if (_s.MyCall.Length == 0 && m.Text.Contains("{MYCALL}", StringComparison.OrdinalIgnoreCase))
@@ -1943,6 +2248,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
         private async void SendText(string text)
         {
+            if (HfSunSdr.Brand.OnlyIcom &&
+                !(_engine.Tci is IcomClient ic && ic.CatOnline))
+            {
+                Flash("CAT OFF: CW TX blocked", 4, error: true);
+                return;
+            }
             var t = _engine.Tci;
             text = text.Trim();
             if (t == null || text.Length == 0) return;
@@ -2278,11 +2589,146 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         }
 
         /// <summary>Riga TX sotto la frequenza e tasto SPLIT acceso/spento, come la radio.</summary>
+        private bool _catWasOnline = false;
+
+        private void UpdateConnectionStatus(HfSunSdr.Rig.IRadio? t)
+        {
+            if (!HfSunSdr.Brand.OnlyIcom) return;
+
+            var ic = t as IcomClient;
+            bool cat = ic?.CatOnline == true;
+
+            if (_catWasOnline && !cat)
+            {
+                StopTx();
+                Flash("CAT OFF: CW transmission cancelled", 5, error: true);
+            }
+
+            _catWasOnline = cat;
+            bool iq = ic?.IqOnline == true;
+
+            bool canSendCw = cat && ic?.Ready == true;
+
+            foreach (var b in _macroButtons)
+            {
+                if (b != null)
+                    b.IsEnabled = canSendCw;
+            }
+
+            if (_tx != null)
+                _tx.IsEnabled = canSendCw;
+
+            _catStatus.IsVisible = true;
+            _iqStatus.IsVisible = true;
+
+            _catStatus.Text = cat ? "● CAT OK" : "● CAT OFF";
+            _iqStatus.Text = iq ? "● IQ OK" : "● IQ OFF";
+
+            _catStatus.Foreground =
+                cat ? Brushes.LightGreen : Brushes.IndianRed;
+
+            _iqStatus.Foreground =
+                iq ? Brushes.LightGreen : Brushes.IndianRed;
+        }
+
+        private void UpdateDualFrequency(HfSunSdr.Rig.IRadio? t)
+        {
+            if (!HfSunSdr.Brand.OnlyIcom) return;
+
+            bool ready = t is IcomClient c && (c.CatOnline || c.IqOnline) && c.Ready;
+            bool cat = t is IcomClient c2 && c2.CatOnline; bool split = ready && cat && t!.Split;
+
+            long main = ready ? t!.FreqA : 0;
+            long sub = 0;
+
+            if (ready && cat)
+            {
+                sub = split
+                    ? t!.FreqB
+                    : t is IcomClient icom ? icom.SubRxHz : 0;
+            }
+
+            _mainFreqLabel.Text = "MAIN RX";
+            _mainFreqValue.Text = main > 0 ? Qrg(main) : "---";
+
+            _subFreqLabel.Text = split ? "SUB TX" : "SUB RX";
+            _subFreqValue.Text = sub > 0 ? Qrg(sub) : "---";
+
+            _mainFreqLabel.Foreground =
+                _mainFreqValue.Foreground =
+                    ready ? Brushes.LightGreen : Brushes.Gray;
+
+            _subFreqLabel.Foreground =
+                _subFreqValue.Foreground =
+                    !ready || sub <= 0 ? Brushes.Gray :
+                    split ? Brushes.IndianRed : Brushes.LightSkyBlue;
+
+            _mainModeFilter.Text =
+                ready && cat && t is IcomClient mc
+                    ? mc.MainModeFilter : "";
+
+            _subModeFilter.Text =
+                ready && cat && sub > 0 && t is IcomClient sc
+                    ? sc.SubModeFilter : "";
+
+            void SplitModeFil(TextBlock mode, TextBlock fil)
+            {
+                string value = mode.Text ?? "";
+                int pos = value.LastIndexOf(" FIL", StringComparison.Ordinal);
+
+                if (pos >= 0)
+                {
+                    fil.Text = value.Substring(pos + 1) + " ▾";
+                    mode.Text = value.Substring(0, pos) + " ▾";
+                }
+                else
+                {
+                    fil.Text = "";
+                }
+            }
+
+            SplitModeFil(_mainModeFilter, _mainFil);
+            SplitModeFil(_subModeFilter, _subFil);
+
+            _mainFil.Foreground = _mainFreqValue.Foreground;
+            _subFil.Foreground = _subFreqValue.Foreground;
+
+            _mainModeFilter.Foreground = _mainFreqValue.Foreground;
+            _subModeFilter.Foreground = _subFreqValue.Foreground;
+
+            bool? subSelected =
+                ready && cat && t is IcomClient sr
+                    ? sr.SubSelected : null;
+
+            double mainOpacity = subSelected == true ? 0.45 : 1.0;
+            double subOpacity = subSelected == false ? 0.45 : 1.0;
+
+            _mainFreqLabel.Opacity = mainOpacity;
+            _mainFreqValue.Opacity = mainOpacity;
+            _mainModeFilter.Opacity = mainOpacity;
+
+            _subFreqLabel.Opacity = subOpacity;
+            _subFreqValue.Opacity = split ? 1.0 : subOpacity;
+            _subModeFilter.Opacity = subOpacity;
+            _mainFil.Opacity = mainOpacity;
+            _subFil.Opacity = subOpacity;
+
+            if (split && main > 0 && sub > 0)
+            {
+                long delta = sub - main;
+                string off = (Math.Abs(delta) / 1000.0)
+                    .ToString("0.00", CultureInfo.InvariantCulture);
+
+                _subFreqLabel.Text =
+                    $"SUB TX {(delta >= 0 ? "UP" : "DN")} {off}";
+            }
+        }
+
         private void UpdateTxInfo(HfSunSdr.Rig.IRadio t)
         {
             bool on = t.Ready && t.Split && t.FreqB > 0 && t.FreqA > 0;
             _split.IsChecked = on;
-            _split.IsEnabled = t.Ready;
+            _split.IsEnabled = t.Ready && (!HfSunSdr.Brand.OnlyIcom || (t is IcomClient catRadio && catRadio.CatOnline));
             _txInfo.IsVisible = on;
             if (!on) return;
             long d = t.FreqB - t.FreqA;
@@ -2651,6 +3097,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         {
             var t = _engine.Tci;
             while (_engine.LogLines.TryDequeue(out var l)) _lastLog = l;
+            UpdateConnectionStatus(t);
+            UpdateDualFrequency(t);
             if (t == null)
             {
                 if (DateTime.UtcNow < _flashUntil) _status.Text = _flash;
@@ -2672,7 +3120,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 string mode = t.Modulation.ToUpperInvariant();
                 _status.Text = $"{(HfSunSdr.Brand.OnlyIcom ? "RX " : "")}{Qrg(t.FreqA)}{(HfSunSdr.Brand.OnlyIcom ? " / " : " ")}{mode}{(t.Split ? " SPLIT" : "")}{(t.Trx ? " TX" : "")}";
                 if (HfSunSdr.Brand.OnlyIcom)
+                {
+                    _status.Text = t.Trx ? "TX" : "";
                     _status.Foreground = Brushes.LightGreen;
+                }
                 ToolTip.SetTip(_status, $"{t.Device} via {t.LinkName} {t.Endpoint}" + (t.Split ? Lang.T($" · TX su {Qrg(t.FreqB)}", $" · TX on {Qrg(t.FreqB)}", $" · TX en {Qrg(t.FreqB)}", $" · TX sur {Qrg(t.FreqB)}", $" · TX на {Qrg(t.FreqB)}", $" · TX auf {Qrg(t.FreqB)}") : ""));
                 _dot.Background = t.Trx ? Brushes.Red : t.IsCw ? Brushes.LimeGreen : Brushes.Orange;
                 ToolTip.SetTip(_dot, t.IsCw ? Lang.T("Collegato, modo CW", "Connected, CW mode", "Conectado, modo CW", "Connecté, mode CW", "Подключено, режим CW", "Verbunden, Betriebsart CW") : Lang.T("Collegato: per decodificare metti la radio in CW", "Connected: put the radio in CW to decode", "Conectado: pon la radio en CW para decodificar", "Connecté : mettez la radio en CW pour décoder", "Подключено: переведите трансивер в CW для декодирования", "Verbunden: Funkgerät zum Dekodieren auf CW stellen"));
@@ -2680,7 +3131,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 UpdateTxInfo(t);
                 if (t is IcomClient icom)
                 {
-                    _dualWatch.IsEnabled = icom.Ready && !icom.Trx;
+                    _dualWatch.IsEnabled = icom.CatOnline && icom.Ready && !icom.Trx;
                     _dualWatch.IsChecked = icom.DualWatch;
                     _iqSelect.IsVisible = icom.SupportsSubIq;
                     _iqSelect.IsEnabled = icom.SupportsSubIq
@@ -2718,7 +3169,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 UpdateTxInfo(t);
                 if (t is IcomClient icom)
                 {
-                    _dualWatch.IsEnabled = icom.Ready && !icom.Trx;
+                    _dualWatch.IsEnabled = icom.CatOnline && icom.Ready && !icom.Trx;
                     _dualWatch.IsChecked = icom.DualWatch;
                     _iqSelect.IsVisible = icom.SupportsSubIq;
                     _iqSelect.IsEnabled = icom.SupportsSubIq

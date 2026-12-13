@@ -63,6 +63,23 @@ namespace HfSunSdr.App
         public string LinkName => "CI-V";
         public string Endpoint => _port != null ? $"{_port.PortName} {_port.BaudRate}" : (_portChoice.Length > 0 ? _portChoice : "auto");
         public string Status { get; private set; }
+        private long _catSeenTick;
+        private long _iqSeenTick;
+
+        private static bool IsRecent(long tick)
+        {
+            long age = Environment.TickCount64 - tick;
+            return tick > 0 && age >= 0 && age <= 3000;
+        }
+
+        public bool CatOnline =>
+            _port != null &&
+            IsRecent(System.Threading.Interlocked.Read(ref _catSeenTick));
+
+        public bool IqOnline =>
+            _usb != null && IqActive &&
+            IsRecent(System.Threading.Interlocked.Read(ref _iqSeenTick));
+
         public bool Connected => _port != null || _usb != null;
         public bool Ready => FreqA > 0;
         /// <summary>Il modello, dall'indirizzo CI-V che risponde o dal nome della presa IQ: IC-7610 (98h) o IC-7760 (B2h).</summary>
@@ -86,6 +103,15 @@ namespace HfSunSdr.App
         public int CwMacrosSpeed { get; private set; }
         public int CwMacrosDelay { get; private set; } = -1;
         public int CwPitchHz { get; private set; }
+        private sealed record ModeFilterState(
+            byte Mode, byte Data, byte Filter, long Seen);
+
+        private volatile ModeFilterState? _mainMfState;
+        private volatile ModeFilterState? _subMfState;
+
+        public string MainModeFilter { get; private set; } = "";
+        public string SubModeFilter { get; private set; } = "";
+
         public bool RxFilterKnown => false;
         public int RxFilterLo => 0;
         public int RxFilterHi => 0;
@@ -131,6 +157,7 @@ namespace HfSunSdr.App
                         _xfcRequested = false;
                         _xfcActive = true;
                     }
+                    System.Threading.Interlocked.Exchange(ref _catSeenTick, 0);
                     _port = found;
                     lastErr = "";
                     Status = Lang.T($"{M} collegato su {found.PortName} ({found.BaudRate} baud, CI-V {_addr:X2}h)", $"{M} connected on {found.PortName} ({found.BaudRate} baud, CI-V {_addr:X2}h)", $"{M} conectada en {found.PortName} ({found.BaudRate} baudios, CI-V {_addr:X2}h)", $"{M} connectée sur {found.PortName} ({found.BaudRate} bauds, CI-V {_addr:X2}h)", $"{M} подключён на {found.PortName} ({found.BaudRate} бод, CI-V {_addr:X2}h)", $"{M} verbunden an {found.PortName} ({found.BaudRate} Baud, CI-V {_addr:X2}h)");
@@ -219,6 +246,10 @@ namespace HfSunSdr.App
                             _addr = addr; _subSel = false; _mainKnown = false; _txKnown = false;
                             System.Threading.Interlocked.Exchange(ref _txSeenTick, 0);
                             System.Threading.Interlocked.Exchange(ref _selectionSeenTick, 0);
+                            _mainMfState = null;
+                            _subMfState = null;
+                            MainModeFilter = "";
+                            SubModeFilter = "";
                             if (!Ic7300) Device = CiV.ModelName(_addr, Device);
                             Trace?.Invoke($"{M} trovato su {name} a {baud} baud, indirizzo {_addr:X2}h");
                             sp.ReadTimeout = 200;
@@ -276,7 +307,15 @@ namespace HfSunSdr.App
                     catch (TimeoutException) { continue; }
                     catch { break; }
                     if (n <= 0) continue;
-                    foreach (var f in parser.Feed(buf.AsSpan(0, n))) OnFrame(f);
+                    foreach (var f in parser.Feed(buf.AsSpan(0, n)))
+                    {
+                        if (f.From == _addr &&
+                            (f.To == CiV.Pc || f.To == 0x00))
+                            System.Threading.Interlocked.Exchange(
+                                ref _catSeenTick, Environment.TickCount64);
+
+                        OnFrame(f);
+                    }
                 }
             }, ct);
             if (Is7760)
@@ -297,6 +336,7 @@ namespace HfSunSdr.App
                                   $"{M}: для панорамы установите в трансивере MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE] и «CI-V USB Baud Rate» = 115200 (сейчас {sp.BaudRate} бод)",
                                   $"{M}: für das Panorama im Funkgerät MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE] und «CI-V USB Baud Rate» = 115200 einstellen (jetzt {sp.BaudRate} Baud)"));
             }
+            bool catWasOnline = false;
             int tick = 0;
             DateTime lastAnswer = DateTime.UtcNow;
             _lastRx = DateTime.UtcNow;
@@ -313,10 +353,21 @@ namespace HfSunSdr.App
 
                     Send(0x1C, 0x02);
                 }
-                if (tick % 4 == 0) { Send(0x04); Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split || Is7760) Send(0x1C, 0x03); }
+                if (tick % 4 == 0) { Send(0x04); if (Is7760) { Send(0x26, 0x00); Send(0x26, 0x01); } Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split || Is7760) Send(0x1C, 0x03); }
                 if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (scope) Send(0x27, 0x11, 0x01); }
                 tick++;
                 await Task.Delay(250, ct);
+
+                bool catNowOnline = CatOnline;
+
+                if (catWasOnline && !catNowOnline)
+                {
+                    await StopCwAsync();
+                    Trace?.Invoke("CAT OFF: CW queue cancelled");
+                    Changed();
+                }
+
+                catWasOnline = catNowOnline;
                 if ((DateTime.UtcNow - _lastRx).TotalSeconds > 6) throw new Exception(Lang.T("la radio non risponde più sulla porta COM", "the radio stopped answering on the COM port", "la radio ha dejado de responder en el puerto COM", "la radio ne répond plus sur le port COM", "трансивер перестал отвечать на COM-порту", "das Funkgerät antwortet nicht mehr am COM-Port"));
             }
         }
@@ -434,6 +485,47 @@ namespace HfSunSdr.App
                         else if (f.Sub == 0x09) { int p = CiV.LevelToPitch(v); if (p != CwPitchHz) { CwPitchHz = p; changed = true; } }
                     }
                     break;
+                case 0x26:
+                    if (Is7760 && f.Data.Length >= 4
+                        && f.Data[0] <= 1
+                        && f.Data[3] >= 1
+                        && f.Data[3] <= 3)
+                    {
+                        string mf = CiV.ModeName(f.Data[1]).ToUpperInvariant();
+                        if (mf.Length == 0) break;
+                        if (f.Data[2] >= 1 && f.Data[2] <= 3)
+                            mf += $"-D{f.Data[2]}";
+                        mf += $" FIL{f.Data[3]}";
+
+                        var mfState = new ModeFilterState(
+                            f.Data[1],
+                            f.Data[2],
+                            f.Data[3],
+                            Environment.TickCount64);
+
+                        if (f.Data[0] == 0)
+                            _mainMfState = mfState;
+                        else
+                            _subMfState = mfState;
+
+                        if (f.Data[0] == 0)
+                        {
+                            if (MainModeFilter != mf)
+                            {
+                                MainModeFilter = mf;
+                                changed = true;
+                            }
+                        }
+                        else
+                        {
+                            if (SubModeFilter != mf)
+                            {
+                                SubModeFilter = mf;
+                                changed = true;
+                            }
+                        }
+                    }
+                    break;
                 case 0x25:
                     if (f.Data.Length >= 6)
                     {
@@ -471,6 +563,8 @@ namespace HfSunSdr.App
 
         public Task<bool> SetFreqAAsync(long hz)
         {
+            if (!CatOnline) return Task.FromResult(false);
+
             if (hz <= 0) return Task.FromResult(false);
             if (Is7760) { var d = new byte[6]; d[0] = 0x00; Array.Copy(CiV.FreqBcd(hz), 0, d, 1, 5); Send(0x25, d); }   // banda Main
             else Send(0x05, CiV.FreqBcd(hz));
@@ -481,6 +575,8 @@ namespace HfSunSdr.App
         /// <summary>Frequenza di trasmissione in split: il VFO non selezionato (comando 25 01).</summary>
         public Task<bool> SetFreqBAsync(long hz)
         {
+            if (!CatOnline) return Task.FromResult(false);
+
             if (hz <= 0) return Task.FromResult(false);
             var d = new byte[6]; d[0] = 0x01; Array.Copy(CiV.FreqBcd(hz), 0, d, 1, 5);
             Send(0x25, d);
@@ -492,8 +588,83 @@ namespace HfSunSdr.App
         private long _txSeenTick;
         private long _selectionSeenTick;
 
+        public bool? SubSelected
+        {
+            get
+            {
+                long seen = System.Threading.Interlocked.Read(
+                    ref _selectionSeenTick);
+                long age = Environment.TickCount64 - seen;
+
+                if (!Is7760 || !CatOnline ||
+                    seen <= 0 || age < 0 || age > 2000)
+                    return null;
+
+                return _subSel;
+            }
+        }
+
+        public Task<bool> SelectBandAsync(bool sub)
+        {
+            lock (_cwLock)
+            {
+                if (!Is7760 || !CatOnline || !Ready ||
+                    Trx || Split || XfcBusy ||
+                    SubIqRequested || SubIqActive ||
+                    _cwEnd > DateTime.UtcNow ||
+                    !IsRecent(System.Threading.Interlocked.Read(ref _txSeenTick)) ||
+                    SubSelected == null)
+                    return Task.FromResult(false);
+
+                if (SubSelected == sub)
+                    return Task.FromResult(true);
+
+                Send(0x07, (byte)(sub ? 0xD1 : 0xD0));
+                Send(0x07, 0xD2);
+
+                return Task.FromResult(true);
+            }
+        }
+
+        public Task<bool> SetSubBandAsync(long hz)
+        {
+            if (!CatOnline) return Task.FromResult(false);
+
+            lock (_cwLock)
+            {
+                long now = Environment.TickCount64;
+                long txSeen = System.Threading.Interlocked.Read(ref _txSeenTick);
+                long selSeen = System.Threading.Interlocked.Read(ref _selectionSeenTick);
+
+                if (txSeen <= 0 || selSeen <= 0
+                    || now - txSeen < 0 || now - txSeen > 2000
+                    || now - selSeen < 0 || now - selSeen > 2000)
+                    return Task.FromResult(false);
+
+                if (!Is7760 || !Connected || !Ready
+                    || _port == null || hz <= 0
+                    || Trx || Split || Xit || XfcBusy
+                    || _cwEnd > DateTime.UtcNow
+                    || _subSel || !_mainKnown
+                    || !_txKnown || _txHz != FreqA
+                    || SubIqRequested != SubIqActive)
+                    return Task.FromResult(false);
+
+                var d = new byte[6];
+                d[0] = 0x01;
+                Array.Copy(CiV.FreqBcd(hz), 0, d, 1, 5);
+
+                Send(0x25, d);
+                Send(0x26, 0x01, 0x03, 0x00, 0x03);
+
+                return Task.FromResult(true);
+            }
+        }
+
         public Task<bool> SetSubRxFreqAsync(long hz)
         {
+            if (!CatOnline) return Task.FromResult(false);
+
             long now = Environment.TickCount64;
             long txSeen = System.Threading.Interlocked.Read(ref _txSeenTick);
             long selSeen = System.Threading.Interlocked.Read(ref _selectionSeenTick);
@@ -527,6 +698,8 @@ namespace HfSunSdr.App
 
         public Task<bool> SetXfcAsync(bool on)
         {
+            if (on && !CatOnline) return Task.FromResult(false);
+
             if (!Is7760 || _port == null)
                 return Task.FromResult(false);
 
@@ -548,6 +721,8 @@ namespace HfSunSdr.App
 
         public Task<bool> SetDualWatchAsync(bool on)
         {
+            if (!CatOnline) return Task.FromResult(false);
+
             if (!Ready || Trx || !Is7760 || _port == null)
                 return Task.FromResult(false);
 
@@ -558,6 +733,8 @@ namespace HfSunSdr.App
 
         public Task<bool> SetSplitAsync(bool on)
         {
+            if (!CatOnline) return Task.FromResult(false);
+
             if (Is7760 && (!Ready || Trx || _port == null))
                 return Task.FromResult(false);
 
@@ -599,8 +776,43 @@ namespace HfSunSdr.App
         }
         public long SubRxHz => System.Threading.Interlocked.Read(ref _subHz);
 
+        public Task<bool> SetBandModeFilterAsync(
+            bool sub, byte? mode, byte? data, byte? filter)
+        {
+            lock (_cwLock)
+            {
+                if (!Is7760 || !CatOnline || !Ready ||
+                    Trx || Split || XfcBusy ||
+                    SubIqRequested || SubIqActive ||
+                    _cwEnd > DateTime.UtcNow ||
+                    !IsRecent(System.Threading.Interlocked.Read(ref _txSeenTick)))
+                    return Task.FromResult(false);
+
+                var state = sub ? _subMfState : _mainMfState;
+
+                if (state == null || !IsRecent(state.Seen))
+                    return Task.FromResult(false);
+
+                byte m = mode ?? state.Mode;
+                byte d = data ?? state.Data;
+                byte f = filter ?? state.Filter;
+
+                if (f < 1 || f > 3 || d > 3)
+                    return Task.FromResult(false);
+
+                byte band = (byte)(sub ? 1 : 0);
+
+                Send(0x26, band, m, d, f);
+                Send(0x26, band);
+
+                return Task.FromResult(true);
+            }
+        }
+
         public Task<bool> SetMainCwFil3Async()
         {
+            if (!CatOnline) return Task.FromResult(false);
+
             if (!Is7760 || !Ready || Trx || _port == null
                 || Split || Xit || SubIqRequested || SubIqActive)
                 return Task.FromResult(false);
@@ -611,6 +823,8 @@ namespace HfSunSdr.App
 
         public Task<bool> SetBothCwFil3Async()
         {
+            if (!CatOnline) return Task.FromResult(false);
+
             if (!Is7760 || !Ready || Trx || _port == null)
                 return Task.FromResult(false);
 
@@ -621,15 +835,21 @@ namespace HfSunSdr.App
 
 public Task<bool> SetModulationAsync(string mode)
         {
+            if (!CatOnline) return Task.FromResult(false);
+
             if (string.IsNullOrWhiteSpace(mode)) return Task.FromResult(false);
             Send(0x06, CiV.ModeCode(mode));
             return Task.FromResult(_port != null);
         }
 
-        public Task<bool> SetTrxAsync(bool tx) { if (tx && XfcBusy) return Task.FromResult(false); Send(0x1C, 0x00, (byte)(tx ? 1 : 0)); return Task.FromResult(_port != null); }
+        public Task<bool> SetTrxAsync(bool tx) {
+            if (tx && !CatOnline) return Task.FromResult(false);
+ if (tx && XfcBusy) return Task.FromResult(false); Send(0x1C, 0x00, (byte)(tx ? 1 : 0)); return Task.FromResult(_port != null); }
 
         public Task<bool> SetCwMacrosSpeedAsync(int wpm)
         {
+            if (!CatOnline) return Task.FromResult(false);
+
             wpm = Math.Clamp(wpm, 6, 48);
             var d = new byte[3]; d[0] = 0x0C; Array.Copy(CiV.Level(CiV.WpmToLevel(wpm)), 0, d, 1, 2);
             Send(0x14, d);
@@ -666,7 +886,7 @@ public Task<bool> SetModulationAsync(string mode)
             lock (_cwLock)
             {
                 var port = _port;
-                if (port == null || !Ready || XfcBusy ||
+                if (port == null || !CatOnline || !Ready || XfcBusy ||
                     _cts.IsCancellationRequested)
                     return Task.FromResult(false);
 
@@ -692,7 +912,7 @@ public Task<bool> SetModulationAsync(string mode)
                                 ct.ThrowIfCancellationRequested();
 
                                 if (!ReferenceEquals(_port, port) ||
-                                    !Ready || XfcBusy ||
+                                    !CatOnline || !Ready || XfcBusy ||
                                     _cts.IsCancellationRequested)
                                     return;
 
@@ -764,7 +984,7 @@ public Task<bool> SetModulationAsync(string mode)
 
         public Task<bool> SendCwAsync(string text)
         {
-            if (_port == null || XfcBusy) return Task.FromResult(false);
+            if (_port == null || !CatOnline || XfcBusy) return Task.FromResult(false);
             if (Is7760) return SendSmartCwAsync(text);
             var chunks = CiV.CwChunks(text);
             if (chunks.Count == 0) return Task.FromResult(false);
@@ -906,6 +1126,8 @@ public Task<bool> SetModulationAsync(string mode)
         public Task StartIqAsync(int rate) { IqWanted = Ic7300 ? SoundIn.Rate : rate; return Task.CompletedTask; }
         public Task<bool> StopIqAsync() { IqWanted = 0; return Task.FromResult(true); }
 
+        private bool _iqEverReceived = false;
+
         private void IqLoop()
         {
             var ct = _cts.Token;
@@ -928,7 +1150,7 @@ public Task<bool> SetModulationAsync(string mode)
                     if (dev.description == null)
                     {
                         // nessuna presa IQ e su Windows manca proprio il driver Icom: si avvisa con la finestra (dopo qualche secondo, per sapere il modello)
-                        if (!driverNoted && Ftd3xx.WindowsDriverInstalled() == false && (Device != "IC-7610/IC-7760" || DateTime.UtcNow - started > TimeSpan.FromSeconds(10)))
+                        if (!_iqEverReceived && !driverNoted && Ftd3xx.WindowsDriverInstalled() == false && (Device != "IC-7610/IC-7760" || DateTime.UtcNow - started > TimeSpan.FromSeconds(10)))
                         {
                             driverNoted = true;
                             Trace?.Invoke("D3XX: FTDIBUS3.sys assente (driver IQ Icom non installato)");
@@ -1047,6 +1269,10 @@ public Task<bool> SetModulationAsync(string mode)
                 if (n < 0) throw new Exception(Lang.T($"lettura IQ non riuscita (codice {usb.LastStatus})", $"IQ read failed (code {usb.LastStatus})", $"Lectura IQ fallida (código {usb.LastStatus})", $"Lecture IQ échouée (code {usb.LastStatus})", $"Ошибка чтения IQ (код {usb.LastStatus})", $"IQ-Lesen fehlgeschlagen (Code {usb.LastStatus})"));
                 if (n == 0) { if (++zeroReads == 3) Write(Lang.T($"{M}: la presa {IqSocket} non manda IQ", $"{M}: the {IqSocket} socket sends no IQ", $"{M}: la toma {IqSocket} no envía IQ", $"{M} : la prise {IqSocket} n'envoie pas d'IQ", $"{M}: разъём {IqSocket} не передаёт IQ", $"{M}: die Buchse {IqSocket} liefert kein IQ")); continue; }
                 zeroReads = 0;
+                System.Threading.Interlocked.Exchange(
+                    ref _iqSeenTick, Environment.TickCount64);
+
+                _iqEverReceived = true;
                 if (!IqActive) { IqActive = true; Changed(); }
                 bytes += n;
                 // campioni da 4 byte: I e Q a 16 bit little-endian; un pezzo di campione resta per la lettura successiva
