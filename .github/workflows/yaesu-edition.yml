@@ -43,3 +43,32 @@ jobs:
           path: |
             CWK-Yaesu-Setup.exe
             CWK-Yaesu.zip
+
+  # Release «CWK for Yaesu 1.4» (tag yaesu-v1.4): solo se il messaggio del commit contiene [yaesu-release].
+  # Mai «Latest»: la latest del repository resta CWK PRO / CWKey di Ivan.
+  release:
+    runs-on: ubuntu-latest
+    needs: [windows-yaesu]
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[yaesu-release]')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: CWK-Yaesu-win-x64
+          path: dist
+      - name: Release yaesu-v1.4 (non latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s dist/CWK-Yaesu-Setup.exe && test -s dist/CWK-Yaesu.zip
+          if gh release view yaesu-v1.4 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload yaesu-v1.4 dist/CWK-Yaesu-Setup.exe dist/CWK-Yaesu.zip --clobber -R "$GITHUB_REPOSITORY"
+            gh release edit yaesu-v1.4 --notes-file .github/release/cwk-for-yaesu-1.4.md --latest=false -R "$GITHUB_REPOSITORY"
+          else
+            gh release create yaesu-v1.4 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CWK for Yaesu 1.4" \
+              --notes-file .github/release/cwk-for-yaesu-1.4.md --latest=false dist/CWK-Yaesu-Setup.exe dist/CWK-Yaesu.zip
+          fi
+          gh release view yaesu-v1.4 -R "$GITHUB_REPOSITORY" --json url,isLatest,assets --jq '.url, .isLatest, (.assets[] | .name + " " + (.size|tostring))'
+          gh release view v1.4 -R "$GITHUB_REPOSITORY" --json isLatest --jq '"v1.4 latest: " + (.isLatest|tostring)'
