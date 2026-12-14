@@ -219,6 +219,11 @@ namespace HfSunSdr.App
                         _idAddr = null;
                         sp.Write(CiV.Frame(Ic7300 ? CiV.Ic7300 : CiV.Ic7610, 0x03), 0, 6);
                         byte? found = Listen(sp, parser, 350, others, seen);
+                        if (found == null && Ic7300)
+                        {
+                            sp.Write(CiV.Frame(CiV.Ic7300Mk2, 0x03), 0, 6);
+                            found = Listen(sp, parser, 350, others, seen);
+                        }
                         if (found == null && !Ic7300) { sp.Write(CiV.Frame(CiV.Ic7760, 0x03), 0, 6); found = Listen(sp, parser, 350, others, seen); }
                         if (found == null) { sp.Write(CiV.Frame(0x00, 0x19, 0x00), 0, 7); found = Listen(sp, parser, 350, others, seen); }
                                                 // un indirizzo che ha detto il suo ID (19) o ha risposto FA: gli si chiede la frequenza
@@ -234,7 +239,7 @@ namespace HfSunSdr.App
                                 if (found != null) break;
                             }
                         // la radio ha detto il suo indirizzo con l'ID (19 00 xx): è una risposta vera, non un FA; la frequenza arriverà poi
-                        if (found == null && _idAddr is byte id && (Ic7300 ? id == CiV.Ic7300 : id == CiV.Ic7610 || id == CiV.Ic7760))
+                        if (found == null && _idAddr is byte id && (Ic7300 ? (id == CiV.Ic7300 || id == CiV.Ic7300Mk2) : id == CiV.Ic7610 || id == CiV.Ic7760))
                         {
                             Trace?.Invoke($"{M}: su {name} la radio dice il suo indirizzo {id:X2}h (ID) ma non ha risposto alla frequenza: la uso lo stesso");
                             found = id;
@@ -250,7 +255,10 @@ namespace HfSunSdr.App
                             _subMfState = null;
                             MainModeFilter = "";
                             SubModeFilter = "";
-                            if (!Ic7300) Device = CiV.ModelName(_addr, Device);
+                            if (Ic7300)
+                                Device = _addr == CiV.Ic7300Mk2 ? "IC-7300 MkII" : "IC-7300";
+                            else
+                                Device = CiV.ModelName(_addr, Device);
                             Trace?.Invoke($"{M} trovato su {name} a {baud} baud, indirizzo {_addr:X2}h");
                             sp.ReadTimeout = 200;
                             return sp;

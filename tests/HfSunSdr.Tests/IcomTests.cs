@@ -42,6 +42,9 @@ namespace HfSunSdr.Tests
             Assert.Equal(new byte[] { 0xFE, 0xFE, 0xB2, 0xE0, 0x1A, 0x0B, 0x01, 0xFD }, CiV.Pad4(CiV.Frame(CiV.Ic7760, 0x1A, 0x0B, 0x01)));
             Assert.Equal("IC-7760", CiV.ModelName(0xB2, "?"));
             Assert.Equal("IC-7610", CiV.ModelName(0x98, "?"));
+            Assert.Equal("IC-7300", CiV.ModelName(0x94, "?"));
+            Assert.Equal("IC-7300 MkII", CiV.ModelName(0xB6, "?"));
+            Assert.Equal((byte)0xB6, CiV.Ic7300Mk2);
             Assert.Equal("?", CiV.ModelName(0x70, "?"));
         }
 
