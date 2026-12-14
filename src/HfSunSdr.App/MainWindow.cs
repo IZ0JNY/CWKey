@@ -1557,14 +1557,14 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         private async void LogQso() => await LogQsoAsync(false);
 
         /// <summary>Registra il QSO; <paramref name="quiet"/> (modo contest) senza la finestra di conferma.</summary>
-        private async System.Threading.Tasks.Task LogQsoAsync(bool quiet, string? rstRcvd = null)
+        private async System.Threading.Tasks.Task LogQsoAsync(bool quiet, string? rstRcvd = null, string name = "", string qth = "")
         {
             var t = _engine.Tci;
             long rx = t?.FreqA ?? 0;
             var q = new HfSunSdr.Logging.Qso
             {
                 Call = _s.Call, StartUtc = _qsoStart, EndUtc = DateTime.UtcNow, FrequencyHz = rx,
-                TxFrequencyHz = t != null && t.Split ? t.FreqB : 0, RstSent = _s.Rst, RstRcvd = rstRcvd ?? "599", StationCall = _s.MyCall,
+                TxFrequencyHz = t != null && t.Split ? t.FreqB : 0, RstSent = _s.Rst, RstRcvd = rstRcvd ?? "599", StationCall = _s.MyCall, Name = name, Qth = qth,
             };
             if (q.StartUtc > q.EndUtc || (q.EndUtc - q.StartUtc).TotalHours > 6) q.StartUtc = q.EndUtc;
             if (quiet && q.Call.Length == 0) { Flash(Lang.T("Scrivi prima il nominativo", "Type the callsign first", "Escribe primero el indicativo", "Tapez d'abord l'indicatif", "Сначала введите позывной", "Zuerst das Rufzeichen eingeben"), 4); return; }
@@ -1619,7 +1619,15 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             string me = _s.MyCall.Trim().ToUpperInvariant();
             // il nominativo scelto (quello nella casella): sottolineato in giallo ovunque compaia nel testo
             string sel = _s.Call.Trim().ToUpperInvariant();
-            if (db != null || me.Length > 0 || sel.Length > 0)
+            // AUTO: quello che ha capito di lui (rapporto, nome, QTH) in verde
+            var heard = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (AutoOn && _auto.Call.Length > 0)
+            {
+                if (_auto.HisName.Length > 0) heard.Add(_auto.HisName);
+                if (_auto.RstRaw.Length > 0) heard.Add(_auto.RstRaw);
+                foreach (var q in _auto.HisQth.Split(' ', StringSplitOptions.RemoveEmptyEntries)) heard.Add(q);
+            }
+            if (db != null || me.Length > 0 || sel.Length > 0 || heard.Count > 0)
             {
                 static bool In(char c) => char.IsAsciiLetterOrDigit(c) || c == '/';
                 int i = 0;
@@ -1656,6 +1664,13 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                             TextDecorations = new TextDecorationCollection { new TextDecoration { Location = TextDecorationLocation.Underline, Stroke = Brushes.Gold, StrokeThickness = 2, StrokeOffset = 2 } },
                         });
                         if (db?.Contains(w) == true) _scpHits.Add((s, i, w));
+                        last = i;
+                        continue;
+                    }
+                    if (heard.Contains(w))
+                    {
+                        if (s > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..s]));
+                        inl.Add(new Avalonia.Controls.Documents.Run(text[s..i]) { Foreground = HeardGreen, Background = HeardBack });
                         last = i;
                         continue;
                     }

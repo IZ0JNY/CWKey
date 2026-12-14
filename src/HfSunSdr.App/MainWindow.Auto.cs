@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -21,6 +22,9 @@ namespace HfSunSdr.App
     {
         private static readonly IBrush MyCallRed = new SolidColorBrush(Color.FromRgb(255, 59, 59));
         private static readonly IBrush AutoTxBlue = new SolidColorBrush(Color.FromRgb(95, 184, 255));
+        /// <summary>Quello che AUTO ha capito di lui (rapporto, nome, QTH), nel testo decodificato.</summary>
+        private static readonly IBrush HeardGreen = new SolidColorBrush(Color.FromRgb(125, 255, 155));
+        private static readonly IBrush HeardBack = new SolidColorBrush(Color.FromRgb(31, 59, 38));
         private static readonly IBrush AutoGreen = new SolidColorBrush(Color.FromRgb(30, 158, 74));
         private static readonly IBrush AutoDone = new SolidColorBrush(Color.FromRgb(127, 212, 146));
         private static readonly IBrush AutoTodo = new SolidColorBrush(Color.FromRgb(154, 161, 173));
@@ -88,17 +92,21 @@ namespace HfSunSdr.App
             };
             _auto.Log += async (call, rst) =>
             {
+                string name = _auto.HisName, qth = _auto.HisQth;
                 if (!string.Equals(_s.Call, call, StringComparison.OrdinalIgnoreCase)) _call!.Text = call;
-                Log($"AUTO: QSO {call} RST {_s.Rst}/{rst} → log");
-                await LogQsoAsync(true, rst);
+                Log($"AUTO: QSO {call} RST {_s.Rst}/{rst} {name} {qth} → log");
+                await LogQsoAsync(true, rst, name, qth);
             };
             _auto.Changed += () =>
             {
                 // il nominativo trovato va subito nella casella (come un doppio clic)
                 if (_auto.Call.Length > 0 && !_auto.Finished && !string.Equals(_s.Call, _auto.Call, StringComparison.OrdinalIgnoreCase)) _call!.Text = _auto.Call;
                 UpdateAutoCard();
+                if (_auto.HisName != _heardName || _auto.HisQth != _heardQth || _auto.RstRaw != _heardRst) { _heardName = _auto.HisName; _heardQth = _auto.HisQth; _heardRst = _auto.RstRaw; RenderRx(); }
             };
         }
+
+        private string _heardName = "", _heardQth = "", _heardRst = "";
 
         private bool AutoReady()
         {
@@ -110,8 +118,7 @@ namespace HfSunSdr.App
         private void AutoStartCq(string text)
         {
             if (!AutoReady()) return;
-            _auto.MyCall = _s.MyCall.Trim().ToUpperInvariant();
-            _auto.Rst = string.IsNullOrWhiteSpace(_s.Rst) ? "599" : _s.Rst.Trim().ToUpperInvariant();
+            AutoSetup();
             _auto.StartCq(text, DateTime.UtcNow);
             Log("AUTO: CQ");
         }
@@ -169,6 +176,14 @@ namespace HfSunSdr.App
         {
             _auto.MyCall = _s.MyCall.Trim().ToUpperInvariant();
             _auto.Rst = string.IsNullOrWhiteSpace(_s.Rst) ? "599" : _s.Rst.Trim().ToUpperInvariant();
+            _auto.MyName = _s.Name.Trim();
+            // macro AUTO (scheda Macro); vuote = testo di serie
+            static string Or(string t, string d) => string.IsNullOrWhiteSpace(t) ? d : t;
+            _auto.CallText = Or(_s.AutoCallText, AutoQso.DefaultCallText);
+            _auto.AnswerReportText = Or(_s.AutoAnswerReportText, AutoQso.DefaultAnswerReportText);
+            _auto.CqReportText = Or(_s.AutoCqReportText, AutoQso.DefaultCqReportText);
+            _auto.ByeText = Or(_s.AutoByeText, AutoQso.DefaultByeText);
+            _auto.Expand = t => _s.Expand(t);
         }
 
         /// <summary>Se la radio sta ancora trasmettendo il passo di prima, si ferma: parte quello nuovo.</summary>
@@ -206,22 +221,43 @@ namespace HfSunSdr.App
             bool cq = _auto.Mode != AutoQso.Flow.Answer;
             string call = _auto.Call.Length > 0 ? _auto.Call : Lang.T("lui", "them");
             string S(int n) => _auto.Sent.TryGetValue(n, out var t) ? t : "";
+            // rapporto · nome · QTH ricevuti da lui
+            string got = string.Join(" · ", new[] { _auto.RstRcvd, _auto.HisName, _auto.HisQth }.Where(x => x.Length > 0));
             var steps = cq
                 ? new (string title, string small)[]
                 {
                     (Lang.T("Chiamo CQ", "I call CQ"), S(1)),
                     (Lang.T("Qualcuno risponde", "Someone answers"), _auto.Call.Length > 0 ? Lang.T("trovato: ", "found: ") + _auto.Call : _auto.Maybe.Length > 0 ? Lang.T("forse: ", "maybe: ") + _auto.Maybe : ""),
-                    (Lang.T("Passo il rapporto", "I send the report"), S(3)),
-                    (Lang.T("Ricevo il suo rapporto", "I get their report"), _auto.RstRcvd.Length > 0 ? Lang.T("ricevuto: ", "received: ") + _auto.RstRcvd : ""),
+                    (Lang.T("Passo rapporto, nome e QTH", "I send report, name and QTH"), S(3)),
+                    (Lang.T("Mi passa rapporto, nome e QTH", "They send report, name and QTH"), got),
                     (Lang.T("Saluti, 73 e log", "Goodbye, 73 and log"), S(5)),
                 }
                 : new (string title, string small)[]
                 {
                     (Lang.T($"Chiamo {call}", $"I call {call}"), S(1)),
-                    (Lang.T("Mi risponde col rapporto", "They answer with the report"), _auto.RstRcvd.Length > 0 ? Lang.T("ricevuto: ", "received: ") + _auto.RstRcvd : ""),
-                    (Lang.T("Passo il rapporto e saluto", "I send the report and 73"), S(3)),
-                    (Lang.T("QSO nel log", "QSO logged"), ""),
+                    (Lang.T("Mi risponde: rapporto, nome, QTH", "They answer: report, name, QTH"), got),
+                    (Lang.T("Passo rapporto, nome e QTH", "I send report, name and QTH"), S(3)),
+                    (Lang.T("Saluti e 73", "Goodbye and 73"), S(4)),
+                    (Lang.T("QSO nel log (con nome e QTH)", "QSO logged (with name and QTH)"), ""),
                 };
+            // in alto: quello che so di lui
+            if (_auto.Call.Length > 0 && got.Length > 0)
+            {
+                var him = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.White };
+                him.Inlines = new Avalonia.Controls.Documents.InlineCollection();
+                void Part(string label, string val)
+                {
+                    if (val.Length == 0) return;
+                    if (him.Inlines.Count > 0) him.Inlines.Add(new Avalonia.Controls.Documents.Run(" · "));
+                    if (label.Length > 0) him.Inlines.Add(new Avalonia.Controls.Documents.Run(label + " "));
+                    him.Inlines.Add(new Avalonia.Controls.Documents.Run(val) { FontWeight = FontWeight.Bold });
+                }
+                Part("", _auto.Call);
+                Part(Lang.T("nome", "name"), _auto.HisName);
+                Part("QTH", _auto.HisQth);
+                Part(Lang.T("mi dà", "gives me"), _auto.RstRcvd);
+                _autoSteps.Children.Add(new Border { Child = him, Background = new SolidColorBrush(Color.FromRgb(29, 35, 48)), BorderBrush = new SolidColorBrush(Color.FromRgb(58, 69, 96)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(5), Padding = new Thickness(6, 4), Margin = new Thickness(0, 0, 0, 3) });
+            }
             int cur = _auto.Mode == AutoQso.Flow.None ? 0 : _auto.Step;
             for (int i = 0; i < steps.Length; i++)
             {
@@ -282,24 +318,38 @@ namespace HfSunSdr.App
                     return Lang.T($"non sono sicuro di chi ha risposto: mi fermo. Se era {_auto.Maybe}, fai doppio clic sul nominativo e continuo.",
                         $"I am not sure who answered: I stop. If it was {_auto.Maybe}, double-click the callsign and I go on.");
                 case "report":
-                    return Lang.T($"passo il rapporto: UR {rst} = il tuo segnale è {rst} ({RstWords(rst)}). BK = passo a te.",
-                        $"I send the report: UR {rst} = your signal is {rst} ({RstWords(rst)}). BK = back to you.");
+                    return Lang.T($"passo rapporto, nome e QTH: UR {rst} = il tuo segnale è {rst} ({RstWords(rst)}); OP = il mio nome; QTH = da dove trasmetto; HW CPY? = hai copiato?; K = passo a te.",
+                        $"I send report, name and QTH: UR {rst} = your signal is {rst} ({RstWords(rst)}); OP = my name; QTH = where I am; HW CPY? = did you copy?; K = over.");
+                case "asks":
+                    return Lang.T($"{call} chiede di ripetere (CPY? = hai copiato?, AGN? = ancora, QTH? / NAME? = da dove / come ti chiami): ripeto il passo 3.",
+                        $"{call} asks for a repeat (CPY? = did you copy?, AGN? = again, QTH? / NAME? = where / your name): I repeat step 3.");
+                case "wait-bye":
+                    return Lang.T($"ascolto: aspetto che {call} mi saluti (73, TU, EE). Se chiede CPY? o AGN? ripeto il passo 3.",
+                        $"listening: waiting for {call} to say goodbye (73, TU, EE). If they ask CPY? or AGN? I repeat step 3.");
+                case "no-bye":
+                    return Lang.T($"{call} non ha più trasmesso: mi fermo. Clicca il passo 4 per salutare o il 3 per ripetere.",
+                        $"{call} did not transmit again: I stop. Click step 4 to say goodbye or 3 to repeat.");
                 case "wait-report":
                     return Lang.T($"ascolto: aspetto il rapporto di {call}.", $"listening: waiting for the report from {call}.");
                 case "got-report":
                 {
                     string raw = _auto.RstRaw.Length > 0 ? _auto.RstRaw : _auto.RstRcvd;
                     string nn = raw.Contains('N') ? Lang.T($" ({raw} è il modo veloce di battere {_auto.RstRcvd}: N vale 9)", $" ({raw} is the quick way to send {_auto.RstRcvd}: N means 9)") : "";
-                    return Lang.T($"{call} ti dà {raw}{nn}: {RstWords(_auto.RstRcvd)}. Appena ha finito trasmetto i saluti e salvo il QSO.",
-                        $"{call} gives you {raw}{nn}: {RstWords(_auto.RstRcvd)}. As soon as they finish I send 73 and log the QSO.");
+                    string nm = _auto.HisName.Length > 0 ? Lang.T($" Si chiama {_auto.HisName}", $" Their name is {_auto.HisName}") : "";
+                    string qt = _auto.HisQth.Length > 0 ? Lang.T($", trasmette da {_auto.HisQth}", $", QTH {_auto.HisQth}") : "";
+                    string end = nm.Length + qt.Length > 0 ? (nm.Length > 0 ? nm + qt : Lang.T(" Trasmette da " + _auto.HisQth, " QTH " + _auto.HisQth)) + "." : "";
+                    return Lang.T($"{call} ti dà {raw}{nn}: {RstWords(_auto.RstRcvd)}.{end} Appena ha finito gli rispondo.",
+                        $"{call} gives you {raw}{nn}: {RstWords(_auto.RstRcvd)}.{end} As soon as they finish I answer.");
                 }
                 case "final":
-                    return _auto.Mode == AutoQso.Flow.Answer
-                        ? Lang.T("R = ricevuto tutto, TU = grazie, UR 599 = il suo rapporto, 73 = cordiali saluti, EE = i due puntini di cortesia finali.", "R = all received, TU = thank you, UR 599 = their report, 73 = best regards, EE = the two courtesy dots at the end.")
-                        : Lang.T("saluto: TU = grazie, 73 = cordiali saluti, EE = i due puntini di cortesia finali.", "goodbye: TU = thank you, 73 = best regards, EE = the two courtesy dots at the end.");
+                    return Lang.T("saluto: TNX QSO = grazie del collegamento, 73 = cordiali saluti, EE = i due puntini di cortesia finali.", "goodbye: TNX QSO = thanks for the contact, 73 = best regards, EE = the two courtesy dots at the end.");
                 case "logged":
-                    return Lang.T($"QSO con {call} finito e salvato nel log ({rst} dato, {_auto.RstRcvd} ricevuto). AUTO resta acceso: F1 per un nuovo CQ.",
-                        $"QSO with {call} done and logged ({rst} sent, {_auto.RstRcvd} received). AUTO stays on: F1 for a new CQ.");
+                {
+                    string extra = string.Join(", ", new[] { _auto.HisName, _auto.HisQth }.Where(x => x.Length > 0));
+                    if (extra.Length > 0) extra = ", " + extra;
+                    return Lang.T($"QSO con {call} finito e salvato nel log ({rst} dato, {_auto.RstRcvd} ricevuto{extra}). AUTO resta acceso: F1 per un nuovo CQ.",
+                        $"QSO with {call} done and logged ({rst} sent, {_auto.RstRcvd} received{extra}). AUTO stays on: F1 for a new CQ.");
+                }
                 case "agn":
                     return Lang.T("non ho capito: chiedo AGN? = «ripeti, per favore».", "I did not get it: I ask AGN? = \"again, please\".");
                 case "no-reply":

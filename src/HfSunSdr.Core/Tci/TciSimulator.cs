@@ -60,6 +60,7 @@ namespace HfSunSdr.Tci
         private readonly ConcurrentQueue<string> _say = new();
         private string _partnerLast = "";
         private bool _partnerCalled;
+        private int _partnerCpy;
 
         /// <summary>La stazione finta sente il testo trasmesso dal programma e decide cosa rispondere.</summary>
         private void PartnerHears(string sent)
@@ -74,9 +75,11 @@ namespace HfSunSdr.Tci
             string reply = "";
             if (Array.IndexOf(w, "AGN?") >= 0 || Array.IndexOf(w, "AGN") >= 0) reply = _partnerLast;
             else if (Array.IndexOf(w, "CQ") >= 0 && my.Length > 0) reply = $"{my} DE {p} {p} K";
-            else if (toMe && rst && Array.IndexOf(w, "73") < 0) reply = $"BK {my} UR 5NN 5NN TU";
-            else if (toMe && my.Length > 0 && !rst) { _partnerCalled = true; reply = $"{my} DE {p} UR 599 599 BK"; }
             else if (Array.IndexOf(w, "73") >= 0) reply = "TU 73 EE";
+            // rapporto dopo che l'ho chiamata («R TU … UR 599 …»): la prima volta chiede CPY?, poi saluta
+            else if (toMe && rst && Array.IndexOf(w, "73") < 0 && w[0] == "R") reply = _partnerCpy++ == 0 ? $"{my} DE {p} CPY? BK" : $"R TU 73 {my} DE {p} EE";
+            else if (toMe && rst && Array.IndexOf(w, "73") < 0) reply = $"R {my} DE {p} TNX UR 5NN 5NN BT OP JOHN JOHN QTH LIBERTY NC BT HW CPY? BK";
+            else if (toMe && my.Length > 0 && !rst) { _partnerCalled = true; reply = $"{my} DE {p} GM TNX CALL BT UR 5NN 5NN BT OP JOHN JOHN QTH LIBERTY NC BK"; }
             if (reply.Length == 0) return;
             _partnerLast = reply;
             _say.Enqueue(reply);

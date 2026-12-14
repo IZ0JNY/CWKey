@@ -40,34 +40,22 @@ jobs:
           Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class M { [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e); public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(80); mouse_event(2,0,0,0,UIntPtr.Zero); mouse_event(4,0,0,0,UIntPtr.Zero); } public static void Away() { SetCursorPos(500, 600); } }'
           function MClick($x, $y, $what) { [M]::Click($x, $y); Start-Sleep -Milliseconds 120; [M]::Away(); "clic $what ($x,$y)" | Tee-Object -Append $out }
           function MDouble($x, $y, $what) { [M]::Click($x, $y); Start-Sleep -Milliseconds 90; [M]::Click($x, $y); Start-Sleep -Milliseconds 120; [M]::Away(); "doppio clic $what ($x,$y)" | Tee-Object -Append $out }
-          $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001","--partner","DL1ABC","--partner-cq","--snr","20","--wpm","22" -RedirectStandardOutput esito-auto/radio-simulata.txt -PassThru
+          $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001","--partner","W3KHG","--partner-cq","--snr","20","--wpm","22" -RedirectStandardOutput esito-auto/radio-simulata.txt -PassThru
           Start-Sleep 5
-          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","SkimmerOn":false,"WinX":0,"WinY":0,"WinW":1020,"WinH":740}' | Set-Content $set
+          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","Name":"IVAN","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","SkimmerOn":false,"WinX":0,"WinY":0,"WinW":1020,"WinH":740}' | Set-Content $set
           $p = Start-Process $exe -PassThru
           Start-Sleep 40
           Click "AUTO"; Start-Sleep 25
-          Shot "1-cq-di-DL1ABC"
-          # un clic sul nominativo (bianco, non nel database): va nella casella, niente TX
-          MClick 120 227 "su DL1ABC"; Start-Sleep 3
-          Shot "2-un-clic-DL1ABC"
-          # clic sul passo 1 del riquadro: lo chiama
-          MClick 890 258 "passo 1"; Start-Sleep 35
-          Shot "3-qso-col-passo-1"
-          # passo 3 rifatto (lui non ha sentito i saluti)
-          MClick 890 340 "passo 3"; Start-Sleep 15
-          Shot "4-passo-3-rifatto"
-          # doppio clic sul nominativo: riparte dal passo 1
-          MDouble 120 227 "su DL1ABC"; Start-Sleep 4
-          Shot "5-doppio-clic-riparte"
+          Shot "1-cq-di-W3KHG"
+          # doppio clic sul nominativo: AUTO lo chiama; lui risponde con rapporto, nome e QTH, poi chiede CPY?
+          MDouble 120 227 "su W3KHG"; Start-Sleep 30
+          Shot "2-rapporto-nome-qth"
+          Start-Sleep 25
+          Shot "3-cpy-ripeto-passo-3"
           Start-Sleep 30
-          Shot "6-dopo-doppio-clic"
-          MClick 120 227 "su DL1ABC"; Start-Sleep 3
-          Shot "7-clic-DL1ABC"
-          MClick 773 733 "casella Nominativo"; Start-Sleep -Milliseconds 400
-          [System.Windows.Forms.SendKeys]::SendWait("^a"); Start-Sleep -Milliseconds 200
-          [System.Windows.Forms.SendKeys]::SendWait("OH2BH"); "scritto OH2BH nella casella Nominativo" | Tee-Object -Append $out
-          Start-Sleep 3
-          Shot "8-nominativo-nuovo-OH2BH"
+          Shot "4-saluti-e-log"
+          Click "Macro"; Start-Sleep 3
+          Shot "5-macro-auto"
           $p.Refresh(); "titolo «$($p.MainWindowTitle)», vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
           Stop-Process -Id $sim.Id -Force -ErrorAction SilentlyContinue
@@ -102,7 +90,7 @@ jobs:
           "installer: $setup $([math]::Round((Get-Item $setup).Length/1MB,1)) MB" | Tee-Object -Append $out
           $d = Join-Path $env:APPDATA "HF-Sun-SDR"; New-Item -ItemType Directory -Force $d | Out-Null
           $set = Join-Path $d "settings.json"
-          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","SkimmerOn":true,"IqRate":48000,"WinX":0,"WinY":0,"WinW":1020,"WinH":740,"MyName":"PROVA-IMPOSTAZIONI"}' | Set-Content $set
+          '{"Radio":"sunsdr","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","Name":"IVAN","CheckUpdates":false,"EndNoticeShownFor":"1.2.0.0","SkimmerOn":true,"IqRate":48000,"WinX":0,"WinY":0,"WinW":1020,"WinH":740,"MyName":"PROVA-IMPOSTAZIONI"}' | Set-Content $set
           Start-Process $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LANG=it" -Wait
           $exe = "C:\Program Files\CWK EESDR\CWK-EESDR.exe"
           "1a installazione: exe in «C:\Program Files\CWK EESDR»: $(Test-Path $exe)" | Tee-Object -Append $out

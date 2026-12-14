@@ -32,6 +32,22 @@ namespace HfSunSdr.App
         {
             _saved = new (string, string)[AppSettings.MacroCount];
             for (int i = 0; i < AppSettings.MacroCount; i++) _saved[i] = (_s.Macros[i].Name, _s.Macros[i].Text);
+            _savedAuto = AutoGet();
+        }
+
+        // macro AUTO: i testi che la modalità AUTO trasmette (chiamata, rapporto dopo la chiamata, rapporto dopo il CQ, saluti)
+        private string[] _savedAuto = Array.Empty<string>();
+        private readonly TextBox[] _autoTexts = new TextBox[4];
+        private string[] AutoGet() => new[] { _s.AutoCallText, _s.AutoAnswerReportText, _s.AutoCqReportText, _s.AutoByeText };
+        private void AutoSet(int i, string v)
+        {
+            switch (i)
+            {
+                case 0: _s.AutoCallText = v; break;
+                case 1: _s.AutoAnswerReportText = v; break;
+                case 2: _s.AutoCqReportText = v; break;
+                default: _s.AutoByeText = v; break;
+            }
         }
         private readonly TextBox[] _names = new TextBox[AppSettings.MacroCount], _texts = new TextBox[AppSettings.MacroCount];
         private bool _loading;
@@ -45,6 +61,8 @@ namespace HfSunSdr.App
                 _names[i].Text = _s.ToFriendly(_s.Macros[i].Name);
                 _texts[i].Text = _s.ToFriendly(_s.Macros[i].Text);
             }
+            var at = AutoGet();
+            for (int i = 0; i < _autoTexts.Length; i++) if (_autoTexts[i] != null) _autoTexts[i].Text = _s.ToFriendly(at[i]);
             _loading = false;
         }
 
@@ -97,6 +115,58 @@ namespace HfSunSdr.App
                        Lang.T("⇧F1–⇧F8: secondo banco, con Maiusc + F1…F8 o Maiusc + clic sul tasto. ", "⇧F1–⇧F8: second bank, with Shift + F1…F8 or Shift + click on the key. ", "⇧F1–⇧F8: segundo banco, con Mayús + F1…F8 o Mayús + clic en la tecla. ", "⇧F1–⇧F8 : deuxième banque, avec Maj + F1…F8 ou Maj + clic sur la touche. ", "⇧F1–⇧F8: второй банк, Shift + F1…F8 или Shift + щелчок по кнопке. ", "⇧F1–⇧F8: zweite Bank, mit Umschalt + F1…F8 oder Umschalt + Klick auf die Taste. ") +
                        Lang.T("|SK| |KN| |AR| |BT| abbreviazioni unite; > alza e < abbassa la velocità di 2 WPM da quel punto (5NN >TU<).", "|SK| |KN| |AR| |BT| joined prosigns; > raises and < lowers the speed by 2 WPM from that point (5NN >TU<).", "|SK| |KN| |AR| |BT| prosignos unidos; > sube y < baja la velocidad 2 WPM desde ese punto (5NN >TU<).", "|SK| |KN| |AR| |BT| procédures liées ; > augmente et < diminue la vitesse de 2 WPM à partir de ce point (5NN >TU<).", "|SK| |KN| |AR| |BT| слитные служебные знаки; > повышает и < понижает скорость на 2 WPM с этого места (5NN >TU<).", "|SK| |KN| |AR| |BT| zusammengezogene Betriebszeichen; > erhöht und < senkt das Tempo ab dieser Stelle um 2 WPM (5NN >TU<).")
             };
+            // ---- macro AUTO (solo dove c'è AUTO)
+            var autoPanel = new StackPanel { IsVisible = HfSunSdr.Brand.OnlyExpertSdr, Margin = new Thickness(0, 10, 0, 0) };
+            autoPanel.Children.Add(new TextBlock { Text = Lang.T("AUTO · i testi che AUTO trasmette", "AUTO · the texts AUTO sends"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.LightSkyBlue, Margin = new Thickness(0, 0, 0, 4) });
+            TextBox? lastAuto = null;
+            var abar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, 0, 0, 4) };
+            abar.Children.Add(new TextBlock { Text = Lang.T("Aggiungi nel messaggio:", "Add to the message:"), FontSize = 11, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center });
+            foreach (var (label, field) in new[] { (Lang.T("nominativo del corrispondente", "the other station's call"), AppSettings.CallField), (Lang.T("suo nome", "their name"), AppSettings.HisNameField) })
+            {
+                var b = new Button { Content = "+ " + label, FontSize = 11, Padding = new Thickness(6, 1) };
+                b.Click += (_, _) =>
+                {
+                    var box = lastAuto ?? _autoTexts[1];
+                    int at = Math.Clamp(box.CaretIndex, 0, (box.Text ?? "").Length);
+                    string txt = box.Text ?? "";
+                    string ins = (at > 0 && txt[at - 1] != ' ' ? " " : "") + field + " ";
+                    box.Text = txt.Insert(at, ins);
+                    box.CaretIndex = at + ins.Length;
+                    box.Focus();
+                };
+                abar.Children.Add(b);
+            }
+            autoPanel.Children.Add(abar);
+            var ag = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,190,*") };
+            var labels = new[]
+            {
+                ("1", Lang.T("Chiamo una stazione", "I call a station")),
+                ("3", Lang.T("Passo rapporto, nome e QTH (quando ho chiamato io lui)", "I send report, name and QTH (when I called them)")),
+                ("3", Lang.T("Passo rapporto, nome e QTH (dopo il mio CQ)", "I send report, name and QTH (after my CQ)")),
+                ("4", Lang.T("Saluti e 73", "Goodbye and 73")),
+            };
+            var cur = AutoGet();
+            for (int i = 0; i < 4; i++)
+            {
+                int idx = i;
+                ag.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                var n = new TextBlock { Text = labels[i].Item1, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+                var l = new TextBlock { Text = labels[i].Item2, FontSize = 11, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
+                var t = _autoTexts[i] = Box(s.ToFriendly(cur[i]));
+                t.TextWrapping = TextWrapping.Wrap;
+                t.TextChanged += (_, _) => { if (_loading) return; AutoSet(idx, s.FromFriendly(t.Text ?? "")); Changed?.Invoke(); };
+                t.GotFocus += (_, _) => lastAuto = t;
+                Grid.SetRow(n, i); Grid.SetRow(l, i); Grid.SetRow(t, i);
+                Grid.SetColumn(l, 1); Grid.SetColumn(t, 2);
+                ag.Children.Add(n); ag.Children.Add(l); ag.Children.Add(t);
+            }
+            autoPanel.Children.Add(ag);
+            autoPanel.Children.Add(new TextBlock
+            {
+                TextWrapping = TextWrapping.Wrap, FontSize = 10, Foreground = Brushes.Gray, Margin = new Thickness(0, 4, 0, 0),
+                Text = Lang.T($"Il CQ di AUTO resta quello di F1. Scrivi il tuo QTH al posto di «MIO QTH» (e il tuo nome, se vuoi, direttamente nel testo). {AppSettings.HisNameField} è il nome che AUTO legge da lui: se non l'ha letto, la parola viene saltata, come OP o QTH quando sono vuoti.",
+                    $"AUTO's CQ stays the F1 one. Write your QTH instead of «MY QTH» (and your name, if you like, straight in the text). {AppSettings.HisNameField} is the name AUTO reads from them: if it did not read it, the word is skipped, like OP or QTH when empty."),
+            });
             var save = new Button { Content = Lang.T("Salva", "Save", "Guardar", "Enregistrer", "Сохранить", "Speichern"), Padding = new Thickness(14, 4), FontSize = 13 };
             var cancel = new Button { Content = Lang.T("Annulla", "Cancel", "Cancelar", "Annuler", "Отмена", "Abbrechen"), Padding = new Thickness(14, 4), FontSize = 13 };
             save.Click += (_, _) => Done?.Invoke(true);
@@ -104,6 +174,8 @@ namespace HfSunSdr.App
             {
                 if (_saved.Length == AppSettings.MacroCount)
                     for (int i = 0; i < AppSettings.MacroCount; i++) { _s.Macros[i].Name = _saved[i].name; _s.Macros[i].Text = _saved[i].text; }
+                if (_savedAuto.Length == 4)
+                    for (int i = 0; i < 4; i++) AutoSet(i, _savedAuto[i]);
                 Reload();
                 Changed?.Invoke();
                 Done?.Invoke(false);
@@ -111,7 +183,7 @@ namespace HfSunSdr.App
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 6, 0, 6) };
             buttons.Children.Add(save); buttons.Children.Add(cancel);
             var root = new StackPanel();
-            root.Children.AddRange(new Control[] { bar, g, help });
+            root.Children.AddRange(new Control[] { bar, g, help, autoPanel });
             var dock = new DockPanel();
             DockPanel.SetDock(buttons, Dock.Bottom);
             dock.Children.Add(buttons);

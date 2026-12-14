@@ -240,6 +240,12 @@ namespace HfSunSdr.Settings
         public string Name { get; set; } = "";
         public List<CwMacro> Macros { get; set; } = DefaultMacros();
 
+        // macro AUTO: i testi che la modalità AUTO trasmette (si cambiano nella scheda Macro)
+        public string AutoCallText { get; set; } = HfSunSdr.Morse.AutoQso.DefaultCallText;
+        public string AutoAnswerReportText { get; set; } = HfSunSdr.Morse.AutoQso.DefaultAnswerReportText;
+        public string AutoCqReportText { get; set; } = HfSunSdr.Morse.AutoQso.DefaultCqReportText;
+        public string AutoByeText { get; set; } = HfSunSdr.Morse.AutoQso.DefaultByeText;
+
         public static List<CwMacro> DefaultMacros() => new()
         {
             new() { Name = "CQ", Text = "CQ CQ DE {MYCALL} {MYCALL} K" },
@@ -333,7 +339,11 @@ namespace HfSunSdr.Settings
             ("{RST}", new[] { "«RAPPORTO»", "«REPORT»", "«REPORTE»", "«REPORT»", "«РАПОРТ»", "«RAPPORT»" }, false),
             ("{CQZ}", new[] { "«ZONA CQ»", "«CQ ZONE»", "«ZONA CQ»", "«ZONE CQ»", "«ЗОНА CQ»", "«CQ-ZONE»" }, false),
             ("{ITUZ}", new[] { "«ZONA ITU»", "«ITU ZONE»", "«ZONA ITU»", "«ZONE ITU»", "«ЗОНА ITU»", "«ITU-ZONE»" }, false),
+            // solo nelle macro AUTO: il nome letto da lui e il proprio QTH (da scrivere al posto del segnaposto)
+            ("{HISNAME}", new[] { "«SUO NOME»", "«HIS NAME»", "«SU NOMBRE»", "«SON NOM»", "«ЕГО ИМЯ»", "«SEIN NAME»" }, true),
+            ("{QTH}", new[] { "«MIO QTH»", "«MY QTH»", "«MI QTH»", "«MON QTH»", "«МОЙ QTH»", "«MEIN QTH»" }, true),
         };
+        public static string HisNameField => Lang.T("«SUO NOME»", "«HIS NAME»", "«SU NOMBRE»", "«SON NOM»", "«ЕГО ИМЯ»", "«SEIN NAME»");
         /// <summary>I due campi che cambiano a ogni QSO, come si vedono nell'editor delle macro (per i tasti «inserisci»).</summary>
         public static string CallField => Lang.T("«NOMINATIVO»", "«CALL»", "«INDICATIVO»", "«INDICATIF»", "«ПОЗЫВНОЙ»", "«RUFZEICHEN»");
         public static string SerialField => Lang.T("«NUMERO»", "«SERIAL»", "«NÚMERO»", "«NUMÉRO»", "«НОМЕР»", "«NUMMER»");

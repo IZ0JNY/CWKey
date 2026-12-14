@@ -22,7 +22,7 @@ namespace HfSunSdr.Tests
             {
                 A = new AutoQso
                 {
-                    MyCall = "IZ0JNY", Rst = "599",
+                    MyCall = "IZ0JNY", Rst = "599", MyName = "IVAN",
                     IsCall = w => Regex.IsMatch(w, "^[A-Z0-9]{1,3}[0-9][A-Z]{1,4}$"),
                     InDatabase = w => w is "OH2BH" or "DL1ABC",
                 };
@@ -44,6 +44,9 @@ namespace HfSunSdr.Tests
             }
         }
 
+        private const string CqRep = "OH2BH DE IZ0JNY GM TNX CALL BT UR 599 599 BT OP IVAN BT HW CPY? OH2BH DE IZ0JNY K";
+        private const string AnsRep = "R TU UR 599 599 BT OP IVAN BT HW CPY? DL1ABC DE IZ0JNY K";
+
         [Fact]
         public void Cq_QsoCompleto()
         {
@@ -56,14 +59,16 @@ namespace HfSunSdr.Tests
             r.Hear("IZ0JNY DE OH2BH OH2BH K");
             r.Wait(1);
             Assert.Equal("OH2BH", r.A.Call);
-            Assert.Equal("OH2BH DE IZ0JNY UR 599 599 BK", r.Tx.Last());
+            Assert.Equal(CqRep, r.Tx.Last());
             Assert.Equal(3, r.A.Step);
             r.Wait(4);
             Assert.Equal(4, r.A.Step);
-            r.Hear("BK IZ0JNY UR 5NN 5NN TU");
+            r.Hear("R IZ0JNY DE OH2BH TNX UR 5NN 5NN BT OP MARTTI QTH HELSINKI BT HW CPY? BK");
             r.Wait(1);
             Assert.Equal("599", r.A.RstRcvd);
-            Assert.Equal("TU 73 DE IZ0JNY EE", r.Tx.Last());
+            Assert.Equal("MARTTI", r.A.HisName);
+            Assert.Equal("HELSINKI", r.A.HisQth);
+            Assert.Equal("TNX QSO MARTTI 73 OH2BH DE IZ0JNY EE", r.Tx.Last());
             r.Wait(4);
             Assert.True(r.A.Finished);
             Assert.Equal(new[] { ("OH2BH", "599") }, r.Logged);
@@ -94,7 +99,7 @@ namespace HfSunSdr.Tests
             Assert.Single(r.Tx);
             Assert.Equal("EA4ZZ", r.A.Maybe);
             Assert.True(r.A.CallPicked("EA4ZZ", r.Now));
-            Assert.Equal("EA4ZZ DE IZ0JNY UR 599 599 BK", r.Tx.Last());
+            Assert.StartsWith("EA4ZZ DE IZ0JNY GM TNX CALL", r.Tx.Last());
         }
 
         [Fact]
@@ -122,13 +127,59 @@ namespace HfSunSdr.Tests
             r.A.StartAnswer("DL1ABC", r.Now);
             Assert.Equal("DL1ABC DE IZ0JNY IZ0JNY K", r.Tx.Last());
             r.Wait(4);
-            r.Hear("IZ0JNY DE DL1ABC UR 599 599 BK");
+            r.Hear("IZ0JNY DE DL1ABC GM TNX CALL UR 5NN 5NN BT OP JOHN JOHN QTH LIBERTY NC LIBERTY NC BK");
             r.Wait(3);
-            Assert.Equal("BK R TU UR 599 599 73 DE IZ0JNY EE", r.Tx.Last());
+            Assert.Equal("R TU JOHN UR 599 599 BT OP IVAN BT HW CPY? DL1ABC DE IZ0JNY K", r.Tx.Last());
+            Assert.Equal("LIBERTY NC", r.A.HisQth);
+            r.Wait(4);
+            Assert.False(r.A.Finished);
+            r.Hear("R TU IVAN 73 EE");
+            r.Wait(3);
+            Assert.Equal("TNX QSO JOHN 73 DL1ABC DE IZ0JNY EE", r.Tx.Last());
             r.Wait(4);
             Assert.True(r.A.Finished);
+            Assert.Equal(5, r.A.Step);
             Assert.Equal(new[] { ("DL1ABC", "599") }, r.Logged);
         }
+
+        [Fact]
+        public void Risposta_ChiedeCpy_RipetoIlPasso3UnaVolta()
+        {
+            var r = new Rig();
+            r.A.StartAnswer("W3KHG", r.Now);
+            r.Wait(4);
+            r.Hear("IZ0JNY DE W3KHG GM TNX CALL BT UR 5NN 5NN BT OP JOHN JOHN NQTH LIBERTY NC LIBERTY NC BK");
+            r.Wait(3);
+            Assert.Equal("JOHN", r.A.HisName);
+            Assert.Equal("LIBERTY NC", r.A.HisQth);
+            int n = r.Tx.Count;
+            r.Wait(4);
+            r.Hear("IZ0JNY DE W3KHG CPY? BK");
+            r.Wait(3);
+            Assert.Equal(n + 1, r.Tx.Count);
+            Assert.StartsWith("R TU JOHN UR 599 599", r.Tx.Last());
+            r.Wait(4);
+            r.Hear("CPY? BK");      // ancora: tocca all'operatore
+            r.Wait(3);
+            Assert.Equal(n + 1, r.Tx.Count);
+            Assert.False(r.A.Running);
+        }
+
+        [Fact]
+        public void Testi_SegnapostoVuoti_SparisconoConLaParola()
+        {
+            var a = new AutoQso { MyCall = "IZ0JNY", Rst = "599" };
+            a.SetCall("W3KHG", DateTime.UtcNow);
+            Assert.Equal("R TU UR 599 599 BT HW CPY? W3KHG DE IZ0JNY K", a.Fill(AutoQso.DefaultAnswerReportText));
+            Assert.Equal("R TU UR 599 599 BT OP IVAN QTH ROMA BT HW CPY? W3KHG DE IZ0JNY K", a.Fill("R TU {HISNAME} UR {RST} {RST} BT OP IVAN QTH ROMA BT HW CPY? {CALL} DE {MYCALL} K"));
+        }
+
+        [Theory]
+        [InlineData("GM TNX CALL UR 5NN 5NN BT OP JOHN JOHN QTH LIBERTY NC LIBERTY NC BK", "JOHN", "LIBERTY NC")]
+        [InlineData("UR 599 NAME IS HANS HANS QTH IS BERLIN BERLIN = HW?", "HANS", "BERLIN")]
+        [InlineData("UR 579 579 BT NAME ANTONIO QTH ROMA ES RIG IC7300", "ANTONIO", "ROMA")]
+        [InlineData("UR 5NN QTH? BK", "", "")]
+        public void NomeEQth(string text, string name, string qth) => Assert.Equal((name, qth), AutoQso.NameQth(AutoQso.Words(text)));
 
         [Fact]
         public void Risposta_LuiLavoraUnAltro_NonRispondo()
@@ -176,8 +227,10 @@ namespace HfSunSdr.Tests
             Assert.Equal("R85ZKP", r.A.Call);
             r.Hear("IZ0JNY DE R85ZKP UR 599 599 BK");
             r.Wait(3);
-            Assert.Equal("BK R TU UR 599 599 73 DE IZ0JNY EE", r.Tx.Last());
+            Assert.Equal("R TU UR 599 599 BT OP IVAN BT HW CPY? R85ZKP DE IZ0JNY K", r.Tx.Last());
             r.Wait(4);
+            r.Hear("TU 73");
+            r.Wait(6);
             Assert.Equal(new[] { ("R85ZKP", "599") }, r.Logged);
         }
 
@@ -200,15 +253,20 @@ namespace HfSunSdr.Tests
             r.Wait(4);
             r.Hear("IZ0JNY DE DL1ABC UR 599 599 BK");
             r.Wait(8);
+            r.Hear("TU 73 EE");
+            r.Wait(8);
             Assert.True(r.A.Finished);
-            // lui non ha sentito i saluti: passo 3 di nuovo
-            Assert.True(r.A.DoStep(3, r.Now));
-            Assert.Equal("BK R TU UR 599 599 73 DE IZ0JNY EE", r.Tx.Last());
+            // lui non ha sentito i saluti: passo 4 di nuovo
+            Assert.True(r.A.DoStep(4, r.Now));
+            Assert.Equal("TNX QSO 73 DL1ABC DE IZ0JNY EE", r.Tx.Last());
             r.Wait(4);
             Assert.Single(r.Logged);   // già nel log: non si registra due volte
-            // passo 4: log subito, senza trasmettere
+            // passo 3: rapporto, nome e QTH di nuovo
+            Assert.True(r.A.DoStep(3, r.Now));
+            Assert.Equal(AnsRep, r.Tx.Last());
+            // passo 5: log subito, senza trasmettere
             int tx = r.Tx.Count;
-            Assert.True(r.A.DoStep(4, r.Now));
+            Assert.True(r.A.DoStep(5, r.Now));
             Assert.Equal(tx, r.Tx.Count);
             Assert.Single(r.Logged);
             // passo 1: lo richiamo; passo 2: solo ascolto
@@ -228,10 +286,10 @@ namespace HfSunSdr.Tests
             r.Wait(4);
             r.Hear("IZ0JNY DE OH2BH OH2BH K");
             r.Wait(8);
-            Assert.Equal("OH2BH DE IZ0JNY UR 599 599 BK", r.Tx.Last());
+            Assert.Equal(CqRep, r.Tx.Last());
             Assert.True(r.A.DoStep(3, r.Now));
             Assert.Equal(3, r.Tx.Count);
-            Assert.Equal("OH2BH DE IZ0JNY UR 599 599 BK", r.Tx.Last());
+            Assert.Equal(CqRep, r.Tx.Last());
             Assert.True(r.A.DoStep(1, r.Now));
             Assert.Equal("CQ DE IZ0JNY K", r.Tx.Last());
         }

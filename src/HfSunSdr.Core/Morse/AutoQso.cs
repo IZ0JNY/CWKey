@@ -33,7 +33,7 @@ namespace HfSunSdr.Morse
         public static readonly TimeSpan AfterTx = TimeSpan.FromMilliseconds(400);
 
         private enum St { Idle, Tx, Listen }
-        private enum Want { Reply, Report, Answer }
+        private enum Want { Reply, Report, Answer, Bye }
 
         private St _st = St.Idle;
         private Want _want;
@@ -47,6 +47,26 @@ namespace HfSunSdr.Morse
 
         public string MyCall { get; set; } = "";
         public string Rst { get; set; } = "599";
+        /// <summary>Il mio nome (⚙), per {NAME} nei testi.</summary>
+        public string MyName { get; set; } = "";
+
+        // ---- i testi che AUTO trasmette (macro AUTO, modificabili). Segnaposto: {CALL} lui, {MYCALL} io,
+        // {RST} rapporto dato, {NAME} il mio nome, {HISNAME} il suo nome letto, {QTH} il mio QTH (da scrivere).
+        // Un segnaposto vuoto sparisce con la parola davanti (OP, NAME, QTH).
+        public const string DefaultCallText = "{CALL} DE {MYCALL} {MYCALL} K";
+        public const string DefaultAnswerReportText = "R TU {HISNAME} UR {RST} {RST} BT OP {NAME} QTH {QTH} BT HW CPY? {CALL} DE {MYCALL} K";
+        public const string DefaultCqReportText = "{CALL} DE {MYCALL} GM TNX CALL BT UR {RST} {RST} BT OP {NAME} QTH {QTH} BT HW CPY? {CALL} DE {MYCALL} K";
+        public const string DefaultByeText = "TNX QSO {HISNAME} 73 {CALL} DE {MYCALL} EE";
+        /// <summary>Passo 1 quando chiamo io una stazione.</summary>
+        public string CallText { get; set; } = DefaultCallText;
+        /// <summary>Passo 3 quando ho chiamato io lui (dopo il suo rapporto).</summary>
+        public string AnswerReportText { get; set; } = DefaultAnswerReportText;
+        /// <summary>Passo 3 dopo il mio CQ (a chi mi ha risposto).</summary>
+        public string CqReportText { get; set; } = DefaultCqReportText;
+        /// <summary>Saluti e 73 (ultimo passo prima del log).</summary>
+        public string ByeText { get; set; } = DefaultByeText;
+        /// <summary>Gli altri segnaposto delle macro (zone, progressivo…), se servono.</summary>
+        public Func<string, string> Expand { get; set; } = t => t;
         /// <summary>Nominativo valido (prefisso in cty.dat).</summary>
         public Func<string, bool> IsCall { get; set; } = _ => false;
         /// <summary>Nominativo noto nel database (MASTER.SCP ecc.).</summary>
@@ -72,6 +92,9 @@ namespace HfSunSdr.Morse
         public string RstRcvd { get; private set; } = "";
         /// <summary>Il rapporto come l'ha battuto lui (5NN).</summary>
         public string RstRaw { get; private set; } = "";
+        /// <summary>Il suo nome (dopo OP o NAME) e il suo QTH, letti da quello che trasmette.</summary>
+        public string HisName { get; private set; } = "";
+        public string HisQth { get; private set; } = "";
         /// <summary>CQ o chiamate fatte finora.</summary>
         public int Calls => _calls;
         /// <summary>Che cosa sta succedendo, per chi impara (codice del messaggio, vedi <see cref="Why"/>).</summary>
@@ -124,14 +147,15 @@ namespace HfSunSdr.Morse
             call = call.Trim().ToUpperInvariant();
             if (call.Length == 0) return;
             if (Mode == Flow.None || Finished) { Reset(Flow.Answer); _st = St.Idle; _afterTx = null; }
+            if (!string.Equals(Call, call, StringComparison.Ordinal)) { HisName = ""; HisQth = ""; RstRcvd = ""; RstRaw = ""; }
             Call = call; Maybe = ""; _picked = true; Why = "picked";
             Changed?.Invoke();
         }
 
         /// <summary>
         /// Clic su un passo del riquadro: AUTO rifà quel passo e riprende da lì. CQ: 1 CQ, 2 ascolto chi risponde,
-        /// 3 rapporto, 4 ascolto il suo rapporto, 5 saluti e log. Risposta: 1 lo chiamo, 2 ascolto il suo rapporto,
-        /// 3 rapporto e saluti, 4 log subito. False se serve un nominativo (o il testo del CQ) che non c'è.
+        /// 3 rapporto nome e QTH, 4 ascolto il suo rapporto, 5 saluti e log. Risposta: 1 lo chiamo, 2 ascolto il suo
+        /// rapporto, 3 rapporto nome e QTH, 4 saluti e 73, 5 log subito. False se serve un nominativo (o il testo del CQ) che non c'è.
         /// </summary>
         public bool DoStep(int n, DateTime now)
         {
@@ -154,8 +178,9 @@ namespace HfSunSdr.Morse
                 {
                     case 1: _calls = 0; SendCall(now); return true;
                     case 2: Step = 2; Why = "wait-answer"; Listen(Want.Answer, now, ReplyWait); return true;
-                    case 3: SendFinal(now); return true;
-                    case 4: Step = 4; Logged(); return true;
+                    case 3: _cpySent = false; SendReport(now); return true;
+                    case 4: SendFinal(now); return true;
+                    case 5: Step = 5; Logged(); return true;
                 }
             return false;
         }
@@ -187,7 +212,7 @@ namespace HfSunSdr.Morse
         /// <summary>AUTO spento: niente più riquadro.</summary>
         public void Clear()
         {
-            _st = St.Idle; _afterTx = null; Mode = Flow.None; Step = 0; Finished = false; Call = ""; Maybe = ""; RstRcvd = ""; RstRaw = ""; Why = ""; Sent.Clear();
+            _st = St.Idle; _afterTx = null; Mode = Flow.None; Step = 0; Finished = false; Call = ""; Maybe = ""; RstRcvd = ""; RstRaw = ""; HisName = ""; HisQth = ""; Why = ""; Sent.Clear();
             Changed?.Invoke();
         }
 
@@ -223,7 +248,7 @@ namespace HfSunSdr.Morse
 
         private void Reset(Flow f)
         {
-            Mode = f; Step = 1; Finished = false; Call = ""; Maybe = ""; RstRcvd = ""; RstRaw = ""; _agnSent = false; _picked = false; _loggedFor = ""; Sent.Clear();
+            Mode = f; Step = 1; Finished = false; Call = ""; Maybe = ""; RstRcvd = ""; RstRaw = ""; HisName = ""; HisQth = ""; _agnSent = false; _cpySent = false; _picked = false; _loggedFor = ""; Sent.Clear();
         }
 
         private void Send(string text, DateTime now, Action after)
@@ -253,31 +278,58 @@ namespace HfSunSdr.Morse
         {
             _calls++;
             Step = 1; Why = "call";
-            string t = $"{Call} DE {MyCall} {MyCall} K";
+            string t = Fill(CallText);
             Sent[1] = t;
             Send(t, now, () => { Step = 2; Why = "wait-answer"; Listen(Want.Answer, DateTimeNow(), ReplyWait); });
         }
 
+        private bool _cpySent;
+
+        /// <summary>Passo 3: rapporto, nome e QTH (dopo il CQ o dopo che lui mi ha risposto).</summary>
         private void SendReport(DateTime now)
         {
             Step = 3; Why = "report";
-            string t = $"{Call} DE {MyCall} UR {Rst} {Rst} BK";
+            string t = Fill(Mode == Flow.Cq ? CqReportText : AnswerReportText);
             Sent[3] = t;
-            Send(t, now, () => { Step = 4; Why = "wait-report"; Listen(Want.Report, DateTimeNow(), ReportWait); });
+            if (Mode == Flow.Cq)
+                Send(t, now, () => { Step = 4; Why = "wait-report"; Listen(Want.Report, DateTimeNow(), ReportWait); });
+            else
+                Send(t, now, () => { Step = 3; Why = "wait-bye"; Listen(Want.Bye, DateTimeNow(), ReportWait); });
         }
 
+        /// <summary>Saluti e 73, poi il log (CQ: passo 5; risposta: passo 4, log = passo 5).</summary>
         private void SendFinal(DateTime now)
         {
-            string t;
-            if (Mode == Flow.Cq) { Step = 5; t = $"TU 73 DE {MyCall} EE"; }
-            else { Step = 3; t = $"BK R TU UR {Rst} {Rst} 73 DE {MyCall} EE"; }
+            Step = Mode == Flow.Cq ? 5 : 4;
+            string t = Fill(ByeText);
             Why = "final";
             Sent[Step] = t;
             Send(t, now, () =>
             {
-                if (Mode == Flow.Answer) Step = 4;
+                if (Mode == Flow.Answer) Step = 5;
                 Logged();
             });
+        }
+
+        private static readonly Regex Spaces = new(@"\s+", RegexOptions.Compiled);
+        private static readonly Regex DoubleBt = new(@"(?:^|\s)BT(?:\s+BT)+(?=\s|$)", RegexOptions.Compiled);
+
+        /// <summary>Riempie un testo AUTO: nominativi, rapporto, nomi; un segnaposto vuoto sparisce con la parola davanti.</summary>
+        public string Fill(string text)
+        {
+            string t = (text ?? "").ToUpperInvariant();
+            foreach (var (tok, val) in new[] { ("{HISNAME}", HisName), ("{NAME}", MyName), ("{QTH}", "") })
+            {
+                if (val.Trim().Length > 0) t = t.Replace(tok, val.Trim().ToUpperInvariant());
+                else t = Regex.Replace(t, @"(?:\b(?:OP|NAME|NM|QTH)\s+)?" + Regex.Escape(tok), " ");
+            }
+            t = t.Replace("{CALL}", Call).Replace("{MYCALL}", MyCall).Replace("{RST}", Rst);
+            t = Expand(t).ToUpperInvariant();
+            t = Spaces.Replace(t, " ").Trim();
+            t = DoubleBt.Replace(t, " BT");
+            t = Regex.Replace(t, @"^BT\s+", "");
+            t = Regex.Replace(t, @"\bR TU\s+UR\b", "R TU UR");
+            return Spaces.Replace(t, " ").Trim();
         }
 
         // il tempo «adesso» per i passi che partono a fine trasmissione: quello dell'ultimo Tick
@@ -290,6 +342,8 @@ namespace HfSunSdr.Morse
             if (_st != St.Listen) return;
             string text = _rx.ToString();
             var words = Words(text);
+            // nome e QTH solo dalle parole finite (il decodificatore scrive una lettera alla volta)
+            _full = text.Length > 0 && char.IsWhiteSpace(text[^1]) ? words : words.Take(Math.Max(0, words.Count - 1)).ToList();
             bool quiet = _lastRx != DateTime.MinValue && now - _lastRx >= Quiet;
             bool over = words.Count > 0 && words[^1] is "K" or "KN" or "BK" or "AR" or "+" or "<AR>" or "<KN>" or "PSE" or "EE" or "TU";
             bool done = quiet || over;
@@ -329,7 +383,8 @@ namespace HfSunSdr.Morse
                     if (rst.Length > 0 && (me || !other))
                     {
                         if (RstRcvd != rst) { RstRcvd = rst; RstRaw = RawReport(words); Why = "got-report"; Changed?.Invoke(); }
-                        if (done) { SendFinal(now); return; }
+                        ReadNameQth(words);
+                        if (done) { SendReport(now); return; }
                     }
                     if (now > _deadline && (_lastRx == DateTime.MinValue || quiet))
                     {
@@ -345,13 +400,14 @@ namespace HfSunSdr.Morse
                     if (rst.Length > 0)
                     {
                         if (RstRcvd != rst) { RstRcvd = rst; RstRaw = RawReport(words); Why = "got-report"; Changed?.Invoke(); }
+                        ReadNameQth(words);
                         if (done) { SendFinal(now); return; }
                         break;
                     }
-                    // mi chiede di ripetere: ripeto il rapporto una volta
-                    if (done && !_agnSent && words.Any(w => w is "AGN" or "AGN?" or "?" or "RPT" or "PSE?"))
+                    // mi chiede di ripetere (CPY? AGN? QTH? NAME?…): ripeto il passo 3 una volta
+                    if (done && !_agnSent && Asks(words))
                     {
-                        _agnSent = true; SendReport(now); return;
+                        _agnSent = true; Why = "asks"; SendReport(now); return;
                     }
                     if (now > _deadline && (_lastRx == DateTime.MinValue || quiet))
                     {
@@ -360,10 +416,86 @@ namespace HfSunSdr.Morse
                     }
                     break;
                 }
+                case Want.Bye:
+                {
+                    // dopo il mio rapporto: aspetto i suoi saluti; se chiede CPY?, AGN?, QTH?… ripeto il passo 3 una volta
+                    if (words.Count > 0) ReadNameQth(words);
+                    if (done && words.Count > 0)
+                    {
+                        bool bye = words.Any(w => w.Trim('?', '.', ',') is "73" or "TU" or "EE" or "TNX" or "GB" or "GL" or "SK" or "<SK>" or "CUAGN" or "CUL");
+                        if (Asks(words) && !bye)
+                        {
+                            if (!_cpySent) { _cpySent = true; Why = "asks"; SendReport(now); return; }
+                            Stop("wait-you"); return;
+                        }
+                        SendFinal(now); return;
+                    }
+                    if (now > _deadline && (_lastRx == DateTime.MinValue || quiet)) Stop("no-bye");
+                    break;
+                }
             }
         }
 
         private static DateTime Max(DateTime a, DateTime b) => a > b ? a : b;
+
+        /// <summary>Mi chiede di ripetere: CPY?, AGN?, QTH?, NAME?, RST?, ?…</summary>
+        public static bool Asks(List<string> words) =>
+            words.Any(w => w is "?" or "AGN" or "AGN?" or "CPY?" or "CPY" or "QTH?" or "NAME?" or "NM?" or "OP?" or "RST?" or "RPT" or "RPT?" or "PSE?" or "QRZ?" || (w.Length > 1 && w.EndsWith('?') && w.Length <= 5 && !w.StartsWith("HW")));
+
+        private static readonly HashSet<string> NameSkip = new(StringComparer.Ordinal) { "IS", "HR", "HERE", "=", "BT", "<BT>", "NAME", "OP", "ES", "ID" };
+        private static readonly HashSet<string> NotNames = new(StringComparer.Ordinal) { "QTH", "K", "KN", "BK", "HW", "HW?", "UR", "RST", "TNX", "TU", "CPY", "CPY?", "DE", "AR", "SK", "PSE", "FB", "GM", "GA", "GE", "GN", "OM", "DR", "ES", "RIG", "ANT", "WX", "CQ", "BT", "AGN", "QSL", "NR", "NC" };
+        private static readonly HashSet<string> QthStop = new(StringComparer.Ordinal) { "BT", "<BT>", "=", "K", "KN", "BK", "HW", "HW?", "ES", "OP", "NAME", "NM", "RIG", "WX", "ANT", "UR", "RST", "TNX", "TU", "73", "CPY", "CPY?", "PSE", "AR", "SK", "+", "DE", "GM", "GA", "GE", "PWR", "TEMP", "HR", "QTH" };
+
+        /// <summary>Legge il suo nome (dopo OP / NAME / NM) e il suo QTH (dopo QTH), se non li ho già.</summary>
+        private List<string> _full = new();
+
+        private void ReadNameQth(List<string> _)
+        {
+            var (name, qth) = NameQth(_full, MyCall, Call);
+            bool ch = false;
+            if (HisName.Length == 0 && name.Length > 0) { HisName = name; ch = true; }
+            // il QTH arriva una parola alla volta: LIBERTY, poi LIBERTY NC
+            if (qth.Length > HisQth.Length && qth.StartsWith(HisQth, StringComparison.Ordinal)) { HisQth = qth; ch = true; }
+            if (ch) Changed?.Invoke();
+        }
+
+        /// <summary>Nome e QTH in un passaggio CW: «OP JOHN QTH LIBERTY NC BK» → (JOHN, LIBERTY NC).</summary>
+        public static (string name, string qth) NameQth(List<string> words, string myCall = "", string hisCall = "")
+        {
+            string name = "", qth = "";
+            for (int i = 0; i < words.Count; i++)
+            {
+                string w = words[i].Trim('.', ',');
+                bool nameKey = w is "OP" or "NAME" or "NM";
+                bool qthKey = w == "QTH" || (w.Length <= 5 && w.Length > 3 && w.EndsWith("QTH"));
+                if (nameKey && name.Length == 0)
+                {
+                    int j = i + 1;
+                    while (j < words.Count && NameSkip.Contains(words[j])) j++;
+                    if (j < words.Count)
+                    {
+                        string n = words[j].Trim('.', ',');
+                        if (n.Length >= 2 && n.Length <= 12 && n.All(char.IsAsciiLetterUpper) && !NotNames.Contains(n)) name = n;
+                    }
+                }
+                else if (qthKey && qth.Length == 0)
+                {
+                    int j = i + 1;
+                    while (j < words.Count && words[j] is "IS" or "HR" or "=" or "NR" or "IN") j++;
+                    var parts = new List<string>();
+                    for (; j < words.Count && parts.Count < 3; j++)
+                    {
+                        string q = words[j].Trim('.', ',');
+                        if (QthStop.Contains(q) || q.Contains('?') || q.Length == 0 || !q.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')) break;
+                        if (q == myCall || q == hisCall || ReportWord(q).Length > 0) break;
+                        if (parts.Count > 0 && q == parts[0]) break; // ripetuto: LIBERTY NC LIBERTY NC
+                        parts.Add(q);
+                    }
+                    if (parts.Count > 0) qth = string.Join(" ", parts);
+                }
+            }
+            return (name, qth);
+        }
 
         // ---- lettura del testo
 
