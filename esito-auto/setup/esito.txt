@@ -1,6 +1,6 @@
 installer: test\CWK-EESDR-Setup.exe 47 MB
 1a installazione: exe in «C:\Program Files\CWK EESDR»: True
-   CWK-EESDR.exe 53991295
+   CWK-EESDR.exe 53991314
    language.ini 22
    LICENSE.txt 34906
    THIRD-PARTY-NOTICES.txt 34896

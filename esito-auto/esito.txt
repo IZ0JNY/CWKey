@@ -3,7 +3,9 @@ clic su DL1ABC (120,227)
 clic passo 1 (890,258)
 clic passo 3 (890,340)
 doppio clic su DL1ABC (120,227)
-casella Nominativo con DL1ABC NON trovata
+clic su DL1ABC (120,227)
+clic casella Nominativo (118,54)
+scritto OH2BH nella casella Nominativo
 titolo «CWK for EESDR 1.4 · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», vivo: True
 1.4.0.0
 CWK-EESDR-Setup.exe 47 MB
