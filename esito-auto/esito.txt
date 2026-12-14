@@ -4,7 +4,7 @@ clic passo 1 (890,258)
 clic passo 3 (890,340)
 doppio clic su DL1ABC (120,227)
 clic su DL1ABC (120,227)
-clic casella Nominativo (118,54)
+clic casella Nominativo (773,733)
 scritto OH2BH nella casella Nominativo
 titolo «CWK for EESDR 1.4 · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», vivo: True
 1.4.0.0
