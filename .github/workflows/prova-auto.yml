@@ -63,7 +63,7 @@ jobs:
           Shot "6-dopo-doppio-clic"
           MClick 120 227 "su DL1ABC"; Start-Sleep 3
           Shot "7-clic-DL1ABC"
-          MClick 118 54 "casella Nominativo"; Start-Sleep -Milliseconds 400
+          MClick 773 733 "casella Nominativo"; Start-Sleep -Milliseconds 400
           [System.Windows.Forms.SendKeys]::SendWait("^a"); Start-Sleep -Milliseconds 200
           [System.Windows.Forms.SendKeys]::SendWait("OH2BH"); "scritto OH2BH nella casella Nominativo" | Tee-Object -Append $out
           Start-Sleep 3
