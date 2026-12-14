@@ -1,0 +1,16 @@
+Radio simulata TCI su ws://127.0.0.1:40001 (Ctrl+C per uscire)
+ rx_sensors_enable:true,200
+ audio_samplerate:8000
+ audio_stream_sample_type:float32
+ audio_stream_channels:1
+ audio_start:0
+ cw_macros_speed:22
+ cw_macros_delay:30
+ cw_macros:0,W3KHG DE IZ0JNY IZ0JNY K
+ IZ0JNY DE W3KHG GM TNX CALL BT UR 5NN 5NN BT OP JOHN JOHN QTH LIBERTY NC BK
+ cw_macros:0,R TU JOHN UR 599 599 BT OP IVAN BT HW CPY? W3KHG DE IZ0JNY K
+ IZ0JNY DE W3KHG CPY? BK
+ cw_macros:0,R TU JOHN UR 599 599 BT OP IVAN BT HW CPY? W3KHG DE IZ0JNY K
+ R TU 73 IZ0JNY DE W3KHG EE
+ cw_macros:0,TNX QSO JOHN 73 W3KHG DE IZ0JNY EE
+ TU 73 EE
