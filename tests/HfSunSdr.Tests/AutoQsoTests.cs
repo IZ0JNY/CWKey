@@ -164,6 +164,98 @@ namespace HfSunSdr.Tests
             Assert.All(r.Tx, t => Assert.StartsWith("CQ", t));
         }
 
+        [Fact]
+        public void Clic_SceltaStazione_NonTrasmette_ePoiVaAvanti()
+        {
+            var r = new Rig();
+            r.A.StartAnswer("DL1ABC", r.Now);
+            r.Wait(4);
+            // ne sento un altro: un clic, AUTO lavora con lui senza trasmettere
+            r.A.SetCall("R85ZKP", r.Now);
+            Assert.Single(r.Tx);
+            Assert.Equal("R85ZKP", r.A.Call);
+            r.Hear("IZ0JNY DE R85ZKP UR 599 599 BK");
+            r.Wait(3);
+            Assert.Equal("BK R TU UR 599 599 73 DE IZ0JNY EE", r.Tx.Last());
+            r.Wait(4);
+            Assert.Equal(new[] { ("R85ZKP", "599") }, r.Logged);
+        }
+
+        [Fact]
+        public void Clic_DaFermo_PassoUnoChiamaLaStazione()
+        {
+            var r = new Rig();
+            r.A.SetCall("F5MPN", r.Now);
+            Assert.Empty(r.Tx);
+            Assert.Equal(AutoQso.Flow.Answer, r.A.Mode);
+            Assert.True(r.A.DoStep(1, r.Now));
+            Assert.Equal("F5MPN DE IZ0JNY IZ0JNY K", r.Tx.Last());
+        }
+
+        [Fact]
+        public void Passi_RifattiAMano()
+        {
+            var r = new Rig();
+            r.A.StartAnswer("DL1ABC", r.Now);
+            r.Wait(4);
+            r.Hear("IZ0JNY DE DL1ABC UR 599 599 BK");
+            r.Wait(8);
+            Assert.True(r.A.Finished);
+            // lui non ha sentito i saluti: passo 3 di nuovo
+            Assert.True(r.A.DoStep(3, r.Now));
+            Assert.Equal("BK R TU UR 599 599 73 DE IZ0JNY EE", r.Tx.Last());
+            r.Wait(4);
+            Assert.Single(r.Logged);   // già nel log: non si registra due volte
+            // passo 4: log subito, senza trasmettere
+            int tx = r.Tx.Count;
+            Assert.True(r.A.DoStep(4, r.Now));
+            Assert.Equal(tx, r.Tx.Count);
+            Assert.Single(r.Logged);
+            // passo 1: lo richiamo; passo 2: solo ascolto
+            Assert.True(r.A.DoStep(1, r.Now));
+            Assert.Equal("DL1ABC DE IZ0JNY IZ0JNY K", r.Tx.Last());
+            tx = r.Tx.Count;
+            Assert.True(r.A.DoStep(2, r.Now));
+            Assert.Equal(tx, r.Tx.Count);
+            Assert.True(r.A.Running);
+        }
+
+        [Fact]
+        public void Passi_Cq_RapportoRifatto()
+        {
+            var r = new Rig();
+            r.A.StartCq("CQ DE IZ0JNY K", r.Now);
+            r.Wait(4);
+            r.Hear("IZ0JNY DE OH2BH OH2BH K");
+            r.Wait(8);
+            Assert.Equal("OH2BH DE IZ0JNY UR 599 599 BK", r.Tx.Last());
+            Assert.True(r.A.DoStep(3, r.Now));
+            Assert.Equal(3, r.Tx.Count);
+            Assert.Equal("OH2BH DE IZ0JNY UR 599 599 BK", r.Tx.Last());
+            Assert.True(r.A.DoStep(1, r.Now));
+            Assert.Equal("CQ DE IZ0JNY K", r.Tx.Last());
+        }
+
+        [Fact]
+        public void Passo_SenzaStazione_NonTrasmette()
+        {
+            var r = new Rig();
+            Assert.False(r.A.DoStep(3, r.Now));
+            Assert.Empty(r.Tx);
+        }
+
+        [Theory]
+        [InlineData("R85ZKP", true)]
+        [InlineData("F5MPN", true)]
+        [InlineData("US5ZCF", true)]
+        [InlineData("IZ0JNY/P", true)]
+        [InlineData("5NN", false)]
+        [InlineData("599", false)]
+        [InlineData("TU", false)]
+        [InlineData("CQ", false)]
+        [InlineData("PSE", false)]
+        public void FormaDiNominativo(string w, bool ok) => Assert.Equal(ok, AutoQso.LooksLikeCall(w));
+
         [Theory]
         [InlineData("UR 5NN TU", "599")]
         [InlineData("RST 579 579", "579")]

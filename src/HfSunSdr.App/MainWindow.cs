@@ -1653,45 +1653,61 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             inl.Add(_rxPending);
         }
 
-        /// <summary>Clic su un nominativo arancione (del database): si copia solo quello nella casella del nominativo.</summary>
-        private void PickScpCall()
-        {
-            if (_rx.SelectionEnd != _rx.SelectionStart || _scpHits.Count == 0) return;
-            int at = _rx.SelectionStart;
-            foreach (var h in _scpHits)
-                if (at >= h.start && at <= h.end)
-                {
-                    _call!.Text = h.call;
-                    Flash(Lang.T($"✓ {h.call} (dal database nominativi)", $"✓ {h.call} (from the callsign database)", $"✓ {h.call} (de la base de datos de indicativos)", $"✓ {h.call} (de la base d'indicatifs)", $"✓ {h.call} (из базы позывных)", $"✓ {h.call} (aus der Rufzeichen-Datenbank)"), 4);
-                    return;
-                }
-        }
-
-        /// <summary>La parola sotto il doppio clic, controllata con cty.dat: valida → casella del nominativo, altrimenti avviso.</summary>
-        private void PickCall()
+        /// <summary>La parola sotto il clic (o la selezione) nel testo decodificato; "" se non c'è.</summary>
+        private string WordAtCaret()
         {
             string text = _rxShown + (_rxPending.Text ?? "");
             int a = Math.Min(_rx.SelectionStart, _rx.SelectionEnd), b = Math.Max(_rx.SelectionStart, _rx.SelectionEnd);
-            if (text.Length == 0 || a < 0 || a > text.Length) return;
+            if (text.Length == 0 || a < 0 || a > text.Length) return "";
             static bool In(char c) => char.IsAsciiLetterOrDigit(c) || c == '/';
             int i = Math.Min(a, text.Length - 1);
             if (!In(text[i]) && i > 0 && In(text[i - 1])) i--;
-            if (!In(text[i])) return;
+            if (!In(text[i])) return "";
             int s = i, e = Math.Max(i, Math.Min(b, text.Length) - 1);
             while (s > 0 && In(text[s - 1])) s--;
             while (e + 1 < text.Length && In(text[e + 1])) e++;
-            string word = text[s..(e + 1)].Trim('/');
+            return text[s..(e + 1)].Trim('/').ToUpperInvariant();
+        }
+
+        /// <summary>
+        /// Un clic su un nominativo, qualsiasi (arancione del database o bianco): va nella casella del nominativo;
+        /// con AUTO acceso, AUTO lavora con lui (senza trasmettere).
+        /// </summary>
+        private void PickScpCall()
+        {
+            if (_rx.SelectionEnd != _rx.SelectionStart) return;
+            string w = WordAtCaret();
+            if (!AutoQso.LooksLikeCall(w)) return;
+            if (string.Equals(w, _s.MyCall.Trim(), StringComparison.OrdinalIgnoreCase)) return;
+            _call!.Text = w;
+            AutoSelect(w);
+            bool db = _engine.Calls?.Contains(w) == true;
+            Flash(db ? Lang.T($"✓ {w} (dal database nominativi)", $"✓ {w} (from the callsign database)", $"✓ {w} (de la base de datos de indicativos)", $"✓ {w} (de la base d'indicatifs)", $"✓ {w} (из базы позывных)", $"✓ {w} (aus der Rufzeichen-Datenbank)") : $"✓ {w}", 4);
+        }
+
+        /// <summary>Doppio clic su un nominativo (anche se cty.dat non lo conosce): casella del nominativo; con AUTO, si riparte dal passo 1 con lui.</summary>
+        private void PickCall()
+        {
+            string word = WordAtCaret();
+            if (word.Length == 0) return;
             var cty = _engine.Cty;
-            if (cty == null) { Flash(Lang.T("cty.dat non ancora caricato", "cty.dat not loaded yet", "cty.dat aún no cargado", "cty.dat pas encore chargé", "cty.dat ещё не загружен", "cty.dat noch nicht geladen"), 3); return; }
-            var r = cty.Check(word);
-            if (r.Valid)
+            var r = cty?.Check(word);
+            if (r != null && r.Valid)
             {
                 _call!.Text = r.Call;
                 AutoPicked(r.Call);
                 Flash($"✓ {r.Call} · {r.Entity!.Name} ({r.Entity.Continent}, CQ {r.Entity.CqZone})", 5);
                 Log(Lang.T($"Nominativo dal testo: {r.Call} ({r.Entity.Name})", $"Callsign from the text: {r.Call} ({r.Entity.Name})", $"Indicativo del texto: {r.Call} ({r.Entity.Name})", $"Indicatif du texte : {r.Call} ({r.Entity.Name})", $"Позывной из текста: {r.Call} ({r.Entity.Name})", $"Rufzeichen aus dem Text: {r.Call} ({r.Entity.Name})"));
             }
-            else
+            else if (AutoQso.LooksLikeCall(word))
+            {
+                // non è in cty.dat ma ha la forma di un nominativo: lo prendo lo stesso (lo decide l'operatore)
+                _call!.Text = word;
+                AutoPicked(word);
+                Flash($"✓ {word}", 5);
+                Log(Lang.T($"Nominativo dal testo: {word} (non in cty.dat)", $"Callsign from the text: {word} (not in cty.dat)"));
+            }
+            else if (r != null)
             {
                 Flash($"✗ {r.Call}: {r.Reason}", 5, error: true);
                 Log(Lang.T($"«{r.Call}» non è un nominativo valido: {r.Reason}", $"\"{r.Call}\" is not a valid callsign: {r.Reason}", $"«{r.Call}» no es un indicativo válido: {r.Reason}", $"«{r.Call}» n'est pas un indicatif valide : {r.Reason}", $"«{r.Call}» — неверный позывной: {r.Reason}", $"«{r.Call}» ist kein gültiges Rufzeichen: {r.Reason}"));

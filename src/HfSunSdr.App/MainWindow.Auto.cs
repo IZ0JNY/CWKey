@@ -116,17 +116,60 @@ namespace HfSunSdr.App
             Log("AUTO: CQ");
         }
 
-        /// <summary>Doppio clic su un nominativo valido con AUTO acceso.</summary>
+        /// <summary>Doppio clic su un nominativo con AUTO acceso: si riparte dal passo 1 con lui (anche a metà di un altro QSO).</summary>
         private void AutoPicked(string call)
         {
-            if (!AutoOn || string.Equals(call, _s.MyCall.Trim(), StringComparison.OrdinalIgnoreCase)) return;
-            // AUTO aspettava chi risponde al mio CQ: è lui
-            if (_auto.CallPicked(call, DateTime.UtcNow)) return;
-            if (_auto.Running || !AutoReady()) return;
-            _auto.MyCall = _s.MyCall.Trim().ToUpperInvariant();
-            _auto.Rst = string.IsNullOrWhiteSpace(_s.Rst) ? "599" : _s.Rst.Trim().ToUpperInvariant();
+            if (!AutoOn || IsMe(call) || !AutoReady()) return;
+            AutoCutTx();
+            AutoSetup();
             _auto.StartAnswer(call, DateTime.UtcNow);
             Log("AUTO: chiamo " + call);
+        }
+
+        /// <summary>Un clic su un nominativo con AUTO acceso: da adesso AUTO lavora con lui, senza trasmettere.</summary>
+        private void AutoSelect(string call)
+        {
+            if (!AutoOn || IsMe(call)) return;
+            AutoSetup();
+            _auto.SetCall(call, DateTime.UtcNow);
+            Log("AUTO: lavoro con " + call);
+        }
+
+        /// <summary>Clic su un passo del riquadro: AUTO rifà quel passo.</summary>
+        private void AutoStepClicked(int n)
+        {
+            if (!AutoOn || !AutoReady()) return;
+            // il CQ (passo 1 quando non c'è una stazione scelta) è la macro F1
+            if (n == 1 && _auto.Mode != AutoQso.Flow.Answer && (_auto.Mode == AutoQso.Flow.Cq || _auto.Call.Length == 0))
+            {
+                AutoCutTx();
+                AutoStartCq(_s.Expand(_s.ActiveMacros[0].Text));
+                return;
+            }
+            // nessuna stazione in AUTO ma una nella casella: si usa quella
+            if (_auto.Call.Length == 0 && _s.Call.Trim().Length > 0 && !IsMe(_s.Call)) _auto.SetCall(_s.Call, DateTime.UtcNow);
+            AutoSetup();
+            AutoCutTx();
+            if (!_auto.DoStep(n, DateTime.UtcNow))
+                Flash(Lang.T("Scegli prima la stazione: clic sul suo nominativo", "Pick the station first: click its callsign"), 5, error: true);
+            else Log($"AUTO: passo {n} rifatto");
+        }
+
+        private bool IsMe(string call) => string.Equals(call.Trim(), _s.MyCall.Trim(), StringComparison.OrdinalIgnoreCase);
+
+        private void AutoSetup()
+        {
+            _auto.MyCall = _s.MyCall.Trim().ToUpperInvariant();
+            _auto.Rst = string.IsNullOrWhiteSpace(_s.Rst) ? "599" : _s.Rst.Trim().ToUpperInvariant();
+        }
+
+        /// <summary>Se la radio sta ancora trasmettendo il passo di prima, si ferma: parte quello nuovo.</summary>
+        private void AutoCutTx()
+        {
+            if (_autoTxLine != null) AutoFlushTxLine();
+            if (_engine.TxQueueEmpty && _engine.Tci?.Trx != true && _txSeq == null) return;
+            _txSeq?.Cancel();
+            _ = _engine.Tci?.StopCwAsync();
         }
 
         /// <summary>Trasmissione a mano (altra macro o testo) mentre AUTO lavora: AUTO si ferma.</summary>
@@ -186,9 +229,20 @@ namespace HfSunSdr.App
                 var text = new StackPanel { Children = { new TextBlock { Text = steps[i].title, FontSize = 12, FontWeight = now ? FontWeight.SemiBold : FontWeight.Normal, Foreground = now ? Brushes.White : done ? AutoDone : AutoTodo, TextWrapping = TextWrapping.Wrap } } };
                 if (steps[i].small.Length > 0 && (done || now))
                     text.Children.Add(new TextBlock { Text = steps[i].small, FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(201, 206, 214)), TextWrapping = TextWrapping.Wrap });
-                var row = new DockPanel { Children = { num, text } };
+                // ↻ a destra: un clic sul passo lo rifà
+                var again = new TextBlock { Text = "↻", FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.Gold, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(6, 0, 0, 0) };
+                var row = new DockPanel { Children = { num, again, text } };
                 DockPanel.SetDock(num, Dock.Left);
-                _autoSteps.Children.Add(new Border { Child = row, CornerRadius = new CornerRadius(5), Padding = new Thickness(6, 4), Background = now ? AutoGreen : Brushes.Transparent });
+                DockPanel.SetDock(again, Dock.Right);
+                var stepBox = new Border
+                {
+                    Child = row, CornerRadius = new CornerRadius(5), Padding = new Thickness(6, 4), Background = now ? AutoGreen : Brushes.Transparent,
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(58, 66, 82)), BorderThickness = new Thickness(now ? 0 : 1), Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
+                };
+                ToolTip.SetTip(stepBox, Lang.T("Clic: rifaccio questo passo (se lui non ha sentito) e AUTO riprende da qui", "Click: I redo this step (if they did not copy) and AUTO goes on from here"));
+                int step = n;
+                stepBox.PointerPressed += (_, e) => { e.Handled = true; AutoStepClicked(step); };
+                _autoSteps.Children.Add(stepBox);
             }
             _autoWhy.Inlines = new Avalonia.Controls.Documents.InlineCollection
             {
@@ -253,6 +307,10 @@ namespace HfSunSdr.App
                     return Lang.T($"{call} ha risposto a un'altra stazione: mi fermo. Riprova fra poco con un doppio clic.", $"{call} answered another station: I stop. Try again shortly with a double-click.");
                 case "no-answer":
                     return Lang.T($"{call} non ti ha sentito dopo {AutoQso.MaxCalls} chiamate: mi fermo.", $"{call} did not hear you after {AutoQso.MaxCalls} calls: I stop.");
+                case "picked":
+                    return Lang.T($"hai scelto {call}: ora AUTO lavora con lui. Clicca un passo per trasmetterlo.", $"you picked {call}: AUTO now works with them. Click a step to send it.");
+                case "wait-you":
+                    return Lang.T($"{call} non ha ancora risposto: mi fermo. Clicca un passo per andare avanti.", $"{call} has not answered yet: I stop. Click a step to go on.");
                 case "manual":
                     return Lang.T("hai trasmesso a mano: AUTO si ferma qui, continua tu.", "you transmitted by hand: AUTO stops here, go on yourself.");
                 default:

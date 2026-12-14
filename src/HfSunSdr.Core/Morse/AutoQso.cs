@@ -112,6 +112,68 @@ namespace HfSunSdr.Morse
             return true;
         }
 
+        private bool _picked;
+
+        /// <summary>
+        /// Un clic su un nominativo: da adesso AUTO lavora con lui. Non trasmette niente; se AUTO sta ascoltando
+        /// continua ad ascoltare (e va avanti quando lui ha finito il suo passaggio).
+        /// </summary>
+        public void SetCall(string call, DateTime now)
+        {
+            _now = now;
+            call = call.Trim().ToUpperInvariant();
+            if (call.Length == 0) return;
+            if (Mode == Flow.None || Finished) { Reset(Flow.Answer); _st = St.Idle; _afterTx = null; }
+            Call = call; Maybe = ""; _picked = true; Why = "picked";
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// Clic su un passo del riquadro: AUTO rifà quel passo e riprende da lì. CQ: 1 CQ, 2 ascolto chi risponde,
+        /// 3 rapporto, 4 ascolto il suo rapporto, 5 saluti e log. Risposta: 1 lo chiamo, 2 ascolto il suo rapporto,
+        /// 3 rapporto e saluti, 4 log subito. False se serve un nominativo (o il testo del CQ) che non c'è.
+        /// </summary>
+        public bool DoStep(int n, DateTime now)
+        {
+            _now = now;
+            if (Mode == Flow.None) Mode = Call.Length > 0 ? Flow.Answer : Flow.Cq;
+            bool cq = Mode == Flow.Cq;
+            if (cq ? (n == 1 ? _cqText.Length == 0 : n >= 3 && Call.Length == 0) : Call.Length == 0) return false;
+            _st = St.Idle; _afterTx = null; Finished = false; _agnSent = false;
+            if (cq)
+                switch (n)
+                {
+                    case 1: _calls = 0; SendCq(now); return true;
+                    case 2: Step = 2; Why = "wait-reply"; Listen(Want.Reply, now, ReplyWait); return true;
+                    case 3: SendReport(now); return true;
+                    case 4: Step = 4; Why = "wait-report"; Listen(Want.Report, now, ReportWait); return true;
+                    case 5: SendFinal(now); return true;
+                }
+            else
+                switch (n)
+                {
+                    case 1: _calls = 0; SendCall(now); return true;
+                    case 2: Step = 2; Why = "wait-answer"; Listen(Want.Answer, now, ReplyWait); return true;
+                    case 3: SendFinal(now); return true;
+                    case 4: Step = 4; Logged(); return true;
+                }
+            return false;
+        }
+
+        private string _loggedFor = "";
+
+        /// <summary>QSO nel log, una volta sola per stazione (rifare il passo dei saluti non lo registra due volte).</summary>
+        private void Logged()
+        {
+            _st = St.Idle; Finished = true; Why = "logged";
+            if (!string.Equals(_loggedFor, Call, StringComparison.Ordinal))
+            {
+                _loggedFor = Call;
+                Log?.Invoke(Call, RstRcvd.Length > 0 ? RstRcvd : "599");
+            }
+            Changed?.Invoke();
+        }
+
         /// <summary>Esc, Stop o trasmissione a mano: si ferma tutto.</summary>
         public void Stop(string why)
         {
@@ -161,7 +223,7 @@ namespace HfSunSdr.Morse
 
         private void Reset(Flow f)
         {
-            Mode = f; Step = 1; Finished = false; Call = ""; Maybe = ""; RstRcvd = ""; RstRaw = ""; _agnSent = false; Sent.Clear();
+            Mode = f; Step = 1; Finished = false; Call = ""; Maybe = ""; RstRcvd = ""; RstRaw = ""; _agnSent = false; _picked = false; _loggedFor = ""; Sent.Clear();
         }
 
         private void Send(string text, DateTime now, Action after)
@@ -214,9 +276,7 @@ namespace HfSunSdr.Morse
             Send(t, now, () =>
             {
                 if (Mode == Flow.Answer) Step = 4;
-                _st = St.Idle; Finished = true; Why = "logged";
-                Log?.Invoke(Call, RstRcvd.Length > 0 ? RstRcvd : "599");
-                Changed?.Invoke();
+                Logged();
             });
         }
 
@@ -238,6 +298,13 @@ namespace HfSunSdr.Morse
             {
                 case Want.Reply:
                 {
+                    // nominativo scelto con un clic: si va avanti quando lui (o qualcuno che chiama me) ha finito
+                    if (_picked)
+                    {
+                        if (done && (Has(words, Call) || Has(words, MyCall))) { SendReport(now); return; }
+                        if (now > _deadline && (_lastRx == DateTime.MinValue || quiet)) Stop("wait-you");
+                        break;
+                    }
                     var (call, sure) = ReplyCall(words);
                     if (call.Length > 0 && sure)
                     {
@@ -351,6 +418,15 @@ namespace HfSunSdr.Morse
         }
 
         private static string RawReport(List<string> words) => words.Select(w => w.Trim('/', '?', '.', ',')).FirstOrDefault(w => ReportWord(w).Length > 0) ?? "";
+
+        private static readonly Regex CallRx = new(@"^(?:[A-Z0-9]{1,4}/)?[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,3}[A-Z](?:/[A-Z0-9]{1,4})?$", RegexOptions.Compiled);
+
+        /// <summary>Ha la forma di un nominativo (anche se non è nel database né in cty.dat): R85ZKP sì, 5NN, 599, TU no.</summary>
+        public static bool LooksLikeCall(string w)
+        {
+            w = (w ?? "").Trim('/', '?', '.', ',').ToUpperInvariant();
+            return w.Length >= 3 && w.Length <= 14 && ReportWord(w).Length == 0 && CallRx.IsMatch(w);
+        }
 
         private static readonly Regex RstRx = new(@"^[1-5][1-9N][1-9N]$", RegexOptions.Compiled);
 
