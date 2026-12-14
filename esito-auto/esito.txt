@@ -1,0 +1,13 @@
+toggle «AUTO»
+clic su DL1ABC (120,227)
+clic passo 1 (890,258)
+clic passo 3 (890,340)
+doppio clic su DL1ABC (120,227)
+titolo «CWK for EESDR 1.4 · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», vivo: True
+1.4.0.0
+CWK-EESDR-Setup.exe 47 MB
+CWK-EESDR.zip 46.4 MB
+CWK-Flex-Setup.exe 47 MB
+CWK-Flex.zip 46.4 MB
+CWK-ICOM-Setup.exe 47 MB
+CWK-ICOM.zip 46.4 MB
