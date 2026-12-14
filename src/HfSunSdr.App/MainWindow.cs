@@ -782,6 +782,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 _s.Call = c;
                 _callSentAt = DateTime.UtcNow.AddMilliseconds(400);   // a Log4OM appena si smette di scrivere
                 UpdateCallHint();
+                // da qualunque parte arrivi (clic, skimmer, scritto a mano) il nominativo nuovo sostituisce quello di prima anche in AUTO
+                AutoCallBoxChanged(c);
+                RenderRx();
             };
             _call.KeyDown += (_, e) => { if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && _s.ContestMode) { ContestEnter(); e.Handled = true; } };
             var log = new Button { Content = "Log QSO", Padding = new Thickness(8, 1), Background = new SolidColorBrush(Color.FromRgb(40, 100, 60)) };
@@ -1614,7 +1617,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var db = _engine.Calls;
             int last = 0;
             string me = _s.MyCall.Trim().ToUpperInvariant();
-            if (db != null || me.Length > 0)
+            // il nominativo scelto (quello nella casella): sottolineato in giallo ovunque compaia nel testo
+            string sel = _s.Call.Trim().ToUpperInvariant();
+            if (db != null || me.Length > 0 || sel.Length > 0)
             {
                 static bool In(char c) => char.IsAsciiLetterOrDigit(c) || c == '/';
                 int i = 0;
@@ -1639,6 +1644,18 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     {
                         if (s > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..s]));
                         inl.Add(new Avalonia.Controls.Documents.Run(text[s..i]) { Foreground = MyCallRed, FontWeight = FontWeight.Bold });
+                        last = i;
+                        continue;
+                    }
+                    if (sel.Length > 0 && string.Equals(w, sel, StringComparison.OrdinalIgnoreCase) && !string.Equals(w, me, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (s > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..s]));
+                        inl.Add(new Avalonia.Controls.Documents.Run(text[s..i])
+                        {
+                            Foreground = db?.Contains(w) == true ? ScpBrush : Brushes.White, FontWeight = FontWeight.Bold,
+                            TextDecorations = new TextDecorationCollection { new TextDecoration { Location = TextDecorationLocation.Underline, Stroke = Brushes.Gold, StrokeThickness = 2, StrokeOffset = 2 } },
+                        });
+                        if (db?.Contains(w) == true) _scpHits.Add((s, i, w));
                         last = i;
                         continue;
                     }

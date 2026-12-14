@@ -61,6 +61,12 @@ jobs:
           Shot "5-doppio-clic-riparte"
           Start-Sleep 30
           Shot "6-dopo-doppio-clic"
+          $ec = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+          $box = $null
+          foreach ($e in [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Descendants, $ec)) { try { $v = $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern); if ($v.Current.Value -eq "DL1ABC") { $box = $v } } catch { } }
+          if ($box -ne $null) { $box.SetValue("OH2BH"); "scritto OH2BH nella casella Nominativo" | Tee-Object -Append $out } else { "casella Nominativo con DL1ABC NON trovata" | Tee-Object -Append $out }
+          Start-Sleep 3
+          Shot "7-nominativo-nuovo-OH2BH"
           $p.Refresh(); "titolo «$($p.MainWindowTitle)», vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
           Stop-Process -Id $sim.Id -Force -ErrorAction SilentlyContinue

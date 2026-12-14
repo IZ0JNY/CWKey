@@ -135,6 +135,14 @@ namespace HfSunSdr.App
             Log("AUTO: lavoro con " + call);
         }
 
+        /// <summary>Il nominativo nella casella è cambiato (clic, skimmer, scritto a mano): AUTO lavora con quello nuovo.</summary>
+        private void AutoCallBoxChanged(string call)
+        {
+            if (!AutoOn || !AutoQso.LooksLikeCall(call) || IsMe(call) || string.Equals(call, _auto.Call, StringComparison.OrdinalIgnoreCase)) return;
+            AutoSetup();
+            _auto.SetCall(call, DateTime.UtcNow);
+        }
+
         /// <summary>Clic su un passo del riquadro: AUTO rifà quel passo.</summary>
         private void AutoStepClicked(int n)
         {
