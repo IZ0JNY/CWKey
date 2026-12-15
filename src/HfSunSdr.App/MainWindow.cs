@@ -214,6 +214,7 @@ namespace HfSunSdr.App
             return grid;
         }
         private readonly Button _link;
+        private readonly Button _icomModelBadge = new() { Content = "Icom", Padding = new Thickness(5, 0), FontSize = 10, Foreground = Brushes.LightGray, Focusable = false, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
         // sotto Collega/Scollega: LED «Collegato» e il modello della radio trovata
         private readonly Border _led = new() { Width = 7, Height = 7, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 3, 0) };
         private readonly TextBlock _ledText = new() { FontSize = 9, VerticalAlignment = VerticalAlignment.Center };
@@ -273,6 +274,7 @@ namespace HfSunSdr.App
         private readonly Dictionary<int, string> _detailCalls = new();
         private readonly StringBuilder _rxText = new();
         private readonly StringBuilder _echoText = new();
+        private int _icomTxTail = -1;
         private readonly ToggleButton _xit;
         private bool _xitSent;
         private int _ticks;
@@ -636,7 +638,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             if (HfSunSdr.Brand.OnlyIcom)
             {
                 ledRow.IsVisible = false;
-                _link.HorizontalAlignment = HorizontalAlignment.Left;
+                linkBox.Children.Remove(_radioName);
+                linkBox.Children.Insert(0, _icomModelBadge);
+                _link.HorizontalAlignment = HorizontalAlignment.Stretch;
                 _link.HorizontalContentAlignment = HorizontalAlignment.Left;
                 linkBox.HorizontalAlignment = HorizontalAlignment.Left;
                 linkBox.Spacing = 0;
@@ -1388,7 +1392,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             DockPanel.SetDock(txRight, Dock.Right);
             txRow.Children.Add(txRight);
             txRow.Children.Add(_tx);
-            _echo = new TextBlock { FontFamily = Mono, FontSize = 11, Foreground = Brushes.Orange, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(2, 2, 0, 0), Text = " " };
+            _echo = new TextBlock { FontFamily = Mono, FontSize = 11, Foreground = Brushes.Orange, TextWrapping = TextWrapping.NoWrap, Text = " " };
 
             var bottom = new StackPanel { Margin = new Thickness(6, 0, 6, 6) };
             // la riga arancione con lo storico di ciò che è stato trasmesso: clic destro la cancella
@@ -1399,7 +1403,34 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 if (!e.GetCurrentPoint(_echo).Properties.IsRightButtonPressed) return;
                 _echoText.Clear(); _echo.Text = " "; e.Handled = true;
             };
-            bottom.Children.AddRange(new Control[] { macros, txRow, _echo });
+            var echoPrefix = new TextBlock
+            {
+                Text = "TX › ",
+                FontFamily = Mono,
+                FontSize = 11,
+                Foreground = Brushes.Orange
+            };
+            var echoScroll = new ScrollViewer
+            {
+                Content = _echo,
+                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden,
+                VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
+            };
+            echoScroll.LayoutUpdated += (_, _) =>
+            {
+                double x = Math.Max(0, echoScroll.Extent.Width - echoScroll.Viewport.Width);
+                if (Math.Abs(echoScroll.Offset.X - x) > 0.5)
+                    echoScroll.Offset = new Avalonia.Vector(x, 0);
+            };
+            var echoRow = new DockPanel
+            {
+                Margin = new Thickness(2, 2, 0, 0),
+                ClipToBounds = true
+            };
+            DockPanel.SetDock(echoPrefix, Dock.Left);
+            echoRow.Children.Add(echoPrefix);
+            echoRow.Children.Add(echoScroll);
+            bottom.Children.AddRange(new Control[] { macros, txRow, echoRow });
 
             var editor = new MacroEditor(_s) { IsVisible = false };
             editor.Changed += () => { RefreshMacros(); _dirty = true; };
@@ -2498,7 +2529,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var db = _engine.Calls;
             int last = 0;
             string me = _s.MyCall.Trim().ToUpperInvariant();
-            if (db != null || me.Length > 0)
+            if (HfSunSdr.Brand.OnlyIcom || db != null || me.Length > 0)
             {
                 static bool In(char c) => char.IsAsciiLetterOrDigit(c) || c == '/';
                 int i = 0;
@@ -2511,6 +2542,21 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         if (eol < 0) eol = text.Length;
                         if (i > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..i]));
                         inl.Add(new Avalonia.Controls.Documents.Run(text[i..eol]) { Foreground = AutoTxBlue });
+                        last = i = eol;
+                        continue;
+                    }
+                    if (HfSunSdr.Brand.OnlyIcom &&
+                        (i == 0 || text[i - 1] == '\n') &&
+                        text.AsSpan(i).StartsWith("TX \u203A ", StringComparison.Ordinal))
+                    {
+                        int eol = text.IndexOf('\n', i);
+                        if (eol < 0) eol = text.Length;
+                        if (i > last)
+                            inl.Add(new Avalonia.Controls.Documents.Run(text[last..i]));
+                        inl.Add(new Avalonia.Controls.Documents.Run(text[i..eol])
+                        {
+                            Foreground = Brushes.Red
+                        });
                         last = i = eol;
                         continue;
                     }
@@ -2967,7 +3013,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
         private void ClearDecode()
         {
-            _rxText.Clear(); _rxPending.Text = ""; RenderRx(); _wf.ClearChars();
+            _icomTxTail = -1; _rxText.Clear(); _rxPending.Text = ""; RenderRx(); _wf.ClearChars();
             if (_engine.Receiver.Deep is { } d) _engine.MainFromFrame = HfSunSdr.Morse.CallReader.LastFrame(d) + 1;
 
         }
@@ -2989,7 +3035,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             if (any && _decodePanel.IsVisible) _wf.InvalidateVisual();
 
             bool txt = false;
-            while (_engine.RxText.TryDequeue(out var t)) { _rxText.Append(t); txt = true; _auto.AddRx(t, DateTime.UtcNow); }
+            while (_engine.RxText.TryDequeue(out var t)) { _icomTxTail = -1; _rxText.Append(t); txt = true; _auto.AddRx(t, DateTime.UtcNow); }
             bool txBusy = !_engine.TxQueueEmpty || _engine.Tci?.Trx == true;
             _auto.Tick(DateTime.UtcNow, txBusy);
             AutoTick(txBusy);
@@ -3008,13 +3054,41 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             }
             if (!_engine.DeepActive && _rxPending.Text?.Length > 0) _rxPending.Text = "";
             if (txt) _rxScroll.ScrollToEnd();
+            int echoStart = _echoText.Length;
             bool echo = false;
             while (_engine.TxEcho.TryDequeue(out var c)) { _echoText.Append(c); echo = true; }
             if (echo)
             {
+                if (HfSunSdr.Brand.OnlyIcom)
+                {
+                    string sent = _echoText.ToString(echoStart, _echoText.Length - echoStart)
+                        .Replace('\r', ' ').Replace('\n', ' ');
+
+                    if (_icomTxTail == _rxText.Length &&
+                        _rxText.Length > 0 && _rxText[^1] == '\n')
+                    {
+                        _rxText.Insert(_rxText.Length - 1, sent);
+                    }
+                    else
+                    {
+                        if (_rxText.Length > 0 && _rxText[^1] != '\n')
+                            _rxText.Append('\n');
+
+                        _rxText.Append("TX \u203A ").Append(sent).Append('\n');
+                    }
+
+                    if (_rxText.Length > 6000)
+                        _rxText.Remove(0, _rxText.Length - 5000);
+
+                    _icomTxTail = _rxText.Length;
+                    RenderRx();
+                    _rxScroll.ScrollToEnd();
+                }
+
                 if (_echoText.Length > 200) _echoText.Remove(0, _echoText.Length - 200);
-                _echo.Text = "TX › " + _echoText;
+                _echo.Text = _echoText.ToString();
             }
+            if (!txBusy) _icomTxTail = -1;
             _level.Value = _engine.Receiver.Decoder.Level;
 
             if (_dirty && _ticks % 50 == 0) { _dirty = false; _s.Save(); }
@@ -3174,6 +3248,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _ledText.Text = Lang.T("Collegato", "Connected", "Conectado", "Connecté", "Подключено", "Verbunden");
             _ledText.Foreground = on ? Brushes.LimeGreen : Brushes.DimGray;
             _radioName.Text = model;
+            if (HfSunSdr.Brand.OnlyIcom && model.Length > 0) _icomModelBadge.Content = model;
             _radioName.IsVisible = model.Length > 0;
         }
 
@@ -3222,7 +3297,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     _status.Foreground = Brushes.LightGreen;
                 }
                 ToolTip.SetTip(_status, $"{t.Device} via {t.LinkName} {t.Endpoint}" + (t.Split ? Lang.T($" · TX su {Qrg(t.FreqB)}", $" · TX on {Qrg(t.FreqB)}", $" · TX en {Qrg(t.FreqB)}", $" · TX sur {Qrg(t.FreqB)}", $" · TX на {Qrg(t.FreqB)}", $" · TX auf {Qrg(t.FreqB)}") : ""));
-                _dot.Background = t.Trx ? Brushes.Red : t.IsCw ? Brushes.LimeGreen : Brushes.Orange;
+                _dot.Background = t.Trx ? Brushes.Red : t.IsCw ? (HfSunSdr.Brand.OnlyIcom ? Brushes.Transparent : Brushes.LimeGreen) : Brushes.Orange;
                 ToolTip.SetTip(_dot, t.IsCw ? Lang.T("Collegato, modo CW", "Connected, CW mode", "Conectado, modo CW", "Connecté, mode CW", "Подключено, режим CW", "Verbunden, Betriebsart CW") : Lang.T("Collegato: per decodificare metti la radio in CW", "Connected: put the radio in CW to decode", "Conectado: pon la radio en CW para decodificar", "Connecté : mettez la radio en CW pour décoder", "Подключено: переведите трансивер в CW для декодирования", "Verbunden: Funkgerät zum Dekodieren auf CW stellen"));
                 SetLed(true, RadioModel(t));
                 UpdateTxInfo(t);
