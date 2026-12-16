@@ -3150,6 +3150,18 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var t = _engine.Tci;
             var rx = _engine.Receiver;
             if (!_s.AutoCenter || t == null || !t.Ready || !t.IsCw || t.Trx || DateTime.UtcNow < _afcHold) { _afcSame = 0; return; }
+            if (t is IcomClient ic && ic.Ic7300 && ic.SupportsBandJump)
+            {
+                if (!ic.CatOnline || ic.Split || ic.Xit || ic.XfcBusy ||
+                    !_engine.TxQueueEmpty || _s.XitOn || _xitSplit ||
+                    ic.CwPitchHz < 200 ||
+                    Math.Abs(ic.CwPitchHz - rx.PitchHz) >= 8)
+                {
+                    _afcSame = 0;
+                    _afcLast = double.NaN;
+                    return;
+                }
+            }
             double off = rx.DecodeHz - rx.PitchHz;
             if (Math.Abs(off) < 8 || rx.Decoder.SnrDb < 8) { _afcSame = 0; _afcLast = double.NaN; return; }
             _afcSame = !double.IsNaN(_afcLast) && Math.Abs(off - _afcLast) < 6 ? _afcSame + 1 : 0;
