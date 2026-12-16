@@ -2750,6 +2750,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _catWasOnline = cat;
             bool usbAudioStatus = ic?.Ic7300 ?? _s.IsIc7300;
             bool iq = usbAudioStatus ? ic?.AudioOnline == true : ic?.IqOnline == true;
+            _dualWatch.IsVisible = !usbAudioStatus;
+            if (usbAudioStatus) _iqSelect.IsVisible = false;
 
             bool canSendCw = cat && ic?.Ready == true;
 
@@ -2784,6 +2786,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             bool ready = t is IcomClient c && (c.CatOnline || c.IqOnline) && c.Ready;
             bool cat = t is IcomClient c2 && c2.CatOnline; bool split = ready && cat && t!.Split;
 
+            bool vfoRadio = t is IcomClient vr ? vr.Ic7300 : _s.IsIc7300;
             long main = ready ? t!.FreqA : 0;
             long sub = 0;
 
@@ -2791,13 +2794,13 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             {
                 sub = split
                     ? t!.FreqB
-                    : t is IcomClient icom ? icom.SubRxHz : 0;
+                    : !vfoRadio && t is IcomClient icom ? icom.SubRxHz : 0;
             }
 
-            _mainFreqLabel.Text = "MAIN RX";
+            _mainFreqLabel.Text = vfoRadio ? (split ? "RX VFO" : "RX/TX VFO") : "MAIN RX";
             _mainFreqValue.Text = main > 0 ? Qrg(main) : "---";
 
-            _subFreqLabel.Text = split ? "SUB TX" : "SUB RX";
+            _subFreqLabel.Text = vfoRadio ? (split ? "TX VFO" : "SPLIT TX") : (split ? "SUB TX" : "SUB RX");
             _subFreqValue.Text = sub > 0 ? Qrg(sub) : "---";
 
             _mainFreqLabel.Foreground =
@@ -2814,7 +2817,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     ? mc.MainModeFilter : "";
 
             _subModeFilter.Text =
-                ready && cat && sub > 0 && t is IcomClient sc
+                !vfoRadio && ready && cat && sub > 0 && t is IcomClient sc
                     ? sc.SubModeFilter : "";
 
             void SplitModeFil(TextBlock mode, TextBlock fil)
@@ -2843,7 +2846,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _subModeFilter.Foreground = _subFreqValue.Foreground;
 
             bool? subSelected =
-                ready && cat && t is IcomClient sr
+                !vfoRadio && ready && cat && t is IcomClient sr
                     ? sr.SubSelected : null;
 
             double mainOpacity = subSelected == true ? 0.45 : 1.0;
@@ -2866,7 +2869,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     .ToString("0.00", CultureInfo.InvariantCulture);
 
                 _subFreqLabel.Text =
-                    $"SUB TX {(delta >= 0 ? "UP" : "DN")} {off}";
+                    $"{(vfoRadio ? "TX VFO" : "SUB TX")} {(delta >= 0 ? "UP" : "DN")} {off}";
             }
         }
 
@@ -3306,7 +3309,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 UpdateTxInfo(t);
                 if (t is IcomClient icom)
                 {
-                    _dualWatch.IsEnabled = icom.CatOnline && icom.Ready && !icom.Trx;
+                    _dualWatch.IsEnabled = !icom.Ic7300 && icom.CatOnline && icom.Ready && !icom.Trx;
                     _dualWatch.IsChecked = icom.DualWatch;
                     _iqSelect.IsVisible = icom.SupportsSubIq;
                     _iqSelect.IsEnabled = icom.SupportsSubIq
@@ -3344,7 +3347,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 UpdateTxInfo(t);
                 if (t is IcomClient icom)
                 {
-                    _dualWatch.IsEnabled = icom.CatOnline && icom.Ready && !icom.Trx;
+                    _dualWatch.IsEnabled = !icom.Ic7300 && icom.CatOnline && icom.Ready && !icom.Trx;
                     _dualWatch.IsChecked = icom.DualWatch;
                     _iqSelect.IsVisible = icom.SupportsSubIq;
                     _iqSelect.IsEnabled = icom.SupportsSubIq
