@@ -3379,8 +3379,15 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 _status.Text = $"{(HfSunSdr.Brand.OnlyIcom ? "RX " : "")}{Qrg(t.FreqA)}{(HfSunSdr.Brand.OnlyIcom ? " / " : " ")}{mode}{(t.Split ? " SPLIT" : "")}{(t.Trx ? " TX" : "")}";
                 if (HfSunSdr.Brand.OnlyIcom)
                 {
-                    _status.Text = t.Trx ? "TX" : "";
-                    _status.Foreground = Brushes.LightGreen;
+                    bool highSwr = t is IcomClient swr && swr.HighSwrWarning;
+
+                    _status.Text = highSwr
+                        ? "WARNING: HIGH SWR > 3.0"
+                        : t.Trx ? "TX" : "";
+
+                    _status.Foreground = highSwr
+                        ? Brushes.Red
+                        : Brushes.LightGreen;
                 }
                 ToolTip.SetTip(_status, $"{t.Device} via {t.LinkName} {t.Endpoint}" + (t.Split ? Lang.T($" · TX su {Qrg(t.FreqB)}", $" · TX on {Qrg(t.FreqB)}", $" · TX en {Qrg(t.FreqB)}", $" · TX sur {Qrg(t.FreqB)}", $" · TX на {Qrg(t.FreqB)}", $" · TX auf {Qrg(t.FreqB)}") : ""));
                 _dot.Background = t.Trx ? Brushes.Red : t.IsCw ? (HfSunSdr.Brand.OnlyIcom ? Brushes.Transparent : Brushes.LimeGreen) : Brushes.Orange;

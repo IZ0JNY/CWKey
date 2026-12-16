@@ -97,6 +97,12 @@ namespace HfSunSdr.App
         public bool Trx { get; private set; }
         public bool Split { get; private set; }
         public bool DualWatch { get; private set; }
+        private long _highSwrSeen;
+
+        public bool HighSwrWarning =>
+            SupportsNativeXit && CatOnline &&
+            IsRecent(System.Threading.Interlocked.Read(ref _highSwrSeen));
+
         public bool SupportsNativeXit => _addr == CiV.Ic7300Mk2;
         public bool Xit => SupportsNativeXit && NativeXitOn;
         public bool NativeXitOn { get; private set; }
@@ -266,6 +272,7 @@ namespace HfSunSdr.App
                             System.Threading.Interlocked.Exchange(ref _txSeenTick, 0);
                             System.Threading.Interlocked.Exchange(ref _trxStateSeenTick, 0);
                             System.Threading.Interlocked.Exchange(ref _nativeXitSeen, 0);
+                            System.Threading.Interlocked.Exchange(ref _highSwrSeen, 0);
                             System.Threading.Interlocked.Exchange(ref _nativeRitSeen, 0);
                             System.Threading.Interlocked.Exchange(ref _nativeOffsetSeen, 0);
                             NativeXitOn = false;
@@ -390,6 +397,9 @@ namespace HfSunSdr.App
                     Send(0x21, 0x01);
                     Send(0x21, 0x02);
                 }
+                if (SupportsNativeXit && Trx && tick % 2 == 0)
+                    Send(0x15, 0x12);
+
                 tick++;
                 await Task.Delay(250, ct);
 
@@ -510,6 +520,20 @@ namespace HfSunSdr.App
                             _txHz = hz; _txKnown = true;
                             System.Threading.Interlocked.Exchange(ref _txSeenTick, Environment.TickCount64);
                             if (Split && hz != FreqB) { FreqB = hz; changed = true; }
+                        }
+                    }
+                    break;
+                case 0x15:
+                    if (SupportsNativeXit && Trx &&
+                        f.Sub == 0x12 && f.Data.Length == 3)
+                    {
+                        int level = CiV.LevelValue(f.Data.AsSpan(1, 2));
+
+                        if (level > 120 && level <= 255)
+                        {
+                            System.Threading.Interlocked.Exchange(
+                                ref _highSwrSeen, Environment.TickCount64);
+                            changed = true;
                         }
                     }
                     break;
