@@ -612,45 +612,86 @@ namespace HfSunSdr.App
             }
         }
 
-        public Task<bool> TuneWheelAsync(bool sub, long deltaHz)
+                public Task<bool> TuneWheelAsync(bool sub, long deltaHz)
         {
             lock (_cwLock)
             {
-                if (!Is7760 || !CatOnline || !Ready ||
-                    Trx || XfcBusy || Xit ||
-                    _cwEnd > DateTime.UtcNow ||
-                    !IsRecent(System.Threading.Interlocked.Read(ref _txSeenTick)) ||
-                    SubSelected == null || !_mainKnown || !_txKnown ||
-                    SubIqRequested != SubIqActive ||
-                    deltaHz == 0 || Math.Abs(deltaHz) > 10000)
+                string? blocked = null;
+
+                if (!Is7760) blocked = "Not IC-7760";
+                else if (!CatOnline) blocked = "CAT offline";
+                else if (!Ready) blocked = "Not ready";
+                else if (Trx) blocked = "TX active";
+                else if (XfcBusy) blocked = "XFC busy";
+                else if (Xit) blocked = "XIT active";
+                else if (_cwEnd > DateTime.UtcNow) blocked = "CW tail";
+                else if (SubSelected == null) blocked = "SUB selection unknown";
+                else if (!_mainKnown) blocked = "MAIN frequency unknown";
+                else if (!_txKnown) blocked = "TX frequency unknown";
+                else if (SubIqRequested != SubIqActive) blocked = "SUB IQ transition";
+                else if (deltaHz == 0 || Math.Abs(deltaHz) > 10000) blocked = "Invalid delta";
+
+                if (blocked != null)
+                {
+                    Trace?.Invoke(
+                        $"WHEEL BLOCK: {blocked} | SPLIT={Split} SUB={sub} " +
+                        $"Selected={SubSelected} DualWatch={DualWatch} " +
+                        $"FreqB={FreqB} TX={Trx} XIT={Xit} " +
+                        $"TXKnown={_txKnown} MAINKnown={_mainKnown}");
+
                     return Task.FromResult(false);
+                }
 
                 if (SubIqActive)
                 {
                     long hz = SubRxHz + deltaHz;
 
                     if (!sub || hz <= 0 || hz == FreqA)
+                    {
+                        Trace?.Invoke("WHEEL BLOCK: SUB IQ target invalid");
                         return Task.FromResult(false);
+                    }
 
                     return SetSubRxFreqAsync(hz);
                 }
 
                 if (Split)
                 {
-                    if (SubSelected != false ||
-                        DualWatch || FreqB <= 0 ||
-                        _txHz != SubRxHz)
-                        return Task.FromResult(false);
+                    if (SubSelected != sub)
+                        blocked = "VFO selection mismatch";
+                    else if (DualWatch)
+                        blocked = "DualWatch active";
+                    else if (FreqB <= 0)
+                        blocked = "TX frequency invalid";
                 }
-                else if (SubSelected != sub)
+                else
+                {
+                    if (!IsRecent(System.Threading.Interlocked.Read(ref _txSeenTick)))
+                        blocked = "TX information stale";
+                    else if (SubSelected != sub)
+                        blocked = "VFO selection mismatch";
+                }
+
+                if (blocked != null)
+                {
+                    Trace?.Invoke(
+                        $"WHEEL BLOCK: {blocked} | SPLIT={Split} " +
+                        $"SUB={sub} Selected={SubSelected} " +
+                        $"DualWatch={DualWatch} FreqB={FreqB}");
+
                     return Task.FromResult(false);
+                }
 
                 long current = sub ? SubRxHz : FreqA;
                 long target = current + deltaHz;
 
-                if (current <= 0 || target <= 0 ||
-                    target > 60000000)
+                if (current <= 0 || target <= 0 || target > 60000000)
+                {
+                    Trace?.Invoke(
+                        $"WHEEL BLOCK: Frequency range | current={current} target={target}");
+
                     return Task.FromResult(false);
+                }
 
                 var d = new byte[6];
                 d[0] = (byte)(sub ? 0x01 : 0x00);
@@ -662,13 +703,12 @@ namespace HfSunSdr.App
                 return Task.FromResult(true);
             }
         }
-
-        public Task<bool> SelectBandAsync(bool sub)
+public Task<bool> SelectBandAsync(bool sub)
         {
             lock (_cwLock)
             {
                 if (!Is7760 || !CatOnline || !Ready ||
-                    Trx || Split || XfcBusy ||
+                    Trx || XfcBusy ||
                     SubIqRequested || SubIqActive ||
                     _cwEnd > DateTime.UtcNow ||
                     !IsRecent(System.Threading.Interlocked.Read(ref _txSeenTick)) ||

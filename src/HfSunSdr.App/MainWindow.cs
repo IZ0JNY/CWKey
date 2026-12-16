@@ -743,7 +743,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     bool subIq = radio.SubIqActive;
                     long originalHz = sub ? radio.SubRxHz : radio.FreqA;
 
-                    await System.Threading.Tasks.Task.Delay(100);
+                    await System.Threading.Tasks.Task.Delay(200);
 
                     if (generation != wheelGeneration)
                         return;
