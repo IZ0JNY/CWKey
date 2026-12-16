@@ -1141,6 +1141,18 @@ public Task<bool> SetModulationAsync(string mode)
         /// <summary>Scheda audio della radio aperta.</summary>
         public bool AudioActive { get; private set; }
 
+        private long _lastAudioTick;
+
+        public bool AudioOnline
+        {
+            get
+            {
+                long last = System.Threading.Interlocked.Read(ref _lastAudioTick);
+                return Ic7300 && last > 0 &&
+                    Environment.TickCount64 - last < 3000;
+            }
+        }
+
         private void OnScopeRow(byte[] amps, long lo, long hi)
         {
             var row = new float[amps.Length];
@@ -1170,6 +1182,8 @@ public Task<bool> SetModulationAsync(string mode)
 
         private void OnAudio(float[] x, int n)
         {
+            if (n > 0)
+                System.Threading.Interlocked.Exchange(ref _lastAudioTick, Environment.TickCount64);
             if (!AudioActive) { AudioActive = true; Changed(); }
             try { RxAudio?.Invoke(x, n, SoundIn.Rate); } catch { }
             if (IqWanted <= 0 || FreqA <= 0) return;
@@ -1411,6 +1425,7 @@ public Task<bool> SetModulationAsync(string mode)
                 Send(0x1C, 0x02, 0x00);
             if (Ic7300 && _port != null) Send(0x27, 0x11, 0x00);
             _sound?.Dispose(); _sound = null;
+            System.Threading.Interlocked.Exchange(ref _lastAudioTick, 0);
             _cts.Cancel();
             try { _loop?.Wait(1500); } catch { }
             try { _iqLoop?.Wait(2500); } catch { }

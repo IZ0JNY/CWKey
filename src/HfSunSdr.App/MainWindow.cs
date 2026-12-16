@@ -2748,7 +2748,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             }
 
             _catWasOnline = cat;
-            bool iq = ic?.IqOnline == true;
+            bool usbAudioStatus = ic?.Ic7300 ?? _s.IsIc7300;
+            bool iq = usbAudioStatus ? ic?.AudioOnline == true : ic?.IqOnline == true;
 
             bool canSendCw = cat && ic?.Ready == true;
 
@@ -2765,7 +2766,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _iqStatus.IsVisible = true;
 
             _catStatus.Text = cat ? "● CAT OK" : "● CAT OFF";
-            _iqStatus.Text = iq ? "● IQ OK" : "● IQ OFF";
+            _iqStatus.Text = usbAudioStatus
+                ? (iq ? "● AUDIO OK" : "● AUDIO OFF")
+                : (iq ? "● IQ OK" : "● IQ OFF");
 
             _catStatus.Foreground =
                 cat ? Brushes.LightGreen : Brushes.IndianRed;
