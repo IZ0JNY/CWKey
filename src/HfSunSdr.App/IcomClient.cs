@@ -955,7 +955,7 @@ namespace HfSunSdr.App
         }
 
         public bool SupportsSmartCw => Is7760;
-        public bool SupportsBandJump => Is7760 || _addr == CiV.Ic7300Mk2;
+        public bool SupportsBandJump => Is7760 || _addr == CiV.Ic7300 || _addr == CiV.Ic7300Mk2;
 
         public bool SupportsSubIq => Is7760;
 
