@@ -97,7 +97,21 @@ namespace HfSunSdr.App
         public bool Trx { get; private set; }
         public bool Split { get; private set; }
         public bool DualWatch { get; private set; }
-        public bool Xit => false;
+        public bool SupportsNativeXit => _addr == CiV.Ic7300Mk2;
+        public bool Xit => SupportsNativeXit && NativeXitOn;
+        public bool NativeXitOn { get; private set; }
+        public bool NativeRitOn { get; private set; }
+        public int NativeXitHz { get; private set; }
+
+        private long _nativeXitSeen;
+        private long _nativeRitSeen;
+        private long _nativeOffsetSeen;
+
+        public bool NativeXitStateKnown =>
+            SupportsNativeXit && CatOnline &&
+            IsRecent(System.Threading.Interlocked.Read(ref _nativeXitSeen)) &&
+            IsRecent(System.Threading.Interlocked.Read(ref _nativeRitSeen)) &&
+            IsRecent(System.Threading.Interlocked.Read(ref _nativeOffsetSeen));
         public bool IsCw => Modulation is "cw" or "cwr";
         public bool IsCwLower => Modulation == "cwr";
         public int CwMacrosSpeed { get; private set; }
@@ -251,6 +265,12 @@ namespace HfSunSdr.App
                             _addr = addr; _subSel = false; _mainKnown = false; _txKnown = false;
                             System.Threading.Interlocked.Exchange(ref _txSeenTick, 0);
                             System.Threading.Interlocked.Exchange(ref _trxStateSeenTick, 0);
+                            System.Threading.Interlocked.Exchange(ref _nativeXitSeen, 0);
+                            System.Threading.Interlocked.Exchange(ref _nativeRitSeen, 0);
+                            System.Threading.Interlocked.Exchange(ref _nativeOffsetSeen, 0);
+                            NativeXitOn = false;
+                            NativeRitOn = false;
+                            NativeXitHz = 0;
                             System.Threading.Interlocked.Exchange(ref _selectionSeenTick, 0);
                             _mainMfState = null;
                             _subMfState = null;
@@ -364,6 +384,12 @@ namespace HfSunSdr.App
                 }
                 if (tick % 4 == 0) { Send(0x04); if (Is7760) { Send(0x26, 0x00); Send(0x26, 0x01); } Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split || Is7760) Send(0x1C, 0x03); }
                 if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (scope) Send(0x27, 0x11, 0x01); }
+                if (SupportsNativeXit && tick % 4 == 0)
+                {
+                    Send(0x21, 0x00);
+                    Send(0x21, 0x01);
+                    Send(0x21, 0x02);
+                }
                 tick++;
                 await Task.Delay(250, ct);
 
@@ -484,6 +510,36 @@ namespace HfSunSdr.App
                             _txHz = hz; _txKnown = true;
                             System.Threading.Interlocked.Exchange(ref _txSeenTick, Environment.TickCount64);
                             if (Split && hz != FreqB) { FreqB = hz; changed = true; }
+                        }
+                    }
+                    break;
+                case 0x21:
+                    if (!SupportsNativeXit) break;
+
+                    if (f.Sub == 0x01 && f.Data.Length == 2 && f.Data[1] <= 1)
+                    {
+                        NativeRitOn = f.Data[1] == 1;
+                        System.Threading.Interlocked.Exchange(ref _nativeRitSeen, Environment.TickCount64);
+                        changed = true;
+                    }
+                    else if (f.Sub == 0x02 && f.Data.Length == 2 && f.Data[1] <= 1)
+                    {
+                        NativeXitOn = f.Data[1] == 1;
+                        System.Threading.Interlocked.Exchange(ref _nativeXitSeen, Environment.TickCount64);
+                        changed = true;
+                    }
+                    else if (f.Sub == 0x00 && f.Data.Length == 4)
+                    {
+                        int a = f.Data[1], b = f.Data[2];
+                        if ((a >> 4) <= 9 && (a & 15) <= 9 &&
+                            (b >> 4) <= 9 && (b & 15) <= 9 &&
+                            f.Data[3] <= 1)
+                        {
+                            int hz = (a & 15) + (a >> 4) * 10 +
+                                     (b & 15) * 100 + (b >> 4) * 1000;
+                            NativeXitHz = f.Data[3] == 1 ? -hz : hz;
+                            System.Threading.Interlocked.Exchange(ref _nativeOffsetSeen, Environment.TickCount64);
+                            changed = true;
                         }
                     }
                     break;
@@ -838,8 +894,40 @@ namespace HfSunSdr.App
         /// <summary>XIT della radio (ΔTX, comandi 21 00 e 21 02); il programma usa lo split, qui serve solo a spegnerlo.</summary>
         public Task<bool> SetXitAsync(bool on, int hz)
         {
-            if (!on) Send(0x21, 0x02, 0x00);
-            return Task.FromResult(_port != null);
+            if (!SupportsNativeXit)
+            {
+                if (!on) Send(0x21, 0x02, 0x00);
+                return Task.FromResult(_port != null);
+            }
+
+            lock (_cwLock)
+            {
+                if (!Ready || !CatOnline || !NativeXitStateKnown ||
+                    Trx || Split || XfcBusy || NativeRitOn ||
+                    _cwEnd > DateTime.UtcNow ||
+                    !IsRecent(System.Threading.Interlocked.Read(ref _trxStateSeenTick)))
+                    return Task.FromResult(false);
+
+                if (on)
+                {
+                    if (hz < -50 || hz > 50)
+                        return Task.FromResult(false);
+
+                    int n = Math.Abs(hz);
+                    byte b = (byte)(((n / 10) << 4) | (n % 10));
+
+                    Send(0x21, 0x00, b, 0x00,
+                        (byte)(hz < 0 ? 1 : 0));
+                }
+
+                Send(0x21, 0x02, (byte)(on ? 1 : 0));
+
+                Send(0x21, 0x00);
+                Send(0x21, 0x01);
+                Send(0x21, 0x02);
+
+                return Task.FromResult(true);
+            }
         }
 
         public bool SupportsSmartCw => Is7760;

@@ -177,7 +177,7 @@ namespace HfSunSdr.App
             e.Handled = true;
             if (d == 0) return;
             _s.XitHz = Math.Clamp(_s.XitHz + (d > 0 ? step : -step), -AppSettings.MaxXitHz, AppSettings.MaxXitHz);
-            ApplyXit();
+            ApplyXit(nativeUser: true);
         }
 
         /// <param name="wheel">la rotella sopra le freccette fa come sopra la casella (null = un passo per scatto)</param>
@@ -276,6 +276,7 @@ namespace HfSunSdr.App
         private readonly StringBuilder _echoText = new();
         private int _icomTxTail = -1;
         private readonly ToggleButton _xit;
+        private Grid? _nativeXitBox;
         private bool _xitSent;
         private int _ticks;
         private int _sentWpm = -1;
@@ -395,12 +396,12 @@ namespace HfSunSdr.App
                     return;
                 }
                 _s.XitOn = _xit.IsChecked == true;
-                ApplyXit();
+                ApplyXit(nativeUser: true, nativeToggle: true);
             };
             _xit.PointerPressed += (_, e) =>
             {
                 if (!e.GetCurrentPoint(_xit).Properties.IsRightButtonPressed) return;
-                _s.XitHz = -_s.XitHz; e.Handled = true; ApplyXit();
+                _s.XitHz = -_s.XitHz; e.Handled = true; ApplyXit(nativeUser: true);
             };
             _contest = new ToggleButton { Content = "Contest", IsChecked = s.ContestMode, Padding = new Thickness(6, 1), FontSize = 11 };
             ToolTip.SetTip(_contest, Lang.T("Modo contest. Acceso: Invio nella casella del nominativo manda la macro giusta (vuota → CQ con F1; con il nominativo → lo scambio con Maiusc + F2; ancora Invio → TU con Maiusc + F3 e il QSO si registra da solo). Il progressivo {NR} sale solo dopo il log. Spento: tutto come prima", "Contest mode. On: Enter in the callsign box sends the right macro (empty → CQ with F1; with a callsign → the exchange with Shift + F2; Enter again → TU with Shift + F3 and the QSO is logged by itself). The serial {NR} goes up only after logging. Off: everything as before", "Modo contest. Activado: Intro en la casilla del indicativo envía la macro adecuada (vacía → CQ con F1; con un indicativo → el intercambio con Mayús + F2; Intro otra vez → TU con Mayús + F3 y el QSO se registra solo). El número {NR} sube solo después del registro. Desactivado: todo como antes", "Mode contest. Activé : Entrée dans la case de l'indicatif envoie la bonne macro (vide → CQ avec F1 ; avec un indicatif → l'échange avec Maj + F2 ; Entrée encore → TU avec Maj + F3 et le QSO est enregistré tout seul). Le numéro {NR} n'augmente qu'après l'enregistrement. Désactivé : tout comme avant", "Режим contest. Вкл.: Enter в поле позывного передаёт нужный макрос (пусто → CQ кнопкой F1; с позывным → контрольный номер кнопкой Shift + F2; ещё Enter → TU кнопкой Shift + F3, и связь записывается сама). Номер {NR} растёт только после записи. Выкл.: всё как раньше", "Contest-Modus. An: Enter im Rufzeichenfeld sendet das passende Makro (leer → CQ mit F1; mit Rufzeichen → den Austausch mit Umschalt + F2; nochmals Enter → TU mit Umschalt + F3 und das QSO wird von selbst geloggt). Die Nummer {NR} steigt erst nach dem Loggen. Aus: alles wie bisher"));
@@ -618,12 +619,13 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var xitBox = WithArrows(_xit, st =>
             {
                 _s.XitHz = Math.Clamp(_s.XitHz + st * 10, -AppSettings.MaxXitHz, AppSettings.MaxXitHz);
-                ApplyXit();
+                ApplyXit(nativeUser: true);
             }, HorizontalAlignment.Right, new Thickness(0, 0, 4, 0), XitWheel);
             DockPanel.SetDock(xitBox, Dock.Left);
             xitBox.Margin = new Thickness(6, 0, 0, 0);
             xitBox.VerticalAlignment = VerticalAlignment.Center;
             xitBox.IsVisible = !HfSunSdr.Brand.OnlyIcom;
+            _nativeXitBox = xitBox;
             _rxInfo.TextTrimming = TextTrimming.CharacterEllipsis;
             // in alto a sinistra: frequenza e modo, poi lo split di trasmissione, poi velocità e S/N
             var ledRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1, 0, 0), Children = { _led, _ledText } };
@@ -2755,6 +2757,32 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _catWasOnline = cat;
             bool usbAudioStatus = ic?.Ic7300 ?? _s.IsIc7300;
             bool iq = usbAudioStatus ? ic?.AudioOnline == true : ic?.IqOnline == true;
+            if (HfSunSdr.Brand.OnlyIcom && _nativeXitBox != null)
+            {
+                bool native = ic?.SupportsNativeXit == true;
+                _nativeXitBox.IsVisible = native;
+                _nativeXitBox.IsEnabled = false;
+
+                if (native && ic != null)
+                {
+                    bool known = ic.NativeXitStateKnown;
+                    _xit.IsChecked = known && ic.NativeXitOn;
+
+                    _s.XitHz = known
+                        ? ic.NativeXitHz : 0;
+
+                    _nativeXitBox.IsEnabled =
+                        known && ic.Ready &&
+                        !ic.Trx && !ic.Split &&
+                        !ic.NativeRitOn && !ic.XfcBusy &&
+                        _engine.TxQueueEmpty &&
+                        DateTime.UtcNow >= _nativeXitUntil;
+                    _xit.Content = known
+                        ? $"XIT {ic.NativeXitHz:+0;-0;0}"
+                        : "XIT --";
+                }
+            }
+
             _dualWatch.IsVisible = !usbAudioStatus;
             if (usbAudioStatus) _iqSelect.IsVisible = false;
 
@@ -2936,9 +2964,44 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         /// Manda lo spostamento di trasmissione alla radio. L'XIT di ExpertSDR3 via TCI non agisce su tutte le versioni,
         /// quindi si usa lo split vero: VFO B = VFO A ± pochi Hz e SPLIT acceso; il VFO B segue il VFO A (WatchXit).
         /// </summary>
-        private async void ApplyXit(bool quiet = false)
+        private DateTime _nativeXitUntil;
+
+        private async void ApplyXit(bool quiet = false, bool nativeUser = false, bool nativeToggle = false)
         {
-            if (HfSunSdr.Brand.OnlyIcom) return;
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                if (_engine.Tci is not IcomClient nx ||
+                    !nx.SupportsNativeXit) return;
+
+                bool on = nativeToggle ? _s.XitOn : nx.NativeXitOn;
+                int hz = _s.XitHz;
+
+                _s.XitOn = false;
+                _xit.IsChecked = nx.NativeXitOn;
+
+                if (!nativeUser) return;
+
+                if (!nativeToggle && !on)
+                {
+                    Flash("Enable XIT first", 2);
+                    return;
+                }
+
+                if (!nx.NativeXitStateKnown ||
+                    !_engine.TxQueueEmpty ||
+                    DateTime.UtcNow < _nativeXitUntil)
+                    return;
+
+                _nativeXitUntil = DateTime.UtcNow.AddSeconds(1.5);
+
+                if (_nativeXitBox != null)
+                    _nativeXitBox.IsEnabled = false;
+
+                if (!await nx.SetXitAsync(on, hz))
+                    Flash("XIT operation blocked", 3, error: true);
+
+                return;
+            }
             if (SubIqGuard) return;
             UpdateXitLabel();
             _dirty = true;
