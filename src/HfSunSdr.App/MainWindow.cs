@@ -1514,7 +1514,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     button.Click += async (_, _) =>
                     {
                         if (_engine.Tci is not IcomClient icom
-                            || !icom.SupportsSmartCw
+                            || !icom.SupportsBandJump
                             || !icom.Ready || icom.Trx
                             || icom.Split || icom.Xit
                             || _s.XitOn || _xitSplit
@@ -1523,7 +1523,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                         _afcHold = DateTime.UtcNow.AddSeconds(3);
                         SelfQsy();
-                        if (await icom.SetFreqAAsync(hz))
+                        if (await icom.SetFreqAAsync(hz) && icom.SupportsSmartCw)
                             await icom.SetMainCwFil3Async();
                     };
 
