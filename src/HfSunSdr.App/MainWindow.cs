@@ -762,6 +762,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     if (change == 0)
                         return;
 
+                    if (radio.Ic7300 &&
+                        (!_engine.TxQueueEmpty || radio.Split ||
+                         radio.Xit || _s.XitOn || _xitSplit))
+                        return;
+
                     if (!await radio.TuneWheelAsync(sub, change))
                     {
                         Flash("Wheel tuning blocked", 2, error: true);

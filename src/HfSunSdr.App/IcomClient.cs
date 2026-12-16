@@ -250,6 +250,7 @@ namespace HfSunSdr.App
                         {
                             _addr = addr; _subSel = false; _mainKnown = false; _txKnown = false;
                             System.Threading.Interlocked.Exchange(ref _txSeenTick, 0);
+                            System.Threading.Interlocked.Exchange(ref _trxStateSeenTick, 0);
                             System.Threading.Interlocked.Exchange(ref _selectionSeenTick, 0);
                             _mainMfState = null;
                             _subMfState = null;
@@ -465,7 +466,9 @@ namespace HfSunSdr.App
                     }
                     break;
                 case 0x1C:
-                    if (f.Sub == 0x00 && f.Data.Length >= 2) { bool t = f.Data[1] == 1; if (t != Trx) { Trx = t; changed = true; } }
+                    if (f.Sub == 0x00 && f.Data.Length >= 2) { if (f.Data[1] <= 1)
+                            System.Threading.Interlocked.Exchange(ref _trxStateSeenTick, Environment.TickCount64);
+                        bool t = f.Data[1] == 1; if (t != Trx) { Trx = t; changed = true; } }
                     else if (f.Sub == 0x02 && f.Data.Length >= 2)
                     {
                         _xfcActive = f.Data[1] == 1;
@@ -594,6 +597,7 @@ namespace HfSunSdr.App
 
         private static readonly bool SubIqRxTestOnly = false;
         private long _txSeenTick;
+        private long _trxStateSeenTick;
         private long _selectionSeenTick;
 
         public bool? SubSelected
@@ -612,8 +616,32 @@ namespace HfSunSdr.App
             }
         }
 
+        private Task<bool> TuneMk2WheelAsync(bool sub, long deltaHz)
+        {
+            lock (_cwLock)
+            {
+                if (sub || !CatOnline || !Ready || _port == null ||
+                    Trx || Split || Xit || XfcBusy ||
+                    _cwEnd > DateTime.UtcNow ||
+                    !IsRecent(System.Threading.Interlocked.Read(ref _trxStateSeenTick)) ||
+                    deltaHz == 0 || deltaHz < -10000 || deltaHz > 10000)
+                    return Task.FromResult(false);
+
+                long target = FreqA + deltaHz;
+
+                if (FreqA <= 0 || target <= 0 || target > 60000000)
+                    return Task.FromResult(false);
+
+                Send(0x05, CiV.FreqBcd(target));
+                Send(0x03);
+
+                return Task.FromResult(true);
+            }
+        }
+
         public Task<bool> TuneWheelAsync(bool sub, long deltaHz)
         {
+            if (_addr == CiV.Ic7300Mk2) return TuneMk2WheelAsync(sub, deltaHz);
             lock (_cwLock)
             {
                 if (!Is7760 || !CatOnline || !Ready ||
@@ -637,9 +665,11 @@ namespace HfSunSdr.App
 
                 if (Split)
                 {
-                    if (SubSelected != false ||
-                        DualWatch || FreqB <= 0 ||
-                        _txHz != SubRxHz)
+                    if (FreqB <= 0 || _txHz != SubRxHz)
+                        return Task.FromResult(false);
+
+                    if ((DualWatch || SubSelected == true) &&
+                        SubSelected != sub)
                         return Task.FromResult(false);
                 }
                 else if (SubSelected != sub)
@@ -668,7 +698,7 @@ namespace HfSunSdr.App
             lock (_cwLock)
             {
                 if (!Is7760 || !CatOnline || !Ready ||
-                    Trx || Split || XfcBusy ||
+                    Trx || (Split && (!DualWatch || !_txKnown || FreqB <= 0 || _txHz != SubRxHz || !IsRecent(System.Threading.Interlocked.Read(ref _trxStateSeenTick)))) || XfcBusy ||
                     SubIqRequested || SubIqActive ||
                     _cwEnd > DateTime.UtcNow ||
                     !IsRecent(System.Threading.Interlocked.Read(ref _txSeenTick)) ||
