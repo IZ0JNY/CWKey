@@ -3011,6 +3011,26 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             catch (Exception ex) { Log(Lang.T("Stato a Log4OM: ", "Status to Log4OM: ", "Estado a Log4OM: ", "État vers Log4OM : ", "Состояние в Log4OM: ", "Status an Log4OM: ") + ex.Message); }
         }
 
+        private void TrimRxHistory()
+        {
+            if (_rxText.Length <= 6000) return;
+
+            int remove = _rxText.Length - 5000;
+
+            if (_icomTxTail > 0)
+            {
+                int start = _icomTxTail - 2;
+                while (start >= 0 && _rxText[start] != '\n')
+                    start--;
+
+                _icomTxTail = remove <= start + 1
+                    ? _icomTxTail - remove
+                    : -1;
+            }
+
+            _rxText.Remove(0, remove);
+        }
+
         private void ClearDecode()
         {
             _icomTxTail = -1; _rxText.Clear(); _rxPending.Text = ""; RenderRx(); _wf.ClearChars();
@@ -3035,13 +3055,13 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             if (any && _decodePanel.IsVisible) _wf.InvalidateVisual();
 
             bool txt = false;
-            while (_engine.RxText.TryDequeue(out var t)) { _icomTxTail = -1; _rxText.Append(t); txt = true; _auto.AddRx(t, DateTime.UtcNow); }
+            while (_engine.RxText.TryDequeue(out var t)) { _rxText.Append(t); txt = true; _auto.AddRx(t, DateTime.UtcNow); }
             bool txBusy = !_engine.TxQueueEmpty || _engine.Tci?.Trx == true;
             _auto.Tick(DateTime.UtcNow, txBusy);
             AutoTick(txBusy);
             if (txt)
             {
-                if (_rxText.Length > 6000) _rxText.Remove(0, _rxText.Length - 5000);
+                TrimRxHistory();
                 RenderRx();
             }
             var pend = _engine.Pending;
@@ -3064,10 +3084,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     string sent = _echoText.ToString(echoStart, _echoText.Length - echoStart)
                         .Replace('\r', ' ').Replace('\n', ' ');
 
-                    if (_icomTxTail == _rxText.Length &&
-                        _rxText.Length > 0 && _rxText[^1] == '\n')
+                    if (_icomTxTail > 0 &&
+                        _icomTxTail <= _rxText.Length &&
+                        _rxText[_icomTxTail - 1] == '\n')
                     {
-                        _rxText.Insert(_rxText.Length - 1, sent);
+                        _rxText.Insert(_icomTxTail - 1, sent);
+                        _icomTxTail += sent.Length;
                     }
                     else
                     {
@@ -3075,12 +3097,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                             _rxText.Append('\n');
 
                         _rxText.Append("TX \u203A ").Append(sent).Append('\n');
+                        _icomTxTail = _rxText.Length;
                     }
 
-                    if (_rxText.Length > 6000)
-                        _rxText.Remove(0, _rxText.Length - 5000);
-
-                    _icomTxTail = _rxText.Length;
+                    TrimRxHistory();
                     RenderRx();
                     _rxScroll.ScrollToEnd();
                 }
@@ -3088,7 +3108,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 if (_echoText.Length > 200) _echoText.Remove(0, _echoText.Length - 200);
                 _echo.Text = _echoText.ToString();
             }
-            if (!txBusy) _icomTxTail = -1;
+            if (_engine.TxQueueEmpty && _engine.Tci?.Trx != true) _icomTxTail = -1;
             _level.Value = _engine.Receiver.Decoder.Level;
 
             if (_dirty && _ticks % 50 == 0) { _dirty = false; _s.Save(); }
