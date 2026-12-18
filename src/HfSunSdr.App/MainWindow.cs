@@ -1080,8 +1080,18 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                             var result = cty.Check(word);
                             if (result.Valid)
                             {
-                                _call.Text = result.Call;
-                                Flash($"CALL: {result.Call}", 3);
+                                if (_engine.Tci is IcomClient radio &&
+                                    radio.SupportsSubIq)
+                                {
+                                    OpenFromSkimmer(
+                                        row, openDecode: false,
+                                        pickedCall: result.Call);
+                                }
+                                else
+                                {
+                                    _call.Text = result.Call;
+                                    Flash($"CALL: {result.Call}", 3);
+                                }
                             }
                             return;
                         }
@@ -2063,9 +2073,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         /// Doppio clic su un segnale dello skimmer: la radio va lì, si passa alla decodifica e nel testo compare
         /// prima quello che lo skimmer aveva già decodificato su quella frequenza.
         /// </summary>
-        internal async void OpenFromSkimmer(SkimmerRow r, bool openDecode = true)
+        internal async void OpenFromSkimmer(SkimmerRow r, bool openDecode = true, string? pickedCall = null)
         {
             if (r.FrequencyHz <= 0) return;
+
+            string? chosenCall = pickedCall ?? r.Call;
 
             if (_engine.Tci is IcomClient icom && icom.SupportsSubIq)
             {
@@ -2084,14 +2096,14 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         return;
                     }
 
-                    if (!string.IsNullOrEmpty(r.Call))
-                        _call!.Text = r.Call;
+                    if (!string.IsNullOrEmpty(chosenCall))
+                        _call!.Text = chosenCall;
 
                     if (_s.ClearOnQsy &&
                         Math.Abs(oldSubHz - r.FrequencyHz) >= QsyMinHz)
                         ClearDecode();
 
-                    CopyFromSkimmer(r.FrequencyHz, r.Call, r.FullText);
+                    CopyFromSkimmer(r.FrequencyHz, chosenCall, r.FullText);
                     _afcHold = DateTime.UtcNow.AddSeconds(2);
                     if (openDecode) ShowTab(0);
                     _rxScroll.ScrollToEnd();
@@ -2117,14 +2129,14 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     return;
                 }
 
-                if (!string.IsNullOrEmpty(r.Call))
-                    _call!.Text = r.Call;
+                if (!string.IsNullOrEmpty(chosenCall))
+                    _call!.Text = chosenCall;
 
                 if (_s.ClearOnQsy &&
                     Math.Abs(oldMainHz - r.FrequencyHz) >= QsyMinHz)
                     ClearDecode();
 
-                CopyFromSkimmer(r.FrequencyHz, r.Call, r.FullText);
+                CopyFromSkimmer(r.FrequencyHz, chosenCall, r.FullText);
 
                 if (openDecode) ShowTab(0);
 
@@ -2132,12 +2144,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 return;
             }
 
-            if (!string.IsNullOrEmpty(r.Call)) _call!.Text = r.Call;
+            if (!string.IsNullOrEmpty(chosenCall)) _call!.Text = chosenCall;
             // nella decodifica: prima il testo che lo skimmer aveva già decodificato su quella frequenza,
             // poi continua la decodifica dal vivo (lo skimmer resta acceso dietro, l'elenco non si perde)
             // con il cambio di frequenza lo schermo si pulisce (se l'opzione è accesa) e riparte dal testo dello skimmer
             if (_s.ClearOnQsy && Math.Abs((_engine.Tci?.FreqA ?? 0) - r.FrequencyHz) >= QsyMinHz) ClearDecode();
-            CopyFromSkimmer(r.FrequencyHz, r.Call, r.FullText);
+            CopyFromSkimmer(r.FrequencyHz, chosenCall, r.FullText);
             ShowTab(0);
             _rxScroll.ScrollToEnd();
             if (_engine.Tci != null)
