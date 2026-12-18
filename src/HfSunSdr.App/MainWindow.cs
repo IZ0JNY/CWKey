@@ -81,7 +81,7 @@ namespace HfSunSdr.App
         private TextBox _nameBox = null!;
         private TextBox _rstBox = null!;
         private TextBox _myRstBox = null!;
-        private readonly SelectableTextBlock _rx;
+        private readonly TextBlock _rx;
         private readonly ScrollViewer _rxScroll;
         private readonly Avalonia.Controls.Documents.Run _rxPending = new() { Foreground = new SolidColorBrush(Color.FromRgb(140, 150, 160)) };
         private readonly NumericUpDown _txWpm;
@@ -900,11 +900,56 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
             // ---- decodifica
             // testo: definitivo in bianco, provvisorio (ultimi 2 s di DeepCW) in grigio subito dopo
-            _rx = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, FontFamily = Mono, FontSize = 15, Padding = new Thickness(6, 4), Foreground = Brushes.White };
+            _rx = HfSunSdr.Brand.OnlyIcom
+                ? new TextBlock()
+                : new SelectableTextBlock();
+
+            _rx.TextWrapping = TextWrapping.Wrap;
+            _rx.FontFamily = Mono;
+            _rx.FontSize = 15;
+            _rx.Padding = new Thickness(6, 4);
+            _rx.Foreground = Brushes.White;
+
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                var copyDecode = new MenuItem
+                {
+                    Header = "Copy decode history"
+                };
+
+                copyDecode.Click += async (_, _) =>
+                {
+                    if (TopLevel.GetTopLevel(_rx)?.Clipboard is { } clipboard)
+                        await clipboard.SetTextAsync(
+                            _rxText.ToString() + (_rxPending.Text ?? ""));
+                };
+
+                _rx.ContextMenu = new ContextMenu
+                {
+                    ItemsSource = new[] { copyDecode }
+                };
+            }
             _rx.Inlines!.Add(_rxPending);
-            _rx.Tapped += (_, _) => PickScpCall();
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                _rx.AddHandler(
+                    Avalonia.Input.InputElement.PointerPressedEvent,
+                    (_, e) =>
+                    {
+                        if (!e.GetCurrentPoint(_rx).Properties.IsLeftButtonPressed ||
+                            (e.KeyModifiers & KeyModifiers.Control) != 0)
+                            return;
+
+                        PickCall(e.GetPosition(_rx));
+                        e.Handled = true;
+                    },
+                    Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            }
+            else
+                _rx.Tapped += (_, _) => PickScpCall();
             // doppio clic su una parola: se cty.dat la riconosce come nominativo va nella casella in basso (e a Log4OM)
-            _rx.DoubleTapped += (_, _) => PickCall();
+            if (!HfSunSdr.Brand.OnlyIcom)
+                _rx.DoubleTapped += (_, e) => PickCall(e.GetPosition(_rx));
             ToolTip.SetTip(_rx, Lang.T("Doppio clic su un nominativo: se è valido (prefisso in cty.dat) va nella casella del nominativo e in Log4OM", "Double-click a callsign: if valid (prefix in cty.dat) it goes to the callsign box and to Log4OM", "Doble clic en un indicativo: si es válido (prefijo en cty.dat) va a la casilla del indicativo y a Log4OM", "Double-clic sur un indicatif : s'il est valide (préfixe dans cty.dat) il va dans la case de l'indicatif et dans Log4OM", "Двойной щелчок по позывному: если он верный (префикс есть в cty.dat), он идёт в поле позывного и в Log4OM", "Doppelklick auf ein Rufzeichen: wenn gültig (Präfix in cty.dat), kommt es ins Rufzeichenfeld und zu Log4OM"));
             _rxScroll = new ScrollViewer { Content = _rx, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
             _level = new ProgressBar { Height = 3, MinHeight = 3, Minimum = 0, Maximum = 1, Margin = new Thickness(0, 1, 0, 0) };
@@ -1041,6 +1086,18 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         if (SubIqGuard) return;
                         if (g.DataContext is not SkimmerRow row) return;
 
+                        bool matchingQso =
+                            !string.IsNullOrWhiteSpace(_call.Text) &&
+                            (string.Equals(row.Call, _call.Text.Trim(),
+                                StringComparison.OrdinalIgnoreCase) ||
+                             (_engine.Tci is IcomClient selectedRadio &&
+                              selectedRadio.SupportsSubIq &&
+                              selectedRadio.Ready && selectedRadio.CatOnline &&
+                              !selectedRadio.SubIqActive &&
+                              selectedRadio.FreqA > 0 &&
+                              row.FrequencyHz > 0 &&
+                              Math.Abs(selectedRadio.FreqA - row.FrequencyHz) <= 60));
+
                         string text = decoded.Text ?? "";
                         if (text.Length == 0) return;
 
@@ -1062,9 +1119,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                         if (NormalizeMyRst(word) is { } report)
                         {
-                            if (!string.IsNullOrWhiteSpace(_call.Text) &&
-                                string.Equals(row.Call, _call.Text.Trim(),
-                                    StringComparison.OrdinalIgnoreCase))
+                            if (matchingQso)
                             {
                                 _myRstBox.Text = report;
                                 Flash($"MYRST: {report}", 3);
@@ -1100,14 +1155,13 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                             return;
 
                         const string excluded =
-                            " CQ DE TU TNX TKS R RR UR RST NAME IS MY HW BK K KN SK AR AS GM GA GE GN OM YL XYL QSL QTH QRM QRN QSB QRS QRZ QRL QSY QRT QRP PSE AGN RIG ANT WX FB DX TEST CONTEST UP DOWN SAME HERE FOR AND THE YOU GOOD VERY NICE BEST HPE CU FER BT NNN NN ";
+                            " CQ DE TU TNX TKS R RR UR RST NAME IS MY SKIMMER FROM TX RX HW BK K KN SK AR AS GM GA GE GN OM YL XYL QSL QTH QRM QRN QSB QRS QRZ QRL QSY QRT QRP PSE AGN RIG ANT WX FB DX TEST CONTEST UP DOWN SAME HERE FOR AND THE YOU GOOD VERY NICE BEST HPE CU FER BT NNN NN ";
 
                         if (excluded.Contains(" " + word + " ")) return;
 
                         if (string.IsNullOrWhiteSpace(_call.Text)) return;
 
-                        if (!string.Equals(row.Call, _call.Text.Trim(),
-                            StringComparison.OrdinalIgnoreCase))
+                        if (!matchingQso)
                         {
                             Flash("Select the matching callsign first", 3);
                             return;
@@ -2640,8 +2694,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         /// <summary>Clic su un nominativo arancione (del database): si copia solo quello nella casella del nominativo.</summary>
         private void PickScpCall()
         {
-            if (_rx.SelectionEnd != _rx.SelectionStart || _scpHits.Count == 0) return;
-            int at = _rx.SelectionStart;
+            if (_rx is not SelectableTextBlock selectable ||
+                selectable.SelectionEnd != selectable.SelectionStart ||
+                _scpHits.Count == 0) return;
+
+            int at = selectable.SelectionStart;
             foreach (var h in _scpHits)
                 if (at >= h.start && at <= h.end)
                 {
@@ -2662,10 +2719,29 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 ? rst : null;
         }
 
-        private void PickCall()
+        private void PickCall(Avalonia.Point position)
         {
             string text = _rxShown + (_rxPending.Text ?? "");
-            int a = Math.Min(_rx.SelectionStart, _rx.SelectionEnd), b = Math.Max(_rx.SelectionStart, _rx.SelectionEnd);
+            int a = 0, b = 0;
+
+            if (_rx is SelectableTextBlock selectable)
+            {
+                a = Math.Min(selectable.SelectionStart, selectable.SelectionEnd);
+                b = Math.Max(selectable.SelectionStart, selectable.SelectionEnd);
+            }
+
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                var point = new Avalonia.Point(
+                    position.X - _rx.Padding.Left,
+                    position.Y - _rx.Padding.Top);
+
+                var hit = _rx.TextLayout.HitTestPoint(point);
+
+                if (hit.TextPosition < 0 || hit.TextPosition > text.Length) return;
+
+                a = b = hit.TextPosition;
+            }
             if (text.Length == 0 || a < 0 || a > text.Length) return;
             static bool In(char c) => char.IsAsciiLetterOrDigit(c) || c == '/';
             int i = Math.Min(a, text.Length - 1);
@@ -2675,6 +2751,26 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             while (s > 0 && In(text[s - 1])) s--;
             while (e + 1 < text.Length && In(text[e + 1])) e++;
             string word = text[s..(e + 1)].Trim('/');
+
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                var clickPoint = new Avalonia.Point(
+                    position.X - _rx.Padding.Left,
+                    position.Y - _rx.Padding.Top);
+
+                var boxes = _rx.TextLayout
+                    .HitTestTextRange(s, e - s + 1)
+                    .ToArray();
+
+                bool overWord = boxes.Any(box =>
+                    clickPoint.X >= box.Left &&
+                    clickPoint.X <= box.Right &&
+                    clickPoint.Y >= box.Top - 2 &&
+                    clickPoint.Y <= box.Bottom + 2);
+
+
+                if (!overWord) return;
+            }
             if (HfSunSdr.Brand.OnlyIcom)
             {
                 word = word.ToUpperInvariant();
@@ -2687,14 +2783,13 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         Flash($"MYRST: {report}", 3);
                     }
 
-                    _rx.ClearSelection();
                     return;
                 }
 
                 if (System.Text.RegularExpressions.Regex.IsMatch(word, "^[A-Z]{2,24}$"))
                 {
                     const string excluded =
-                        " CQ DE TU TNX TKS R RR UR RST NAME IS MY HW BK K KN SK AR AS GM GA GE GN OM YL XYL QSL QTH QRM QRN QSB QRS QRZ QRL QSY QRT QRP PSE AGN RIG ANT WX FB DX TEST CONTEST UP DOWN SAME HERE FOR AND THE YOU GOOD VERY NICE BEST HPE CU FER BT NNN NN ";
+                        " CQ DE TU TNX TKS R RR UR RST NAME IS MY SKIMMER FROM TX RX HW BK K KN SK AR AS GM GA GE GN OM YL XYL QSL QTH QRM QRN QSB QRS QRZ QRL QSY QRT QRP PSE AGN RIG ANT WX FB DX TEST CONTEST UP DOWN SAME HERE FOR AND THE YOU GOOD VERY NICE BEST HPE CU FER BT NNN NN ";
 
                     if (!excluded.Contains(" " + word + " ") &&
                         !string.IsNullOrWhiteSpace(_call.Text))
@@ -2703,14 +2798,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         Flash($"NAME: {word}", 3);
                     }
 
-                    _rx.ClearSelection();
                     return;
                 }
 
                 if (!System.Text.RegularExpressions.Regex.IsMatch(word, "[A-Z]") ||
                     !System.Text.RegularExpressions.Regex.IsMatch(word, "[0-9]"))
                 {
-                    _rx.ClearSelection();
                     return;
                 }
             }
@@ -2727,10 +2820,17 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             }
             else
             {
+                if (HfSunSdr.Brand.OnlyIcom)
+                {
+                    _call!.Text = word;
+                    Flash($"CALL: {word} (unverified: {r.Reason})", 5, error: true);
+                    return;
+                }
+
                 Flash($"✗ {r.Call}: {r.Reason}", 5, error: true);
                 Log(Lang.T($"«{r.Call}» non è un nominativo valido: {r.Reason}", $"\"{r.Call}\" is not a valid callsign: {r.Reason}", $"«{r.Call}» no es un indicativo válido: {r.Reason}", $"«{r.Call}» n'est pas un indicatif valide : {r.Reason}", $"«{r.Call}» — неверный позывной: {r.Reason}", $"«{r.Call}» ist kein gültiges Rufzeichen: {r.Reason}"));
             }
-            _rx.ClearSelection();
+            if (_rx is SelectableTextBlock selection) selection.ClearSelection();
         }
 
         private void Flash(string text, double seconds, bool error = false)
