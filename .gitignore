@@ -1,0 +1,12 @@
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+*.wav
+!tests/**/*.wav
+publish/
+bin-mb1/
+obj-mb1/
+CWKey/
+SunKeyMB1/
