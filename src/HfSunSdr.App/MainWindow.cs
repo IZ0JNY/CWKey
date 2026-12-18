@@ -1022,8 +1022,16 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                             !string.IsNullOrWhiteSpace(row.Call) &&
                             !SubIqGuard)
                         {
-                            _call.Text = row.Call;
-                            Flash($"CALL: {row.Call}", 3);
+                            if (_engine.Tci is IcomClient radio &&
+                                radio.SupportsSubIq)
+                            {
+                                OpenFromSkimmer(row, openDecode: false);
+                            }
+                            else
+                            {
+                                _call.Text = row.Call;
+                                Flash($"CALL: {row.Call}", 3);
+                            }
                         }
                     };
 
@@ -2055,7 +2063,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         /// Doppio clic su un segnale dello skimmer: la radio va lì, si passa alla decodifica e nel testo compare
         /// prima quello che lo skimmer aveva già decodificato su quella frequenza.
         /// </summary>
-        internal async void OpenFromSkimmer(SkimmerRow r)
+        internal async void OpenFromSkimmer(SkimmerRow r, bool openDecode = true)
         {
             if (r.FrequencyHz <= 0) return;
 
@@ -2085,11 +2093,45 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                     CopyFromSkimmer(r.FrequencyHz, r.Call, r.FullText);
                     _afcHold = DateTime.UtcNow.AddSeconds(2);
-                    ShowTab(0);
+                    if (openDecode) ShowTab(0);
                     _rxScroll.ScrollToEnd();
                     return;
                 }
+
+                if (!icom.CatOnline || icom.XfcBusy ||
+                    !_engine.TxQueueEmpty ||
+                    r.FrequencyHz > 60000000)
+                {
+                    Flash("MAIN tuning blocked", 3, error: true);
+                    return;
+                }
+
+                long oldMainHz = icom.FreqA;
+
+                _afcHold = DateTime.UtcNow.AddSeconds(2);
+                SelfQsy();
+
+                if (!await icom.SetFreqAAsync(r.FrequencyHz))
+                {
+                    Flash("MAIN tuning blocked", 3, error: true);
+                    return;
+                }
+
+                if (!string.IsNullOrEmpty(r.Call))
+                    _call!.Text = r.Call;
+
+                if (_s.ClearOnQsy &&
+                    Math.Abs(oldMainHz - r.FrequencyHz) >= QsyMinHz)
+                    ClearDecode();
+
+                CopyFromSkimmer(r.FrequencyHz, r.Call, r.FullText);
+
+                if (openDecode) ShowTab(0);
+
+                _rxScroll.ScrollToEnd();
+                return;
             }
+
             if (!string.IsNullOrEmpty(r.Call)) _call!.Text = r.Call;
             // nella decodifica: prima il testo che lo skimmer aveva già decodificato su quella frequenza,
             // poi continua la decodifica dal vivo (lo skimmer resta acceso dietro, l'elenco non si perde)
