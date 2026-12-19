@@ -101,6 +101,26 @@ namespace HfSunSdr.App
         public bool IsCw => Modulation is "cw" or "cwr";
         public bool IsCwLower => Modulation == "cwr";
         public int CwMacrosSpeed { get; private set; }
+
+        private sealed record KeyerSpeedState(int Wpm, long Seen);
+
+        private volatile KeyerSpeedState? _keyerSpeedState;
+
+        public (int Wpm, long Seen)? KeyerSpeedReport
+        {
+            get
+            {
+                var state = _keyerSpeedState;
+
+                if (!Is7760 || !CatOnline || state == null)
+                    return null;
+
+                long age = Environment.TickCount64 - state.Seen;
+
+                return age >= 0 && age <= 3500
+                    ? (state.Wpm, state.Seen) : null;
+            }
+        }
         public int CwMacrosDelay { get; private set; } = -1;
         public int CwPitchHz { get; private set; }
         private sealed record ModeFilterState(
@@ -331,6 +351,8 @@ namespace HfSunSdr.App
                 Send(0x1C, 0x02, 0x00);
                 Send(0x1C, 0x02);
             }
+            _keyerSpeedState = null;
+
             Send(0x14, 0x09);   // pitch CW
             Send(0x14, 0x0C);   // velocità del keyer
             bool scope = Ic7300 && sp.BaudRate >= 57600;
@@ -362,7 +384,15 @@ namespace HfSunSdr.App
                     Send(0x1C, 0x02);
                 }
                 if (tick % 4 == 0) { Send(0x04); if (Is7760) { Send(0x26, 0x00); Send(0x26, 0x01); } Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split || Is7760) Send(0x1C, 0x03); }
-                if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (scope) Send(0x27, 0x11, 0x01); }
+                if (Is7760 && !Trx && tick % 4 == 0)
+                    Send(0x14, 0x0C);
+
+                if (tick % 20 == 0)
+                {
+                    if (!Is7760) Send(0x14, 0x0C);
+                    Send(0x14, 0x09);
+                    if (scope) Send(0x27, 0x11, 0x01);
+                }
                 tick++;
                 await Task.Delay(250, ct);
 
@@ -370,6 +400,8 @@ namespace HfSunSdr.App
 
                 if (catWasOnline && !catNowOnline)
                 {
+                    _keyerSpeedState = null;
+
                     await StopCwAsync();
                     Trace?.Invoke("CAT OFF: CW queue cancelled");
                     Changed();
@@ -489,7 +521,22 @@ namespace HfSunSdr.App
                     {
                         int v = CiV.LevelValue(f.Data.AsSpan(1, 2));
                         if (v < 0) break;
-                        if (f.Sub == 0x0C) { int w = CiV.LevelToWpm(v); if (w != CwMacrosSpeed) { CwMacrosSpeed = w; changed = true; } }
+                        if (f.Sub == 0x0C)
+                        {
+                            if (v > 255) break;
+
+                            int w = CiV.LevelToWpm(v);
+
+                            if (Is7760)
+                                _keyerSpeedState = new KeyerSpeedState(
+                                    w, Environment.TickCount64);
+
+                            if (w != CwMacrosSpeed)
+                            {
+                                CwMacrosSpeed = w;
+                                changed = true;
+                            }
+                        }
                         else if (f.Sub == 0x09) { int p = CiV.LevelToPitch(v); if (p != CwPitchHz) { CwPitchHz = p; changed = true; } }
                     }
                     break;

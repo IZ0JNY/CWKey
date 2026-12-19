@@ -287,6 +287,17 @@ namespace HfSunSdr.App
         private bool _xitSent;
         private int _ticks;
         private int _sentWpm = -1;
+
+        private IcomClient? _icomWpmRadio;
+
+        private (IcomClient Radio, int Wpm)? _icomPendingWpm;
+
+        private bool _icomWpmFromRadio;
+        private bool _icomWpmSyncRunning;
+
+        private DateTime _icomWpmHoldUntil;
+
+        private long _icomWpmReadAfter;
         private DateTime _qsoStart = DateTime.UtcNow;
         private DateTime _callSentAt = DateTime.MaxValue, _statusAt = DateTime.MinValue;
         private string? _lastStatusCall;
@@ -1432,7 +1443,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _tx.KeyDown += (_, e) => { if (e.Key == Key.Enter) { AutoManual(); SendText(_tx.Text ?? ""); _tx.Text = ""; e.Handled = true; } };
             _txWpm = new NumericUpDown { Minimum = 5, Maximum = 60, Value = s.TxWpm, Increment = 1, FormatString = "0", Width = 40, MinWidth = 40, MinHeight = 24, Padding = new Thickness(4, 0), ShowButtonSpinner = false, FontFamily = Mono, HorizontalContentAlignment = HorizontalAlignment.Center };
             ToolTip.SetTip(_txWpm, Lang.T("Velocità di trasmissione in WPM (rotella o frecce su e giù)", "Transmit speed in WPM (wheel or up/down arrows)", "Velocidad de transmisión en WPM (rueda o flechas arriba/abajo)", "Vitesse d'émission en WPM (molette ou flèches haut/bas)", "Скорость передачи в WPM (колесо или стрелки вверх/вниз)", "Sendetempo in WPM (Mausrad oder Pfeile auf/ab)"));
-            _txWpm.ValueChanged += (_, _) => _s.TxWpm = (int)(_txWpm.Value ?? 22);
+            _txWpm.ValueChanged += (_, _) => OnTxWpmChanged();
             _call = new TextBox { Watermark = Lang.T("Nominativo", "Callsign", "Indicativo", "Indicatif", "Позывной", "Rufzeichen"), Text = s.Call, Width = 112, FontFamily = Mono, FontSize = 15, FontWeight = FontWeight.SemiBold, Padding = new Thickness(4, 0), MinHeight = 34, Height = 34,
                 VerticalContentAlignment = VerticalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center };
             _nameBox = new TextBox
@@ -2733,6 +2744,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             text = text.Trim();
             if (t == null || text.Length == 0) return;
             if (!t.Ready) { Log(Lang.T("Radio non collegata: niente trasmissione", "Radio not connected: nothing sent", "Radio no conectada: no se ha enviado nada", "Radio non connectée : rien n'a été envoyé", "Трансивер не подключён: ничего не передано", "Funkgerät nicht verbunden: nichts gesendet")); return; }
+            if (t is IcomClient speedRadio &&
+                speedRadio.SupportsSubIq)
+                await SyncIcomKeyerSpeedAsync();
+
             if (_sentWpm != _s.TxWpm || t.CwMacrosSpeed != _s.TxWpm)
             {
                 await t.SetCwMacrosSpeedAsync(_s.TxWpm);
@@ -3455,6 +3470,144 @@ private void PickCall(Avalonia.Point position)
 
         private void Log(string l) => _engine.LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}");
 
+        private void OnTxWpmChanged()
+        {
+            if (_icomWpmFromRadio) return;
+
+            int wpm = (int)(_txWpm.Value ?? 22);
+
+            if (_engine.Tci is IcomClient radio &&
+                radio.SupportsSubIq &&
+                radio.CatOnline && radio.Ready)
+            {
+                wpm = Math.Clamp(wpm, 6, 48);
+
+                _icomPendingWpm = (radio, wpm);
+            }
+
+            _s.TxWpm = wpm;
+        }
+
+        private async System.Threading.Tasks.Task SyncIcomKeyerSpeedAsync()
+        {
+            if (_icomWpmSyncRunning) return;
+
+            _icomWpmSyncRunning = true;
+
+            try
+            {
+                if (_engine.Tci is not IcomClient radio ||
+                    !radio.SupportsSubIq ||
+                    !radio.Ready || !radio.CatOnline)
+                {
+                    _icomPendingWpm = null;
+
+                    if (_icomWpmRadio != null)
+                    {
+                        _icomWpmRadio = null;
+
+                        _icomWpmFromRadio = true;
+                        try
+                        {
+                            _txWpm.Minimum = 5;
+                            _txWpm.Maximum = 60;
+                        }
+                        finally { _icomWpmFromRadio = false; }
+                    }
+
+                    return;
+                }
+
+                if (!ReferenceEquals(_icomWpmRadio, radio))
+                {
+                    _icomWpmRadio = radio;
+                    _icomWpmHoldUntil = DateTime.MinValue;
+                    _icomWpmReadAfter = 0;
+                    _sentWpm = -1;
+
+                    _icomWpmFromRadio = true;
+                    try
+                    {
+                        _txWpm.Minimum = 6;
+                        _txWpm.Maximum = 48;
+                    }
+                    finally { _icomWpmFromRadio = false; }
+                }
+
+                // Never adopt temporary macro speeds during TX.
+
+                if (radio.Trx || radio.XfcBusy ||
+                    !_engine.TxQueueEmpty || _txSeq != null)
+                {
+                    _icomWpmHoldUntil =
+                        DateTime.UtcNow.AddMilliseconds(1800);
+
+                    _icomWpmReadAfter =
+                        Environment.TickCount64;
+
+                    return;
+                }
+
+                // An explicit CWK speed change takes priority.
+
+                if (_icomPendingWpm is { } pending)
+                {
+                    _icomPendingWpm = null;
+
+                    if (ReferenceEquals(pending.Radio, radio))
+                    {
+                        _icomWpmReadAfter =
+                            Environment.TickCount64;
+
+                        _icomWpmHoldUntil =
+                            DateTime.UtcNow.AddSeconds(2);
+
+                        if (await radio.SetCwMacrosSpeedAsync(pending.Wpm))
+                        {
+                            _sentWpm = pending.Wpm;
+                        }
+                        else
+                        {
+                            Flash("KEY SPEED change failed", 3, error: true);
+                        }
+
+                        return;
+                    }
+                }
+
+                // Ignore old replies after a write or temporary TX speed.
+
+                if (DateTime.UtcNow < _icomWpmHoldUntil)
+                    return;
+
+                if (radio.KeyerSpeedReport is not { } actual ||
+                    actual.Seen < _icomWpmReadAfter)
+                    return;
+
+                int speed = actual.Wpm;
+
+                _icomWpmFromRadio = true;
+
+                try
+                {
+                    _s.TxWpm = speed;
+
+                    if (_txWpm.Value != speed)
+                        _txWpm.Value = speed;
+
+                    _sentWpm = speed;
+                }
+                finally
+                {
+                    _icomWpmFromRadio = false;
+                }
+            }
+            finally
+            {
+                _icomWpmSyncRunning = false;
+            }
+        }
+
         private void Tick()
         {
             _ticks++;
@@ -3463,6 +3616,9 @@ private void PickCall(Avalonia.Point position)
             while (_engine.DeepChars.TryDequeue(out var chars)) _wf.AddChars(chars);
             _wf.DecodeHz = _engine.Receiver.DecodeHz;
             if (_ticks % 25 == 0) AutoPitch();
+
+            if (_ticks % 5 == 2)
+                _ = SyncIcomKeyerSpeedAsync();
             if (_ticks % 10 == 0) AutoCenter();
             if (_ticks % 5 == 0) SendLogStatus();
             if (_ticks % 5 == 1) WatchQsy();
