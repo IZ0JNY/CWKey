@@ -2958,7 +2958,22 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 ? rst : null;
         }
 
-        private void PickCall(Avalonia.Point position)
+        private void SetIcomCallPreservingFields(string call)
+        {
+            string c = call.Trim().ToUpperInvariant();
+
+            _icomSkimmerRestore =
+                !string.Equals(c, _s.Call,
+                    StringComparison.OrdinalIgnoreCase)
+                ? (c, _nameBox.Text ?? "",
+                    _rstBox.Text ?? "599",
+                    _myRstBox.Text ?? "599")
+                : null;
+
+            _call!.Text = c;
+        }
+
+private void PickCall(Avalonia.Point position)
         {
             string text = _rxShown + (_rxPending.Text ?? "");
             int a = 0, b = 0;
@@ -3016,11 +3031,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                 if (NormalizeMyRst(word) is { } report)
                 {
-                    if (!string.IsNullOrWhiteSpace(_call.Text))
-                    {
-                        _myRstBox.Text = report;
-                        Flash($"MYRST: {report}", 3);
-                    }
+                    _myRstBox.Text = report;
+                    Flash($"MYRST: {report}", 3);
 
                     return;
                 }
@@ -3030,8 +3042,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     const string excluded =
                         " CQ DE TU TNX TKS R RR UR RST NAME IS MY SKIMMER FROM TX RX HW BK K KN SK AR AS GM GA GE GN OM YL XYL QSL QTH QRM QRN QSB QRS QRZ QRL QSY QRT QRP PSE AGN RIG ANT WX FB DX TEST CONTEST UP DOWN SAME HERE FOR AND THE YOU GOOD VERY NICE BEST HPE CU FER BT NNN NN ";
 
-                    if (!excluded.Contains(" " + word + " ") &&
-                        !string.IsNullOrWhiteSpace(_call.Text))
+                    if (!excluded.Contains(" " + word + " "))
                     {
                         _nameBox.Text = word;
                         Flash($"NAME: {word}", 3);
@@ -3048,11 +3059,22 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             }
 
             var cty = _engine.Cty;
+
+            if (HfSunSdr.Brand.OnlyIcom && cty == null)
+            {
+                SetIcomCallPreservingFields(word);
+                Flash($"CALL: {word} (unverified)", 5, error: true);
+                return;
+            }
             if (cty == null) { Flash(Lang.T("cty.dat non ancora caricato", "cty.dat not loaded yet", "cty.dat aún no cargado", "cty.dat pas encore chargé", "cty.dat ещё не загружен", "cty.dat noch nicht geladen"), 3); return; }
             var r = cty.Check(word);
             if (r.Valid)
             {
-                _call!.Text = r.Call;
+                if (HfSunSdr.Brand.OnlyIcom)
+                    SetIcomCallPreservingFields(r.Call);
+                else
+                    _call!.Text = r.Call;
+
                 AutoPicked(r.Call);
                 Flash($"✓ {r.Call} · {r.Entity!.Name} ({r.Entity.Continent}, CQ {r.Entity.CqZone})", 5);
                 Log(Lang.T($"Nominativo dal testo: {r.Call} ({r.Entity.Name})", $"Callsign from the text: {r.Call} ({r.Entity.Name})", $"Indicativo del texto: {r.Call} ({r.Entity.Name})", $"Indicatif du texte : {r.Call} ({r.Entity.Name})", $"Позывной из текста: {r.Call} ({r.Entity.Name})", $"Rufzeichen aus dem Text: {r.Call} ({r.Entity.Name})"));
@@ -3061,7 +3083,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             {
                 if (HfSunSdr.Brand.OnlyIcom)
                 {
-                    _call!.Text = word;
+                    SetIcomCallPreservingFields(word);
                     Flash($"CALL: {word} (unverified: {r.Reason})", 5, error: true);
                     return;
                 }
