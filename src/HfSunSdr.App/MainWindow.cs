@@ -81,6 +81,14 @@ namespace HfSunSdr.App
         private TextBox _nameBox = null!;
         private TextBox _rstBox = null!;
         private TextBox _myRstBox = null!;
+
+        private sealed record IcomSkimmerSelection(
+            SkimmerRow Row, IcomClient Radio, bool SubIq);
+
+        private IcomSkimmerSelection? _icomSkimmerSelection;
+
+        private (string Call, string Name, string His, string My)?
+            _icomSkimmerRestore;
         private readonly TextBlock _rx;
         private readonly ScrollViewer _rxScroll;
         private readonly Avalonia.Controls.Documents.Run _rxPending = new() { Foreground = new SolidColorBrush(Color.FromRgb(140, 150, 160)) };
@@ -1060,6 +1068,38 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                 if (HfSunSdr.Brand.OnlyIcom)
                 {
+                    call.Tapped += (_, ev) =>
+                    {
+                        if (_engine.Tci is IcomClient radio &&
+                            radio.SupportsSubIq &&
+                            g.DataContext is SkimmerRow row &&
+                            !string.IsNullOrWhiteSpace(row.Call) &&
+                            !SubIqGuard)
+                        {
+                            ev.Handled = true;
+
+                            CaptureIcomSkimmerFields(
+                                row, radio, call: row.Call);
+
+                            Flash($"CALL: {row.Call}", 3);
+                        }
+                    };
+
+                    decoded.Tapped += (_, ev) =>
+                    {
+                        if (_engine.Tci is IcomClient radio &&
+                            radio.SupportsSubIq &&
+                            g.DataContext is SkimmerRow row &&
+                            !SubIqGuard)
+                        {
+                            ev.Handled = true;
+
+                            CaptureIcomSkimmerWord(
+                                row, radio, decoded,
+                                ev.GetPosition(decoded));
+                        }
+                    };
+
                     call.DoubleTapped += (_, ev) =>
                     {
                         ev.Handled = true;
@@ -1070,7 +1110,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                             if (_engine.Tci is IcomClient radio &&
                                 radio.SupportsSubIq)
                             {
-                                OpenFromSkimmer(row, openDecode: false);
+                                CaptureIcomSkimmerFields(
+                                    row, radio, call: row.Call);
+
+                                OpenFromSkimmer(row);
                             }
                             else
                             {
@@ -1085,6 +1128,17 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         ev.Handled = true;
                         if (SubIqGuard) return;
                         if (g.DataContext is not SkimmerRow row) return;
+
+                        if (_engine.Tci is IcomClient captureRadio &&
+                            captureRadio.SupportsSubIq)
+                        {
+                            CaptureIcomSkimmerWord(
+                                row, captureRadio, decoded,
+                                ev.GetPosition(decoded));
+
+                            OpenFromSkimmer(row);
+                            return;
+                        }
 
                         bool matchingQso =
                             !string.IsNullOrWhiteSpace(_call.Text) &&
@@ -1211,7 +1265,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             };
 
             if (HfSunSdr.Brand.OnlyIcom)
-                ToolTip.SetTip(list, "Double-click CALL or decoded word to capture; double-click frequency to tune and open Decode");
+                ToolTip.SetTip(list, "IC-7760: single-click CALL, NAME or RST to capture; double-click to tune and open Decode");
+            else
             ToolTip.SetTip(list, Lang.T("Doppio clic: la radio va sul segnale e si passa alla decodifica, con il testo che lo skimmer aveva già decodificato", "Double-click: the radio goes to the signal and switches to Decode, with the text the skimmer had already decoded", "Doble clic: la radio va a la señal y pasa a Decodificar, con el texto que el skimmer ya había decodificado", "Double-clic : la radio va sur le signal et passe en Décodage, avec le texte que le skimmer avait déjà décodé", "Двойной щелчок: трансивер переходит на сигнал и включает Декодер с текстом, который скиммер уже декодировал", "Doppelklick: das Funkgerät geht auf das Signal und wechselt zu Dekodieren, mit dem Text, den der Skimmer schon dekodiert hatte"));
             var skimInfo = new TextBlock { Name = "skimInfo", FontSize = 10, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) };
             var skBar = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
@@ -1449,9 +1504,24 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 if (HfSunSdr.Brand.OnlyIcom &&
                     !string.Equals(c, _s.Call, StringComparison.OrdinalIgnoreCase))
                 {
-                    _nameBox.Text = "";
-                    _rstBox.Text = "599";
-                    _myRstBox.Text = "599";
+                    var restore = _icomSkimmerRestore;
+                    _icomSkimmerRestore = null;
+
+                    if (restore is { } saved &&
+                        string.Equals(c, saved.Call,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        _nameBox.Text = saved.Name;
+                        _rstBox.Text = saved.His;
+                        _myRstBox.Text = saved.My;
+                    }
+                    else
+                    {
+                        _icomSkimmerSelection = null;
+                        _nameBox.Text = "";
+                        _rstBox.Text = "599";
+                        _myRstBox.Text = "599";
+                    }
                 }
                 _s.Call = c;
                 _callSentAt = DateTime.UtcNow.AddMilliseconds(400);   // a Log4OM appena si smette di scrivere
@@ -2156,6 +2226,144 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         /// Doppio clic su un segnale dello skimmer: la radio va lì, si passa alla decodifica e nel testo compare
         /// prima quello che lo skimmer aveva già decodificato su quella frequenza.
         /// </summary>
+        private bool SameIcomSkimmerRow(
+            SkimmerRow row, IcomClient radio)
+        {
+            return _icomSkimmerSelection is { } selected &&
+                ReferenceEquals(selected.Row, row) &&
+                ReferenceEquals(selected.Radio, radio) &&
+                selected.SubIq == radio.SubIqActive;
+        }
+
+        private void CaptureIcomSkimmerFields(
+            SkimmerRow row, IcomClient radio,
+            string? call = null,
+            string? name = null,
+            string? myRst = null)
+        {
+            if (row.FrequencyHz <= 0) return;
+
+            string nextCall = (call ?? _call.Text ?? "")
+                .Trim().ToUpperInvariant();
+
+            string nextName = name ?? _nameBox.Text ?? "";
+
+            string nextHis = _rstBox.Text ?? "599";
+
+            string nextMy = myRst ?? _myRstBox.Text ?? "599";
+
+            if (call != null)
+            {
+                _icomSkimmerSelection = new IcomSkimmerSelection(
+                    row, radio, radio.SubIqActive);
+            }
+
+            _icomSkimmerRestore =
+                !string.Equals(nextCall, _s.Call,
+                    StringComparison.OrdinalIgnoreCase)
+                ? (nextCall, nextName, nextHis, nextMy)
+                : null;
+
+            if (call != null) _call.Text = nextCall;
+            if (name != null) _nameBox.Text = nextName;
+            if (myRst != null) _myRstBox.Text = nextMy;
+        }
+
+        private void CaptureIcomSkimmerWord(
+            SkimmerRow row, IcomClient radio,
+            TextBlock decoded, Avalonia.Point position)
+        {
+            string text = decoded.Text ?? "";
+
+            if (text.Length == 0) return;
+
+            var point = new Avalonia.Point(
+                position.X - decoded.Padding.Left,
+                position.Y - decoded.Padding.Top);
+
+            var layout = decoded.TextLayout;
+            var hit = layout.HitTestPoint(point);
+
+            if (hit.TextPosition < 0 ||
+                hit.TextPosition > text.Length)
+                return;
+
+            int i = Math.Clamp(hit.TextPosition, 0, text.Length - 1);
+
+            static bool InWord(char ch) =>
+                char.IsAsciiLetterOrDigit(ch) || ch == '/';
+
+            if (!InWord(text[i]) && i > 0 && InWord(text[i - 1]))
+                i--;
+
+            if (!InWord(text[i])) return;
+
+            int a = i, b = i;
+
+            while (a > 0 && InWord(text[a - 1])) a--;
+            while (b + 1 < text.Length && InWord(text[b + 1])) b++;
+
+            bool overWord = layout.HitTestTextRange(
+                a, b - a + 1).Any(box =>
+                    point.X >= box.Left &&
+                    point.X <= box.Right &&
+                    point.Y >= box.Top - 2 &&
+                    point.Y <= box.Bottom + 2);
+
+            if (!overWord) return;
+
+            string word = text[a..(b + 1)]
+                .Trim('/').ToUpperInvariant();
+
+            // RST has priority: 5NN, 57N, 55N, etc.
+
+            if (NormalizeMyRst(word) is { } report)
+            {
+                CaptureIcomSkimmerFields(
+                    row, radio, myRst: report);
+
+                Flash($"MYRST: {report}", 3);
+                return;
+            }
+
+            // Callsign: manual selection, even if unverified.
+
+            if (word.Any(char.IsAsciiDigit))
+            {
+                if (!word.Any(char.IsAsciiLetter)) return;
+
+                string chosen = word;
+
+                if (_engine.Cty is { } cty)
+                {
+                    var result = cty.Check(word);
+                    if (result.Valid) chosen = result.Call;
+                }
+
+                CaptureIcomSkimmerFields(
+                    row, radio, call: chosen);
+
+                Flash($"CALL: {chosen}", 3);
+                return;
+            }
+
+            // NAME candidate
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(
+                    word, "^[A-Z]{2,24}$"))
+                return;
+
+            const string excluded =
+                " CQ DE TU TNX TKS R RR UR RST NAME IS MY SKIMMER FROM TX RX HW BK K KN SK AR AS GM GA GE GN OM YL XYL QSL QTH QRM QRN QSB QRS QRZ QRL QSY QRT QRP PSE AGN RIG ANT WX FB DX TEST CONTEST UP DOWN SAME HERE FOR AND THE YOU GOOD VERY NICE BEST HPE CU FER BT NNN NN ";
+
+            if (excluded.Contains(" " + word + " ")) return;
+
+            CaptureIcomSkimmerFields(
+                row, radio, name: word);
+
+            Flash($"NAME: {word}", 3);
+        }
+
         internal async void OpenFromSkimmer(SkimmerRow r, bool openDecode = true, string? pickedCall = null)
         {
             if (r.FrequencyHz <= 0) return;
@@ -2164,6 +2372,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
             if (_engine.Tci is IcomClient icom && icom.SupportsSubIq)
             {
+                if (pickedCall == null &&
+                    SameIcomSkimmerRow(r, icom) &&
+                    !string.IsNullOrWhiteSpace(_call.Text))
+                {
+                    chosenCall = _call.Text.Trim();
+                }
                 if (!icom.Ready || icom.Trx || !icom.IqActive
                     || icom.SubIqRequested != icom.SubIqActive
                         || _engine.SkimmerSubIq != icom.SubIqActive)
@@ -2179,8 +2393,6 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         return;
                     }
 
-                    if (!string.IsNullOrEmpty(chosenCall))
-                        _call!.Text = chosenCall;
 
                     if (_s.ClearOnQsy &&
                         Math.Abs(oldSubHz - r.FrequencyHz) >= QsyMinHz)
@@ -2212,8 +2424,6 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     return;
                 }
 
-                if (!string.IsNullOrEmpty(chosenCall))
-                    _call!.Text = chosenCall;
 
                 if (_s.ClearOnQsy &&
                     Math.Abs(oldMainHz - r.FrequencyHz) >= QsyMinHz)
