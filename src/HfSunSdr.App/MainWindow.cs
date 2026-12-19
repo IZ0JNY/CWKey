@@ -1102,9 +1102,20 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         if (text.Length == 0) return;
 
                         var layout = decoded.TextLayout;
-                        var hit = layout.HitTestPoint(ev.GetPosition(decoded));
 
-                        int i = Math.Clamp(hit.TextPosition, 0, text.Length - 1);
+                        var position = ev.GetPosition(decoded);
+                        var point = new Avalonia.Point(
+                            position.X - decoded.Padding.Left,
+                            position.Y - decoded.Padding.Top);
+
+                        var hit = layout.HitTestPoint(point);
+
+                        if (hit.TextPosition < 0 ||
+                            hit.TextPosition > text.Length)
+                            return;
+
+                        int i = Math.Clamp(
+                            hit.TextPosition, 0, text.Length - 1);
 
                         static bool InWord(char ch) =>
                             char.IsAsciiLetterOrDigit(ch) || ch == '/';
@@ -1115,7 +1126,17 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         while (a > 0 && InWord(text[a - 1])) a--;
                         while (b + 1 < text.Length && InWord(text[b + 1])) b++;
 
-                        string word = text[a..(b + 1)].ToUpperInvariant();
+                        bool overWord = layout.HitTestTextRange(
+                            a, b - a + 1).Any(box =>
+                                point.X >= box.Left &&
+                                point.X <= box.Right &&
+                                point.Y >= box.Top - 2 &&
+                                point.Y <= box.Bottom + 2);
+
+                        if (!overWord) return;
+
+                        string word = text[a..(b + 1)]
+                            .Trim('/').ToUpperInvariant();
 
                         if (NormalizeMyRst(word) is { } report)
                         {
@@ -1127,26 +1148,34 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                             return;
                         }
 
-                        if (System.Text.RegularExpressions.Regex.IsMatch(word, "[0-9]"))
+                        if (word.Any(char.IsAsciiDigit))
                         {
-                            var cty = _engine.Cty;
-                            if (cty == null) return;
+                            if (!word.Any(char.IsAsciiLetter))
+                                return;
 
-                            var result = cty.Check(word);
-                            if (result.Valid)
+                            string? verifiedCall = null;
+
+                            if (_engine.Cty is { } cty)
                             {
-                                if (_engine.Tci is IcomClient radio &&
-                                    radio.SupportsSubIq)
-                                {
-                                    OpenFromSkimmer(
-                                        row, openDecode: false,
-                                        pickedCall: result.Call);
-                                }
-                                else
-                                {
-                                    _call.Text = result.Call;
-                                    Flash($"CALL: {result.Call}", 3);
-                                }
+                                var result = cty.Check(word);
+                                if (result.Valid)
+                                    verifiedCall = result.Call;
+                            }
+
+                            if (_engine.Tci is IcomClient radio &&
+                                radio.SupportsSubIq)
+                            {
+                                if (verifiedCall == null)
+                                    Flash($"CALL: {word} (unverified)", 3);
+
+                                OpenFromSkimmer(
+                                    row, openDecode: false,
+                                    pickedCall: verifiedCall ?? word);
+                            }
+                            else if (verifiedCall != null)
+                            {
+                                _call.Text = verifiedCall;
+                                Flash($"CALL: {verifiedCall}", 3);
                             }
                             return;
                         }
