@@ -1963,6 +1963,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         }
 
         private string? _lastLog;
+        private int _lastCwMacrosSpeed;
         private DateTime _manualPitchUntil, _afcHold;
         private object? _lastPendingChars;
         private string _flash = "";
@@ -2141,6 +2142,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 ToolTip.SetTip(_dot, Lang.T("Scollegato", "Disconnected", "Desconectado", "Déconnecté", "Отключено", "Getrennt"));
                 SetLed(false, "");
                 _cwChecked = false;
+                _lastCwMacrosSpeed = 0;
                 return;
             }
             var d = _engine.Receiver.Decoder;
@@ -2160,6 +2162,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 ToolTip.SetTip(_dot, t.IsCw ? Lang.T("Collegato, modo CW", "Connected, CW mode", "Conectado, modo CW", "Connecté, mode CW", "Подключено, режим CW", "Verbunden, Betriebsart CW") : Lang.T("Collegato: per decodificare metti la radio in CW", "Connected: put the radio in CW to decode", "Conectado: pon la radio en CW para decodificar", "Connecté : mettez la radio en CW pour décoder", "Подключено: переведите трансивер в CW для декодирования", "Verbunden: Funkgerät zum Dekodieren auf CW stellen"));
                 SetLed(true, RadioModel(t));
                 UpdateTxInfo(t);
+                if (t is HfSunSdr.Yaesu.YaesuClient && t.CwMacrosSpeed > 0 && t.CwMacrosSpeed != _lastCwMacrosSpeed && _txSeq == null)
+                {
+                    _lastCwMacrosSpeed = t.CwMacrosSpeed;
+                    _txWpm.Value = t.CwMacrosSpeed;
+                    _dirty = true;
+                }
                 if (t is IcomClient icom)
                 {
                     _dualWatch.IsEnabled = icom.Ready && !icom.Trx;
@@ -2189,7 +2197,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             }
             else
             {
-                if (_notReadySince == DateTime.MaxValue) _notReadySince = DateTime.UtcNow;
+                if (_notReadySince == DateTime.MaxValue) { _notReadySince = DateTime.UtcNow; _lastCwMacrosSpeed = 0; }
                 // dopo qualche secondo senza radio: cosa controllare, in parole semplici
                 string? hint = (DateTime.UtcNow - _notReadySince).TotalSeconds > 6 ? ConnectionHint(t.Connected) : null;
                 _status.Text = hint ?? (t.Connected ? Lang.T($"{t.LinkName} collegato, attendo la radio", $"{t.LinkName} connected, waiting for the radio", $"{t.LinkName} conectado, esperando la radio", $"{t.LinkName} connecté, en attente de la radio", $"{t.LinkName} подключён, ожидание трансивера", $"{t.LinkName} verbunden, warte auf das Funkgerät") : Lang.T($"{t.LinkName} {t.Endpoint} non raggiungibile", $"{t.LinkName} {t.Endpoint} not reachable", $"{t.LinkName} {t.Endpoint} no accesible", $"{t.LinkName} {t.Endpoint} injoignable", $"{t.LinkName} {t.Endpoint} недоступен", $"{t.LinkName} {t.Endpoint} nicht erreichbar"));
