@@ -1,4 +1,4 @@
-# Manuale di CWK for IC-705 (italiano e inglese).
+# Manuale di CWK for IC-705 / IC-905 (italiano e inglese).
 # python3 tools/manual/make_ic705.py it|en  ->  docs/CWK-IC705-Manuale.md / docs/CWK-IC705-Manual.md
 # Capitoli scritti per l'IC-705 più alcuni capitoli comuni presi dal manuale CWK PRO 1.4 (docs/CWK-PRO-Manuale.md),
 # ripuliti dalle altre radio e rinumerati. Immagini: docs/manual/ic705/<lingua>/ (radio simulata, UiShot ic705sim)
@@ -17,7 +17,7 @@ for m in re.finditer(r'^## (\d+)\. (.*?)$\n(.*?)(?=^## \d+\. |^# |\Z)', src, re.
 
 # (chiave: numero del capitolo PRO o testo nuovo, parte che comincia qui)
 plan = [
-    ('what', T['part1']), ('install', None), ('radio', None), ('first', None),
+    ('what', T['part1']), ('install', None), ('radio', None), ('radio905', None), ('first', None),
     ('window', T['part2']), (11, None), ('skimmer', None), (13, None), (14, None), (15, None), (17, None), (18, None),
     ('settings', T['part3']), (24, None), ('problems', None), (26, None), (27, None),
 ]
@@ -71,7 +71,7 @@ for key, part in plan:
 
 head_toc = '<div class="toc" markdown="1">\n\n**' + T['index'] + '**\n' + '\n'.join(toc) + '\n\n</div>\n'
 doc = refs(T['head']) + '\n\n' + head_toc + '\n' + '\n'.join(out) + '\n\n---\n\n' + T['foot'] + '\n'
-dst = os.path.join(root, 'CWK-IC705-Manuale.md' if lang == 'it' else 'CWK-IC705-Manual.md')
+dst = os.path.join(root, 'CWK-IC705-905-Manuale.md' if lang == 'it' else 'CWK-IC705-905-Manual.md')
 open(dst, 'w', encoding='utf-8').write(doc)
 print(dst, len(doc.splitlines()), 'righe ·', len(plan), 'capitoli')
 for bad in ('SunSDR', 'ExpertSDR', 'MB1', 'Flex', 'SmartSDR', 'IC-7610', 'IC-7760', 'IC-7300', 'Thetis', 'FTDX', 'EESDR', '192', 'IQ', 'macOS', 'AUTO'):
