@@ -275,8 +275,8 @@ namespace HfSunSdr.App
             }, ct);
             Send(0x14, 0x09);   // pitch CW
             Send(0x14, 0x0C);   // velocità del keyer
-            bool scope = Ic7300 && (Ic705 || sp.BaudRate >= 57600);
-            if (Ic7300)
+            bool scope = Ic7300 && !Ic705 && sp.BaudRate >= 57600;   // IC-705: il panorama è solo la fascia del filtro, lo scope della radio non serve
+            if (Ic7300 && !Ic705)
             {
                 if (scope) { Send(0x27, 0x10, 0x01); Send(0x27, 0x11, 0x01); Trace?.Invoke($"{M}: scope via CI-V acceso a {sp.BaudRate} baud"); }
                 else Write(Lang.T($"{M}: per il panorama metti nella radio MENU › SET › Connectors › CI-V › «CI-V USB Port» = «Unlink from [REMOTE]» e «CI-V USB Baud Rate» = 115200 (adesso {sp.BaudRate} baud)",

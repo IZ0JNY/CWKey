@@ -2317,7 +2317,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var ic73 = _engine.Tci as IcomClient;
             if (ic73 is { Ic7300: false }) ic73 = null;
             long scopeHalf = ic73?.ScopeHalfSpan ?? 0;
-            foreach (var (b, h) in _spanButtons) { b.IsVisible = ic7300; b.IsChecked = scopeHalf > 0 ? h == scopeHalf : h == _scopeWanted; }
+            foreach (var (b, h) in _spanButtons) { b.IsVisible = ic7300 && !HfSunSdr.Brand.OnlyIc705; b.IsChecked = scopeHalf > 0 ? h == scopeHalf : h == _scopeWanted; }
             var sk = _engine.Skimmer;
             if (sk == null && _s.IsFtdx10) { _skimInfo.Text = Lang.T("FTDX10: niente I/Q dalla radio, skimmer non disponibile", "FTDX10: no I/Q from the radio, skimmer not available", "FTDX10: sin I/Q de la radio, skimmer no disponible", "FTDX10 : pas d'I/Q de la radio, skimmer indisponible", "FTDX10: нет I/Q от трансивера, скиммер недоступен", "FTDX10: kein I/Q vom Funkgerät, Skimmer nicht verfügbar"); return; }
             if (sk == null) { _skimInfo.Text = _engine.Tci?.Ready == true ? Lang.T("attendo il flusso IQ…", "waiting for the IQ stream…", "esperando el flujo IQ…", "en attente du flux IQ…", "ожидание потока IQ…", "warte auf den IQ-Stream…") : Lang.T("radio non collegata", "radio not connected", "radio no conectada", "radio non connectée", "трансивер не подключён", "Funkgerät nicht verbunden"); return; }
@@ -2406,10 +2406,14 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _strip.ClusterSpots.Clear();
             // IC-7300: il panorama è lo scope della radio (se arriva), non lo spettro dello skimmer
             var scope = ic73?.Scope is { } scv && (DateTime.UtcNow - scv.at).TotalSeconds < 3 ? scv : ((float[] row, long lo, long hi, DateTime at)?)null;
+            // CWK for IC-705 (Ivan, 2026-12-20): il panorama mostra solo la fascia che si decodifica davvero (l'audio del filtro, ~3 kHz)
+            var pass = HfSunSdr.Brand.OnlyIc705 && ic73 != null ? PassbandRow(ic73, sk, _engine.LastSkimmerRow) : null;
+            if (HfSunSdr.Brand.OnlyIc705) scope = pass;
             long panLo = scope?.lo ?? sk.CenterHz - sk.SampleRate / 2, panHi = scope?.hi ?? sk.CenterHz + sk.SampleRate / 2;
             if (_s.ClusterOn && _engine.Cluster is { } cl)
                 foreach (var sp in cl.Spots(panLo, panHi)) _strip.ClusterSpots.Add((sp.FrequencyHz, sp.Call));
-            if (scope is { } sv) _strip.SetSpectrum(sv.row, (sv.lo + sv.hi) / 2, (int)((sv.hi - sv.lo) / 0.96));
+            if (pass is { } pv) _strip.SetSpectrum(pv.row, (pv.lo + pv.hi) / 2, (int)(pv.hi - pv.lo));
+            else if (scope is { } sv) _strip.SetSpectrum(sv.row, (sv.lo + sv.hi) / 2, (int)((sv.hi - sv.lo) / 0.96));
             else if (_engine.LastSkimmerRow is { } row) _strip.SetSpectrum(row, sk.CenterHz, sk.SampleRate);
             if (_engine.Tci is { } tci)
             {
@@ -2432,6 +2436,26 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _skimInfo.Text = ic73 != null
                 ? Lang.T($"{_rows.Count} stazioni · decodifica nel filtro (~3 kHz)", $"{_rows.Count} stations · decoding in the filter (~3 kHz)", $"{_rows.Count} estaciones · decodificación en el filtro (~3 kHz)", $"{_rows.Count} stations · décodage dans le filtre (~3 kHz)", $"{_rows.Count} станций · декодирование в фильтре (~3 кГц)", $"{_rows.Count} Stationen · Dekodierung im Filter (~3 kHz)") + (scope == null ? Lang.T(" · scope non ricevuto", " · no scope data", " · sin datos del scope", " · pas de données du scope", " · нет данных спектроскопа", " · keine Scope-Daten") : "")
                 : Lang.T($"{_rows.Count} stazioni · {sk.SampleRate / 1000} kHz · {chans.Count} segnali", $"{_rows.Count} stations · {sk.SampleRate / 1000} kHz · {chans.Count} signals", $"{_rows.Count} estaciones · {sk.SampleRate / 1000} kHz · {chans.Count} señales", $"{_rows.Count} stations · {sk.SampleRate / 1000} kHz · {chans.Count} signaux", $"{_rows.Count} станций · {sk.SampleRate / 1000} кГц · {chans.Count} сигналов", $"{_rows.Count} Stationen · {sk.SampleRate / 1000} kHz · {chans.Count} Signale") + (HfSunSdr.Brand.NewEngine ? Lang.T("  (motore potenziato)", "  (enhanced engine)", "  (motor mejorado)", "  (moteur renforcé)", "  (усиленный движок)", "  (verstärkte Engine)") : deepN > 0 ? $" ({deepN} DeepCW)" : "") + (logs > 0 ? Lang.T($" · {logs} log collegati", $" · {logs} loggers connected", $" · {logs} programas de log conectados", $" · {logs} logiciels de log connectés", $" · подключено журналов: {logs}", $" · {logs} Logprogramme verbunden") : "");
+        }
+
+        /// <summary>
+        /// CWK for IC-705: dallo spettro dello skimmer (tutta la larghezza dell'audio convertito in IQ) solo la fascia del filtro:
+        /// l'audio 0…3 kHz cade da VFO − pitch a VFO − pitch + 3 kHz (in CW-R al contrario), con 250 Hz di margine per parte.
+        /// </summary>
+        private static (float[] row, long lo, long hi, DateTime at)? PassbandRow(IcomClient radio, HfSunSdr.Dsp.Skimmer sk, float[]? row)
+        {
+            if (row == null || row.Length < 16 || radio.FreqA <= 0 || sk.SampleRate <= 0) return null;
+            int pitch = radio.CwPitchHz > 0 ? radio.CwPitchHz : 600;
+            long lo = radio.IsCwLower ? radio.FreqA + pitch - 3000 : radio.FreqA - pitch;
+            lo -= 250;
+            long hi = lo + 3500;
+            int n = row.Length;
+            double first = sk.CenterHz - sk.SampleRate / 2.0, binHz = (double)sk.SampleRate / n;
+            int i0 = (int)Math.Floor((lo - first) / binHz), i1 = (int)Math.Ceiling((hi - first) / binHz);
+            if (i0 < 0 || i1 > n || i1 - i0 < 8) return null;
+            var part = new float[i1 - i0];
+            Array.Copy(row, i0, part, 0, part.Length);
+            return (part, (long)Math.Round(first + i0 * binHz), (long)Math.Round(first + i1 * binHz), DateTime.UtcNow);
         }
 
         /// <summary>Il file .adi dei QSO: quello scelto in ⚙ oppure Documenti › CWKey › cwkey.adi.</summary>
