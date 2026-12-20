@@ -1,4 +1,4 @@
-name: Release CWK for IC-705 / IC-905 / IC-9700 1.5
+name: Release CWK for IC-705 / IC-905 / IC-9700 1.6
 on:
   push:
     branches: [claude/project-thread-wlh7yg]
@@ -20,6 +20,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create ic705-v1.5 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CWK for IC-705 / IC-905 / IC-9700 1.5 — CWK per microondisti / for microwave operators" --notes-file .github/release/cwk-ic705-905-9700-1.5.md --latest \
+          gh release create ic705-v1.6 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CWK 705 / 905 / 9700 1.6" --notes-file .github/release/cwk-ic705-905-9700-1.6.md --latest \
             test/CWK-IC705-905-9700-Setup.exe test/CWK-IC705-905-9700.zip docs/CWK-IC705-905-9700-Manuale.pdf docs/CWK-IC705-905-9700-Manual.pdf
           gh api repos/$GITHUB_REPOSITORY/releases/latest --jq '.tag_name, (.assets[] | .name + " " + (.size|tostring))'
+      - name: Cancella la 1.5 (Ivan: una sola release IC-705)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ic705-v1.5 --repo "$GITHUB_REPOSITORY" --cleanup-tag -y
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | .tag_name + "  " + .name'
