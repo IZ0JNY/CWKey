@@ -700,6 +700,12 @@ public static class Manual
         _ = eng.Tci!.SetFreqAAsync(14_030_000);
         Run(1.5);
         Info("freq 14030");
+        // tasto RX BAND 40m: la radio deve andare su 7025 kHz
+        foreach (var bt in System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))
+            if (bt.Content as string == "40m") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Run(2);
+        Info("tasto 40m");
+        Save(w, dir, radio + "-banda-40m");
         Console.WriteLine($"ok {radio}sim");
         Environment.Exit(0);
     }

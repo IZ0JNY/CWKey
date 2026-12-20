@@ -878,7 +878,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     button.Click += async (_, _) =>
                     {
                         if (_engine.Tci is not IcomClient icom
-                            || !icom.SupportsSmartCw
+                            || !(icom.SupportsSmartCw || (HfSunSdr.Brand.OnlyIc705 && icom.Ic705))
                             || !icom.Ready || icom.Trx
                             || icom.Split || icom.Xit
                             || _s.XitOn || _xitSplit

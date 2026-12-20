@@ -71,3 +71,4 @@ jobs:
           git add -A -f esito-ic705 test/CWK-IC705.zip test/CWK-IC705-Setup.exe
           git commit -m "CWK for IC-705: zip, installer e prova dalla macchina Windows [skip ci]"
           for i in 1 2 3; do git pull --rebase origin claude/project-thread-wlh7yg && git push origin HEAD:claude/project-thread-wlh7yg && break; sleep 5; done
+# rebuild: tasti banda IC-705
