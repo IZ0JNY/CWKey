@@ -41,11 +41,17 @@ namespace HfSunSdr.App
         /// </summary>
         public bool Ic7300 { get; }
 
-        public IcomClient(string port, bool ic7300 = false)
+        /// <summary>IC-705 (CWK for IC-705): stessa via dell'IC-7300 (<see cref="Ic7300"/> vero), indirizzo A4h; la sua porta USB è virtuale, quindi lo scope va sempre.</summary>
+        public bool Ic705 { get; }
+        /// <summary>Indirizzo CI-V di fabbrica della radio senza I/Q: 94h IC-7300, A4h IC-705.</summary>
+        private byte NoIqAddr => Ic705 ? CiV.Ic705 : CiV.Ic7300;
+
+        public IcomClient(string port, bool ic7300 = false, bool ic705 = false)
         {
             _portChoice = (port ?? "").Trim();
-            Ic7300 = ic7300;
-            if (ic7300) { Device = "IC-7300"; _addr = CiV.Ic7300; _scope.Row += OnScopeRow; }
+            Ic705 = ic705;
+            Ic7300 = ic7300 || ic705;
+            if (Ic7300) { Device = ic705 ? "IC-705" : "IC-7300"; _addr = NoIqAddr; _scope.Row += OnScopeRow; }
             Status = Lang.T($"{M}: cerco la radio sulle porte USB", $"{M}: looking for the radio on the USB ports", $"{M}: buscando la radio en los puertos USB", $"{M} : recherche de la radio sur les ports USB", $"{M}: поиск трансивера на USB-портах", $"{M}: suche das Funkgerät an den USB-Ports");
         }
 
@@ -69,7 +75,7 @@ namespace HfSunSdr.App
         public string Device { get; private set; } = "IC-7610/IC-7760";
         private string M => Device;
         /// <summary>Presa del cavo CI-V: [USB 1] sull'IC-7610, [USB B] sul controller dell'IC-7760.</summary>
-        private string CatSocket => Ic7300 ? "[USB]" : Device switch { "IC-7610" => "[USB 1]", "IC-7760" => "[USB B]", _ => "[USB 1]/[USB B]" };
+        private string CatSocket => Ic705 ? "[micro USB]" : Ic7300 ? "[USB]" : Device switch { "IC-7610" => "[USB 1]", "IC-7760" => "[USB B]", _ => "[USB 1]/[USB B]" };
         /// <summary>Presa IQ (USB 3.0): [USB 2] sull'IC-7610, [USB] del deck RF sull'IC-7760.</summary>
         private string IqSocket => Device switch { "IC-7610" => "[USB 2]", "IC-7760" => "[USB] RF deck", _ => "[USB 2]/[USB] RF deck" };
         /// <summary>Indirizzo CI-V per i comandi sulla presa IQ (fisso: 98h IC-7610, B2h IC-7760).</summary>
@@ -178,7 +184,7 @@ namespace HfSunSdr.App
                         var others = new List<byte>();
                         var seen = new List<string>();
                         _idAddr = null;
-                        sp.Write(CiV.Frame(Ic7300 ? CiV.Ic7300 : CiV.Ic7610, 0x03), 0, 6);
+                        sp.Write(CiV.Frame(Ic7300 ? NoIqAddr : CiV.Ic7610, 0x03), 0, 6);
                         byte? found = Listen(sp, parser, 350, others, seen);
                         if (found == null && !Ic7300) { sp.Write(CiV.Frame(CiV.Ic7760, 0x03), 0, 6); found = Listen(sp, parser, 350, others, seen); }
                         if (found == null) { sp.Write(CiV.Frame(0x00, 0x19, 0x00), 0, 7); found = Listen(sp, parser, 350, others, seen); }
@@ -195,7 +201,7 @@ namespace HfSunSdr.App
                                 if (found != null) break;
                             }
                         // la radio ha detto il suo indirizzo con l'ID (19 00 xx): è una risposta vera, non un FA; la frequenza arriverà poi
-                        if (found == null && _idAddr is byte id && (Ic7300 ? id == CiV.Ic7300 : id == CiV.Ic7610 || id == CiV.Ic7760))
+                        if (found == null && _idAddr is byte id && (Ic7300 ? id == NoIqAddr : id == CiV.Ic7610 || id == CiV.Ic7760))
                         {
                             Trace?.Invoke($"{M}: su {name} la radio dice il suo indirizzo {id:X2}h (ID) ma non ha risposto alla frequenza: la uso lo stesso");
                             found = id;
@@ -269,7 +275,7 @@ namespace HfSunSdr.App
             }, ct);
             Send(0x14, 0x09);   // pitch CW
             Send(0x14, 0x0C);   // velocità del keyer
-            bool scope = Ic7300 && sp.BaudRate >= 57600;
+            bool scope = Ic7300 && (Ic705 || sp.BaudRate >= 57600);
             if (Ic7300)
             {
                 if (scope) { Send(0x27, 0x10, 0x01); Send(0x27, 0x11, 0x01); Trace?.Invoke($"{M}: scope via CI-V acceso a {sp.BaudRate} baud"); }

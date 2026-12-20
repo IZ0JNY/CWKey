@@ -226,7 +226,7 @@ namespace HfSunSdr.App
         {
             string c = new string((call ?? "").Trim().ToUpperInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray()).Trim('-');
             if (c.Length == 0) c = "NOCALL";
-            string r = (radio ?? "").Trim().ToLowerInvariant() switch { "mb1" => "MB1", "flex" => "Flex", "icom" => "Icom", "ic7300" => "IC-7300", "ftdx10" => "FTDX10", "thetis" => "Thetis", "tci" => "TCI", _ => "SunSDR" };
+            string r = (radio ?? "").Trim().ToLowerInvariant() switch { "mb1" => "MB1", "flex" => "Flex", "icom" => "Icom", "ic7300" => "IC-7300", "ic705" => "IC-705", "ftdx10" => "FTDX10", "thetis" => "Thetis", "tci" => "TCI", _ => "SunSDR" };
             if (HfSunSdr.Settings.AppSettings.Session.Length > 0) r += "_" + HfSunSdr.Settings.AppSettings.Session;   // più copie di CWKey: un registro per sessione
             return $"{HfSunSdr.Brand.FileName.ToLowerInvariant()}-log_{c}_{r}_{when:yyyy-MM-dd_HHmm}.txt";
         }
@@ -319,7 +319,7 @@ namespace HfSunSdr.App
         public static string SystemLine(Settings.AppSettings? s = null)
         {
             string ver = typeof(Engine).Assembly.GetName().Version?.ToString(3) ?? "?";
-            string radio = s == null ? "" : s.IsFtdx10 ? $" · FTDX10 CAT {(string.IsNullOrWhiteSpace(s.YaesuCatPort) ? "auto" : s.YaesuCatPort)} {s.YaesuBaud}" : s.IsIcom ? $" · {(s.IsIc7300 ? "IC-7300" : "Icom")} USB {(string.IsNullOrWhiteSpace(s.IcomPort) ? "auto" : s.IcomPort)}" : s.IsFlex ? $" · Flex {(string.IsNullOrWhiteSpace(s.FlexHost) ? "auto" : s.FlexHost)}" : $" · SunSDR TCI {s.TciHost}:{s.TciPort}";
+            string radio = s == null ? "" : s.IsFtdx10 ? $" · FTDX10 CAT {(string.IsNullOrWhiteSpace(s.YaesuCatPort) ? "auto" : s.YaesuCatPort)} {s.YaesuBaud}" : s.IsIcom ? $" · {(s.IsIc705 ? "IC-705" : s.IsIc7300 ? "IC-7300" : "Icom")} USB {(string.IsNullOrWhiteSpace(s.IcomPort) ? "auto" : s.IcomPort)}" : s.IsFlex ? $" · Flex {(string.IsNullOrWhiteSpace(s.FlexHost) ? "auto" : s.FlexHost)}" : $" · SunSDR TCI {s.TciHost}:{s.TciPort}";
             return $"{HfSunSdr.Brand.Name} {ver} · {System.Runtime.InteropServices.RuntimeInformation.OSDescription} · {System.Runtime.InteropServices.RuntimeInformation.OSArchitecture} · .NET {Environment.Version}{radio}";
         }
 
@@ -369,7 +369,7 @@ namespace HfSunSdr.App
                     () => new SoundInSource(l => { LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}"); LogToFile(l); }, Settings.AudioDevice),
                     (HfSunSdr.Yaesu.PttMode)Math.Clamp(Settings.YaesuPtt, 0, 3)) { KeyerMemory = Settings.YaesuKeyerMemory }
                 : Settings.IsIcom
-                ? new IcomClient(Settings.IcomPort, Settings.IsIc7300) { AudioDevice = Settings.AudioDevice, IqWanted = SkimmerOn ? Settings.IqRate : 0 }
+                ? new IcomClient(Settings.IcomPort, Settings.IsIc7300, Settings.IsIc705) { AudioDevice = Settings.AudioDevice, IqWanted = SkimmerOn ? Settings.IqRate : 0 }
                 : Settings.IsFlex
                 ? new HfSunSdr.Flex.FlexClient(Settings.FlexHost, Settings.FlexPort, Settings.FlexSlice, Settings.DaxChannel) { IqWanted = SkimmerOn ? Settings.IqRate : 0 }
                 : new TciClient(Settings.TciHost, Settings.TciPort, Settings.Receiver) { AudioWanted = true, IqWanted = SkimmerOn ? Settings.IqRate : 0 };

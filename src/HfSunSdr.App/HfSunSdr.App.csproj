@@ -22,7 +22,8 @@
     <AssemblyName Condition="'$(Edition)' == 'EESDR'">CWK-EESDR</AssemblyName>
     <AssemblyName Condition="'$(Edition)' == 'ICOM'">CWK-ICOM</AssemblyName>
     <AssemblyName Condition="'$(Edition)' == 'FLEX'">CWK-Flex</AssemblyName>
-    <AssemblyName Condition="'$(Edition)' != 'MB1' And '$(Edition)' != 'EESDR' And '$(Edition)' != 'ICOM' And '$(Edition)' != 'FLEX'">CWKey</AssemblyName>
+    <AssemblyName Condition="'$(Edition)' == 'IC705'">CWK-IC705</AssemblyName>
+    <AssemblyName Condition="'$(Edition)' != 'MB1' And '$(Edition)' != 'EESDR' And '$(Edition)' != 'ICOM' And '$(Edition)' != 'FLEX' And '$(Edition)' != 'IC705'">CWKey</AssemblyName>
     <RootNamespace>HfSunSdr.App</RootNamespace>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>

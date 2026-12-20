@@ -19,7 +19,13 @@
     <BaseOutputPath>bin-old\</BaseOutputPath>
   </PropertyGroup>
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-old/**;bin-old/**;obj-icom/**;bin-icom/**;obj-flex/**;bin-flex/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-old/**;bin-old/**;obj-icom/**;bin-icom/**;obj-flex/**;bin-flex/**;obj-ic705/**;bin-ic705/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <!-- CWK for IC-705 (dalla 1.4): solo Icom IC-705, è l'edizione ICOM con IC705 in più: dotnet publish ... -p:Edition=IC705 -->
+  <PropertyGroup Condition="'$(Edition)' == 'IC705'">
+    <DefineConstants>$(DefineConstants);ICOM;IC705</DefineConstants>
+    <BaseIntermediateOutputPath>obj-ic705\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-ic705\</BaseOutputPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Edition)' == 'ICOM'">
     <DefineConstants>$(DefineConstants);ICOM</DefineConstants>

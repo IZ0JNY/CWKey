@@ -36,6 +36,18 @@ namespace HfSunSdr
         public const bool IsSideEdition = true;
         /// <summary>Elenco delle radio ridotto ai SunSDR (prime due voci di AppSettings.RadioKeys).</summary>
         public const bool OnlyExpertSdr = true;
+#elif IC705
+        /// <summary>CWK for IC-705 (dalla 1.4): l'edizione ICOM con la sola Icom IC-705 (CI-V A4h e audio sul cavo USB, niente I/Q).</summary>
+        public const string Name = "CWK for IC-705";
+        public const bool IsMB1 = false;
+        public const string TagPrefix = "ic705-v";
+        public const string SettingsFolder = "HF-Sun-SDR";
+        public const string AdiFile = "cwkey.adi";
+        public const string OldAdiPath = "SunKey/sunkey.adi";
+        public const string FileName = "CWK-IC705";
+        public const string DocsFolder = "CWKey";
+        public const bool IsSideEdition = true;
+        public const bool OnlyExpertSdr = false;
 #elif ICOM
         public const string Name = "CWK for ICOM";
         public const bool IsMB1 = false;
@@ -95,6 +107,14 @@ namespace HfSunSdr
 #else
         public const bool OnlyIcom = false;
 #endif
+#if IC705
+        /// <summary>Solo IC-705: nei testi dell'IC-7300 (stessa via: CI-V e audio USB, scope via CI-V) il modello diventa IC-705.</summary>
+        public const bool OnlyIc705 = true;
+#else
+        public const bool OnlyIc705 = false;
+#endif
+        /// <summary>Testi scritti per l'IC-7300: nell'edizione IC-705 parlano dell'IC-705.</summary>
+        public static string M(string s) => OnlyIc705 ? s.Replace("IC-7300", "IC-705").Replace("[USB]", "[micro USB]") : s;
 #if FLEX
         public const bool OnlyFlex = true;
 #else
