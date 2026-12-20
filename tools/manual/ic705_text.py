@@ -9,11 +9,11 @@ TXT = {}
 # ------------------------------------------------------------------------------------------------ italiano
 L = 'it'
 TXT['it'] = dict(
-    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.6 — Manuale d'uso
+    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.6.1 — Manuale d'uso
 
 **Decodificatore, skimmer e keyer CW per Icom IC-705, IC-905 e IC-9700, con un solo cavo USB.**
 
-Versione 1.6 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
+Versione 1.6.1 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
 
 {_img(L, 'ic705-skimmer', "CWK for IC-705 / IC-905 / IC-9700 nella modalità Skimmer")}""",
     index='Indice',
@@ -193,6 +193,14 @@ Chi non usa transverter lascia **XVTR off** e non deve fare niente: CWK lavora c
 5. Per spegnere: **XVTR off**. Anche un tasto banda (2m, 70cm…) spegne il transverter, perché porta la radio su quella banda.
 
 {_img(L, 'ic9700-xvtr-elenco', "La tendina XVTR con i transverter preimpostati")}
+
+### Il transverter si accende solo sulla sua IF
+
+Il transverter si accende **solo se la radio è sulla sua IF**: per un transverter «(IF 144)» la radio deve essere sui 2 m, per uno «(IF 432)» sui 70 cm. Se la radio è su un'altra banda, il transverter **resta spento**: la tendina diventa **rossa**, accanto compare per esempio «spento: porta la radio sui 144 MHz», e la frequenza mostrata resta quella della radio. Quando porti la radio sull'IF, il transverter si accende da solo.
+
+{_img(L, 'ic9700-xvtr-if-sbagliata', "Transverter con IF 144 e radio sui 23 cm: resta spento")}
+
+CWK legge l'IF dal nome del transverter, quindi scrivila sempre tra parentesi, per esempio `10 GHz (IF 28) = 10340`. Se il nome non dice l'IF, il controllo non c'è.
 
 ### I transverter già pronti
 
@@ -391,11 +399,11 @@ Numero progressivo (`{{NR}}`), **Riporta a 001**, numeri tagliati (0 → T, 9 �
 # ------------------------------------------------------------------------------------------------ English
 L = 'en'
 TXT['en'] = dict(
-    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.6 — User manual
+    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.6.1 — User manual
 
 **CW decoder, skimmer and keyer for the Icom IC-705, IC-905 and IC-9700, with a single USB cable.**
 
-Version 1.6 · Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
+Version 1.6.1 · Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
 
 {_img(L, 'ic705-skimmer', "CWK for IC-705 / IC-905 / IC-9700 in Skimmer mode")}""",
     index='Contents',
@@ -575,6 +583,14 @@ If you use no transverter, leave **XVTR off** and do nothing: CWK works as with 
 5. To turn it off: **XVTR off**. A band button (2m, 70cm…) also turns the transverter off, because it takes the radio to that band.
 
 {_img(L, 'ic9700-xvtr-elenco', "The XVTR list with the preset transverters")}
+
+### The transverter turns on only on its IF
+
+The transverter turns on **only if the radio is on its IF**: for an "(IF 144)" transverter the radio must be on 2 m, for an "(IF 432)" one on 70 cm. If the radio is on another band, the transverter **stays off**: the list turns **red**, next to it you read for example "off: tune the radio to 144 MHz", and the frequency shown stays the radio's. When you take the radio to the IF, the transverter turns on by itself.
+
+{_img(L, 'ic9700-xvtr-if-sbagliata', "Transverter with IF 144 and radio on 23 cm: it stays off")}
+
+CWK reads the IF from the transverter name, so always write it in brackets, for example `10 GHz (IF 28) = 10340`. If the name does not say the IF, there is no check.
 
 ### The ready-made transverters
 

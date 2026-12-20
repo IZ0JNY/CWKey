@@ -1,8 +1,8 @@
-# CWK for IC-705 / IC-905 / IC-9700 1.6 — Manuale d'uso
+# CWK for IC-705 / IC-905 / IC-9700 1.6.1 — Manuale d'uso
 
 **Decodificatore, skimmer e keyer CW per Icom IC-705, IC-905 e IC-9700, con un solo cavo USB.**
 
-Versione 1.6 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
+Versione 1.6.1 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
 
 ![CWK for IC-705 / IC-905 / IC-9700 nella modalità Skimmer](manual/ic705/it/ic705-skimmer.png)
 
@@ -222,6 +222,14 @@ Chi non usa transverter lascia **XVTR off** e non deve fare niente: CWK lavora c
 5. Per spegnere: **XVTR off**. Anche un tasto banda (2m, 70cm…) spegne il transverter, perché porta la radio su quella banda.
 
 ![La tendina XVTR con i transverter preimpostati](manual/ic705/it/ic9700-xvtr-elenco.png)
+
+### Il transverter si accende solo sulla sua IF
+
+Il transverter si accende **solo se la radio è sulla sua IF**: per un transverter «(IF 144)» la radio deve essere sui 2 m, per uno «(IF 432)» sui 70 cm. Se la radio è su un'altra banda, il transverter **resta spento**: la tendina diventa **rossa**, accanto compare per esempio «spento: porta la radio sui 144 MHz», e la frequenza mostrata resta quella della radio. Quando porti la radio sull'IF, il transverter si accende da solo.
+
+![Transverter con IF 144 e radio sui 23 cm: resta spento](manual/ic705/it/ic9700-xvtr-if-sbagliata.png)
+
+CWK legge l'IF dal nome del transverter, quindi scrivila sempre tra parentesi, per esempio `10 GHz (IF 28) = 10340`. Se il nome non dice l'IF, il controllo non c'è.
 
 ### I transverter già pronti
 
