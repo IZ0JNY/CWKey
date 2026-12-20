@@ -1908,14 +1908,23 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                 };
 
-                upperTools.Children.Add(new TextBlock
+                var dxClusterButton = new Button
                 {
-                    Text = "TOOLS",
+                    Content = "DX Cluster",
                     FontSize = 11,
-                    FontWeight = FontWeight.Bold,
-                    Foreground = new SolidColorBrush(Color.FromRgb(145, 190, 220)),
+                    Padding = new Thickness(3, 1),
+                    Margin = new Thickness(0, 0, 3, 0),
+                    Foreground = ClusterTextBrush,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    HorizontalContentAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
-                });
+                };
+
+                ToolTip.SetTip(dxClusterButton,
+                    "Open DX Cluster spot list");
+
+                dxClusterButton.Click += (_, _) => OpenDxClusterWindow();
+                upperTools.Children.Add(dxClusterButton);
 
                 skBar.Children.Remove(_modeHostSkim);
                 _modeHostSkim.Margin = new Thickness(0);
@@ -2509,6 +2518,212 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             // lo skimmer si accende aprendo la sua scheda e poi resta acceso anche nella decodifica e nelle macro:
             // l'elenco, gli spot verdi e i 599 continuano ad arrivare. Si spegne solo con il suo tasto.
             if (tab == 1 && !_engine.SkimmerOn) SetSkimmerOn(true);
+        }
+
+        private Window? _dxClusterWindow;
+
+        private void OpenDxClusterWindow()
+        {
+            if (_dxClusterWindow is { } existing)
+            {
+                existing.Activate();
+                return;
+            }
+
+            var win = new Window
+            {
+                Title = "CWK - DX Cluster",
+                Width = 800,
+                Height = 420,
+                MinWidth = 600,
+                MinHeight = 250,
+                Topmost = true,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner
+            };
+
+            var status = new TextBlock
+            {
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(6, 4)
+            };
+
+            var connect = new Button
+            {
+                Content = "Connect",
+                Padding = new Thickness(8, 3)
+            };
+
+            var topmost = new CheckBox
+            {
+                Content = "Always on top",
+                IsChecked = true
+            };
+
+            topmost.Click += (_, _) =>
+                win.Topmost = topmost.IsChecked == true;
+
+            connect.Click += (_, _) =>
+            {
+                _s.ClusterOn = !_s.ClusterOn;
+                _cluster.IsChecked = _s.ClusterOn;
+                _dirty = true;
+                _engine.StartCluster();
+            };
+
+            var controls = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 8,
+                Margin = new Thickness(6)
+            };
+
+            controls.Children.Add(connect);
+            controls.Children.Add(topmost);
+            controls.Children.Add(status);
+
+            Grid MakeRow(string utc, string freq,
+                string call, string comment, string spotter,
+                bool header = false)
+            {
+                var row = new Grid
+                {
+                    ColumnDefinitions =
+                        new ColumnDefinitions("58,95,100,*,100"),
+                    MinWidth = 550,
+                    Margin = new Thickness(4, 1)
+                };
+
+                string[] values =
+                    { utc, freq, call, comment, spotter };
+
+                for (int i = 0; i < values.Length; i++)
+                {
+                    var cell = new TextBlock
+                    {
+                        Text = values[i],
+                        FontFamily = Mono,
+                        FontSize = 12,
+                        Margin = new Thickness(3, 1),
+                        TextTrimming = TextTrimming.CharacterEllipsis
+                    };
+
+                    if (header)
+                    {
+                        cell.FontWeight = FontWeight.Bold;
+                        cell.Foreground = Brushes.LightSkyBlue;
+                    }
+                    else if (i == 2)
+                    {
+                        cell.Foreground = Brushes.Gold;
+                        cell.FontWeight = FontWeight.Bold;
+                    }
+
+                    Grid.SetColumn(cell, i);
+                    row.Children.Add(cell);
+                }
+
+                return row;
+            }
+
+            var headerRow = MakeRow(
+                "RX UTC", "kHz", "CALL", "COMMENT", "SPOTTER", true);
+
+            var spots = new ListBox
+            {
+                FontFamily = Mono,
+                FontSize = 12
+            };
+
+            spots.ItemTemplate =
+                new FuncDataTemplate<HfSunSdr.Spots.ClusterSpot>((r, _) =>
+                {
+                    if (r == null) return new TextBlock();
+
+                    return MakeRow(
+                        r.Utc.ToString("HH:mm"),
+                        (r.FrequencyHz / 1000.0).ToString(
+                            "0.0##",
+                            System.Globalization.CultureInfo.InvariantCulture),
+                        r.Call, r.Comment, r.Spotter);
+                });
+
+            var panel = new DockPanel();
+
+            DockPanel.SetDock(controls, Dock.Top);
+            DockPanel.SetDock(headerRow, Dock.Top);
+
+            panel.Children.Add(controls);
+            panel.Children.Add(headerRow);
+            panel.Children.Add(spots);
+
+            win.Content = panel;
+
+            var previous =
+                new List<HfSunSdr.Spots.ClusterSpot>();
+
+            void RefreshSpots()
+            {
+                var cl = _engine.Cluster;
+
+                connect.Content =
+                    _s.ClusterOn ? "Disconnect" : "Connect";
+
+                if (cl == null)
+                {
+                    status.Text = "Cluster OFF";
+                    status.Foreground = Brushes.Gray;
+                    if (previous.Count != 0)
+                    {
+                        previous.Clear();
+                        spots.ItemsSource = null;
+                    }
+                    return;
+                }
+
+                var rows = cl.Spots(1000000, 60000000)
+                    .OrderByDescending(r => r.Utc)
+                    .ToList();
+
+                status.Text = cl.Connected
+                    ? $"Connected | {cl.Host}:{cl.Port} | {rows.Count} spots"
+                    : $"Waiting | {cl.Host}:{cl.Port}";
+
+                status.Foreground = cl.Connected
+                    ? Brushes.LightGreen : Brushes.Orange;
+
+                ToolTip.SetTip(status, cl.Status);
+
+                if (spots.IsPointerOver && previous.Count > 0)
+                    return;
+
+                if (!previous.SequenceEqual(rows))
+                {
+                    previous = rows;
+                    spots.ItemsSource = rows;
+                }
+            }
+
+            var timer = new Avalonia.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(1)
+            };
+
+            timer.Tick += (_, _) => RefreshSpots();
+
+            win.Closed += (_, _) =>
+            {
+                timer.Stop();
+
+                if (ReferenceEquals(_dxClusterWindow, win))
+                    _dxClusterWindow = null;
+            };
+
+            _dxClusterWindow = win;
+
+            RefreshSpots();
+            timer.Start();
+            win.Show(this);
         }
 
         private void SetSkimmerOn(bool on)
