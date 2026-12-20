@@ -725,13 +725,13 @@ public static class Manual
             Save(w, dir, radio + "-banda-" + lb);
         }
         // transverter dei 10 GHz con la radio sui 2 m: frequenza vera = radio + 10224 MHz
-        if (radio == "ic9700")
+        if (radio is "ic9700" or "ic705")
         {
             foreach (var bt in System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))
                 if (bt.Content as string == "2m") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
             Run(1.5);
             var xs = F<AppSettings>(w, "_s");
-            xs.XvtrActive = "10 GHz (IF 144)"; xs.XvtrOn = true;
+            xs.XvtrBand = 2; xs.XvtrOn = true;
             Run(2);
             Info("XVTR 10 GHz");
             Save(w, dir, radio + "-xvtr-10ghz");
@@ -744,7 +744,7 @@ public static class Manual
             xs.XvtrOn = true; Run(2);
             Info("XVTR IF sbagliata (radio 1296)");
             Save(w, dir, radio + "-xvtr-if-sbagliata");
-            var set = new SettingsWindow(xs); set.Show(); Run(0.5); set.Height = 700; Run(0.3);
+            xs.IcomPort = "COM4"; var set = new SettingsWindow(xs); set.Show(); Run(0.5); set.Height = 700; Run(0.3);
             var tc = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<TabControl>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(set)));
             tc.SelectedIndex = 1; Run(0.4);
             Save(set, dir, radio + "-xvtr-impostazioni"); set.Close();

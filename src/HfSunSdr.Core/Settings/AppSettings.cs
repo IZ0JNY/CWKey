@@ -65,43 +65,31 @@ namespace HfSunSdr.Settings
         public int YaesuKeyerMemory { get; set; } = 1;
         /// <summary>FTDX10 / IC-7300: scheda audio della radio ("" = automatica: preferisce «USB Audio CODEC»).</summary>
         public string AudioDevice { get; set; } = "";
-        /// <summary>Transverter (CWK for IC-705 / IC-905 / IC-9700): una riga per transverter, «nome = oscillatore locale in MHz». Frequenza vera = radio + oscillatore.</summary>
-        public string Transverters { get; set; } = "1,2 GHz (IF 144) = 1152\n1,2 GHz (IF 432) = 864\n5,7 GHz (IF 144) = 5616\n5,7 GHz (IF 432) = 5328\n10 GHz (IF 144) = 10224\n10 GHz (IF 432) = 9936\n24 GHz (IF 144) = 23904\n24 GHz (IF 432) = 23616\n47 GHz (IF 144) = 46944\n47 GHz (IF 432) = 46656\n76 GHz (IF 144) = 75888\n76 GHz (IF 432) = 75600";
-        /// <summary>Transverter scelto in ⚙ › Connessione (nome di una riga di Transverters).</summary>
-        public string XvtrActive { get; set; } = "10 GHz (IF 144)";
-        /// <summary>Tasto XVTR acceso: il transverter scelto è in uso.</summary>
+        /// <summary>Bande dei transverter (CWK for IC-705 / IC-905 / IC-9700): per ognuna un offset (oscillatore locale, MHz) che ognuno scrive come vuole in ⚙ › Connessione, e l'IF.</summary>
+        public static readonly string[] XvtrBandNames = { "1,2 GHz", "5,7 GHz", "10 GHz", "24 GHz", "47 GHz", "76 GHz", "122 GHz", "134 GHz", "241 GHz" };
+        public static readonly double[] XvtrBandMHz = { 1296, 5760, 10368, 24048, 47088, 76032, 122250, 134928, 241920 };
+        /// <summary>Offset suggerito: inizio banda CW − IF (per esempio 10368 − 144 = 10224).</summary>
+        public static double XvtrSuggested(int band, int ifMHz) => XvtrBandMHz[Math.Clamp(band, 0, XvtrBandMHz.Length - 1)] - ifMHz;
+        public double[] XvtrLo { get; set; } = { 1152, 5616, 10224, 23904, 46944, 75888, 122106, 134784, 241776 };
+        public int[] XvtrIf { get; set; } = { 144, 144, 144, 144, 144, 144, 144, 144, 144 };
+        /// <summary>Banda del tasto XVTR (indice in XvtrBandNames), scelta in ⚙ › Connessione.</summary>
+        public int XvtrBand { get; set; } = 2;
+        /// <summary>Tasto XVTR acceso.</summary>
         public bool XvtrOn { get; set; }
-        /// <summary>Le righe di Transverters lette: nome e oscillatore locale in Hz (le righe sbagliate si saltano).</summary>
-        public static System.Collections.Generic.List<(string Name, long LoHz)> ParseTransverters(string? text)
-        {
-            var list = new System.Collections.Generic.List<(string, long)>();
-            foreach (var raw in (text ?? "").Replace("\r", "").Split('\n'))
-            {
-                int eq = raw.LastIndexOf('=');
-                if (eq <= 0) continue;
-                string name = raw[..eq].Trim(), num = raw[(eq + 1)..].Trim().Replace(" ", "").Replace("MHz", "", StringComparison.OrdinalIgnoreCase);
-                if (name.Length == 0 || !double.TryParse(num.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double mhz) || mhz <= 0 || mhz > 300000) continue;
-                list.Add((name, (long)Math.Round(mhz * 1e6)));
-            }
-            return list;
-        }
-        /// <summary>IF del transverter in uso, in Hz, letta dal nome («10 GHz (IF 144)» → 144 MHz); 0 = non scritta (nessun controllo).</summary>
-        /// <summary>IF ammesse per il tasto XVTR (Ivan): 144 e 432 MHz su tutte le radio, 28 MHz solo sull'IC-705 (l'unica con l'HF).</summary>
+        int Xb => Math.Clamp(XvtrBand, 0, XvtrBandNames.Length - 1);
+        public double XvtrLoMHz => XvtrLo != null && Xb < XvtrLo.Length && XvtrLo[Xb] > 0 ? XvtrLo[Xb] : XvtrSuggested(Xb, XvtrIfMHz);
+        public int XvtrIfMHz => XvtrIf != null && Xb < XvtrIf.Length && XvtrIf[Xb] > 0 ? XvtrIf[Xb] : 144;
+        /// <summary>IF ammesse per il tasto XVTR (Ivan): solo 144 e 432 MHz (2 m e 70 cm), su tutte le radio.</summary>
         public static bool XvtrIfAllowed(long ifHz, bool ic705)
         {
             string b = HfSunSdr.Logging.Adif.Band(ifHz);
-            return b == "2m" || b == "70cm" || (ic705 && b == "10m");
+            return b == "2m" || b == "70cm";
         }
-        public long XvtrIfHz
-        {
-            get
-            {
-                var m = System.Text.RegularExpressions.Regex.Match(XvtrActive ?? "", @"IF\s*([0-9]+(?:[.,][0-9]+)?)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                return m.Success && double.TryParse(m.Groups[1].Value.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double mhz) && mhz > 0 ? (long)Math.Round(mhz * 1e6) : 0;
-            }
-        }
-        /// <summary>Oscillatore locale del transverter in uso, in Hz (0 = nessuno).</summary>
-        public long XvtrOffsetHz { get { if (!XvtrOn) return 0; foreach (var (n, lo) in ParseTransverters(Transverters)) if (string.Equals(n, XvtrActive, StringComparison.OrdinalIgnoreCase)) return lo; return 0; } }
+        public long XvtrIfHz => XvtrIfMHz * 1_000_000L;
+        /// <summary>Offset in uso, in Hz (0 = tasto XVTR spento).</summary>
+        public long XvtrOffsetHz => XvtrOn && XvtrLoMHz > 0 && XvtrLoMHz < 300000 ? (long)Math.Round(XvtrLoMHz * 1e6) : 0;
+        /// <summary>Testo dell'offset, per esempio «10223,995 MHz (IF 144)».</summary>
+        public string XvtrLabel => $"{XvtrBandNames[Xb]} +{XvtrLoMHz.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)} MHz (IF {XvtrIfMHz})";
         /// <summary>Radio con IQ o TCI: non il FTDX10.</summary>
         public bool IsTciRadio => !IsFlex && !IsIcom && !IsFtdx10;
         /// <summary>La porta CAT per l'amplificatore lavora solo con la radio MB1 scelta e la porta accesa.</summary>

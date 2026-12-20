@@ -915,7 +915,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     new DispatcherTimer(TimeSpan.FromMilliseconds(250),
                         DispatcherPriority.Background, (_, _) =>
                     {
-                        if (HfSunSdr.Brand.OnlyIc705) button.IsVisible = _s.IsIc9700 ? ForIc9700(hz) : _s.IsIc905 ? ForIc905(hz) : ForIc705(hz);
+                        // con XVTR acceso restano solo i tasti delle IF (2m, 70cm), per fare posto ai tasti dei transverter
+                        if (HfSunSdr.Brand.OnlyIc705) button.IsVisible = (_s.IsIc9700 ? ForIc9700(hz) : _s.IsIc905 ? ForIc905(hz) : ForIc705(hz)) && (!_s.XvtrOn || HfSunSdr.Logging.Adif.Band(hz) is "2m" or "70cm");
                         button.Background = _engine.Tci?.Ready == true
                             && string.Equals(CurrentBand(), bandName, StringComparison.OrdinalIgnoreCase)
                             ? activeBrush : normalBrush;
@@ -928,12 +929,28 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 // Acceso, la frequenza mostrata, loggata e sintonizzata è quella vera (radio + oscillatore locale)
                 if (HfSunSdr.Brand.OnlyIc705)
                 {
-                    var xv = new Button { Content = "XVTR", FontSize = 11, Width = 50, Padding = new Thickness(4, 1), HorizontalContentAlignment = HorizontalAlignment.Center,
+                    var xv = new Button { Content = "XVTR", FontSize = 11, MinWidth = 50, Padding = new Thickness(4, 1), HorizontalContentAlignment = HorizontalAlignment.Center,
                         Foreground = new SolidColorBrush(Color.FromRgb(190, 215, 235)), BorderBrush = new SolidColorBrush(Color.FromRgb(64, 92, 116)) };
                     var xvOn = new SolidColorBrush(Color.FromRgb(190, 110, 20));
                     var xvOffBrush = new SolidColorBrush(Color.FromRgb(36, 60, 82));
                     var xvWrong = new SolidColorBrush(Color.FromRgb(150, 30, 30));
                     xv.Background = xvOffBrush;
+                    // XVTR acceso: accanto compaiono i tasti delle bande dei transverter (offset in ⚙ › Connessione); quello in uso si illumina
+                    var xvBands = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, IsVisible = _s.XvtrOn };
+                    var xvBtn = new Button[HfSunSdr.Settings.AppSettings.XvtrBandNames.Length];
+                    for (int i = 0; i < xvBtn.Length; i++)
+                    {
+                        int b = i;
+                        xvBtn[i] = new Button { Content = HfSunSdr.Settings.AppSettings.XvtrBandNames[i].Replace(" GHz", "G"), FontSize = 11, MinWidth = 34, Padding = new Thickness(4, 1), HorizontalContentAlignment = HorizontalAlignment.Center,
+                            Foreground = new SolidColorBrush(Color.FromRgb(190, 215, 235)), BorderBrush = new SolidColorBrush(Color.FromRgb(64, 92, 116)), Background = xvOffBrush };
+                        xvBtn[i].Click += (_, _) =>
+                        {
+                            _s.XvtrBand = b; _dirty = true;
+                            _afcHold = DateTime.UtcNow.AddSeconds(3);
+                            SelfQsy();
+                        };
+                        xvBands.Children.Add(xvBtn[i]);
+                    }
                     xv.Click += (_, _) =>
                     {
                         _s.XvtrOn = !_s.XvtrOn; _dirty = true;
@@ -946,7 +963,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         long lo = _s.XvtrOffsetHz;
                         // il transverter si accende solo con la radio sulla sua IF (stessa banda): altrimenti resta spento e il tasto è rosso
                         long ifHz = _s.XvtrIfHz;
-                        // IF ammesse: 144 e 432 su tutte, 28 MHz solo sull'IC-705
+                        // IF ammesse: solo 144 e 432 MHz
                         bool wrongIf = lo != 0 && !HfSunSdr.Settings.AppSettings.XvtrIfAllowed(ifHz, _s.IsIc705);
                         if (!wrongIf && lo != 0 && ifHz > 0 && _engine.Tci is IcomClient ir && ir.Ready && ir.FreqA > 0)
                         {
@@ -955,19 +972,28 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         }
                         long use = wrongIf ? 0 : lo;
                         if (_engine.Tci is IcomClient ic && ic.XvtrOffset != use) ic.XvtrOffset = use;
-                        xv.Background = wrongIf ? xvWrong : use != 0 ? xvOn : xvOffBrush;
-                        string name = string.IsNullOrWhiteSpace(_s.XvtrActive) ? "—" : _s.XvtrActive;
+                        xv.Background = _s.XvtrOn ? xvOn : xvOffBrush; // XVTR acceso = arancione; il rosso (IF sbagliata) va sul tasto della banda
+                        xvBands.IsVisible = _s.XvtrOn;
+                        for (int i = 0; i < xvBtn.Length; i++)
+                        {
+                            var probe = new HfSunSdr.Settings.AppSettings { XvtrLo = _s.XvtrLo, XvtrIf = _s.XvtrIf, XvtrBand = i };
+                            var bb = i == _s.XvtrBand ? (wrongIf ? xvWrong : xvOn) : xvOffBrush;
+                            if (xvBtn[i].Background != bb) xvBtn[i].Background = bb;
+                            ToolTip.SetTip(xvBtn[i], probe.XvtrLabel);
+                        }
+                        string name = _s.XvtrLabel;
                         string t = wrongIf
                             ? Lang.T($"XVTR {name}: spento, porta la radio sui {ifHz / 1e6:0.###} MHz", $"XVTR {name}: off, tune the radio to {ifHz / 1e6:0.###} MHz", $"XVTR {name}: apagado, lleva la radio a {ifHz / 1e6:0.###} MHz", $"XVTR {name} : éteint, mettez la radio sur {ifHz / 1e6:0.###} MHz", $"XVTR {name}: выключен, переведите трансивер на {ifHz / 1e6:0.###} МГц", $"XVTR {name}: aus, Funkgerät auf {ifHz / 1e6:0.###} MHz stellen")
-                            : Lang.T($"Transverter {name}: un clic lo accende o lo spegne. Acceso, CWK mostra, logga e sintonizza la frequenza vera (radio + oscillatore). Si sceglie in ⚙ › Connessione › Transverter",
-                                     $"Transverter {name}: one click turns it on or off. On, CWK shows, logs and tunes the real frequency (radio + oscillator). Choose it in ⚙ › Connection › Transverters",
-                                     $"Transverter {name}: un clic lo enciende o lo apaga. Encendido, CWK muestra, registra y sintoniza la frecuencia real (radio + oscilador). Se elige en ⚙ › Conexión › Transverters",
-                                     $"Transverter {name} : un clic l'active ou le désactive. Activé, CWK affiche, enregistre et accorde la vraie fréquence (radio + oscillateur). À choisir dans ⚙ › Connexion › Transverters",
-                                     $"Трансвертер {name}: щелчок включает или выключает. Включён — CWK показывает, записывает и настраивает реальную частоту (трансивер + гетеродин). Выбирается в ⚙ › Подключение › Трансвертеры",
-                                     $"Transverter {name}: ein Klick schaltet ein oder aus. Ein: CWK zeigt, loggt und stimmt die echte Frequenz ab (Funkgerät + Oszillator). Auswahl in ⚙ › Verbindung › Transverter");
+                            : Lang.T($"Transverter {name}: un clic lo accende o lo spegne; acceso, accanto scegli la banda (1,2G … 241G). Acceso, CWK mostra, logga e sintonizza la frequenza vera (radio + oscillatore). L'offset si imposta in ⚙ › Connessione",
+                                     $"Transverter {name}: one click turns it on or off; when on, pick the band next to it (1,2G … 241G). On, CWK shows, logs and tunes the real frequency (radio + oscillator). Set the offset in ⚙ › Connection",
+                                     $"Transverter {name}: un clic lo enciende o lo apaga; encendido, al lado eliges la banda (1,2G … 241G). Encendido, CWK muestra, registra y sintoniza la frecuencia real (radio + oscilador). El offset se ajusta en ⚙ › Conexión",
+                                     $"Transverter {name} : un clic l'active ou le désactive ; activé, choisissez la bande à côté (1,2G … 241G). Activé, CWK affiche, enregistre et accorde la vraie fréquence (radio + oscillateur). L'offset se règle dans ⚙ › Connexion",
+                                     $"Трансвертер {name}: щелчок включает или выключает; при включении рядом выбирается диапазон (1,2G … 241G). Включён — CWK показывает, записывает и настраивает реальную частоту (трансивер + гетеродин). Смещение задаётся в ⚙ › Подключение",
+                                     $"Transverter {name}: ein Klick schaltet ein oder aus; eingeschaltet daneben das Band wählen (1,2G … 241G). Ein: CWK zeigt, loggt und stimmt die echte Frequenz ab (Funkgerät + Oszillator). Offset in ⚙ › Verbindung");
                         if (t != tip) { tip = t; ToolTip.SetTip(xv, t); }
                     }).Start();
                     bandRow.Children.Add(xv);
+                    bandRow.Children.Add(xvBands);
                 }
 
                 var spanRow = new StackPanel
