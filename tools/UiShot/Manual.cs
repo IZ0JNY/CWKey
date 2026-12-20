@@ -640,10 +640,10 @@ public static class Manual
     }
 
     /// <summary>Prova dell'IC-7300 con una radio finta (porta COM pty) e audio da un file (CWKEY_TEST_AUDIO): UiShot ic7300sim cartella porta</summary>
-    public static void SimIc7300(string dir, string port, string radio = "ic7300")
+    public static void SimIc7300(string dir, string port, string radio = "ic7300", string lang = "it")
     {
         Directory.CreateDirectory(dir);
-        Lang.English = false;
+        Lang.Code = lang;
         AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
         // impostazioni e prima apertura con l'IC-7300 scelto (la nota sul limite)
         {
