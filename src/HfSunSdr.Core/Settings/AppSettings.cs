@@ -83,6 +83,15 @@ namespace HfSunSdr.Settings
             }
             return list;
         }
+        /// <summary>IF del transverter in uso, in Hz, letta dal nome («10 GHz (IF 144)» → 144 MHz); 0 = non scritta (nessun controllo).</summary>
+        public long XvtrIfHz
+        {
+            get
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(XvtrActive ?? "", @"IF\s*([0-9]+(?:[.,][0-9]+)?)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                return m.Success && double.TryParse(m.Groups[1].Value.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double mhz) && mhz > 0 ? (long)Math.Round(mhz * 1e6) : 0;
+            }
+        }
         /// <summary>Oscillatore locale del transverter in uso, in Hz (0 = nessuno).</summary>
         public long XvtrOffsetHz { get { foreach (var (n, lo) in ParseTransverters(Transverters)) if (string.Equals(n, XvtrActive, StringComparison.OrdinalIgnoreCase)) return lo; return 0; } }
         /// <summary>Radio con IQ o TCI: non il FTDX10.</summary>

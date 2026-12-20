@@ -740,6 +740,12 @@ public static class Manual
             Info("XVTR clic 10368.100");
             foreach (var cb in System.Linq.Enumerable.ToList(System.Linq.Enumerable.OfType<Avalonia.Controls.ComboBox>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w))))
                 if (cb.SelectedItem is string si && si.StartsWith("10 GHz")) { cb.IsDropDownOpen = true; Run(0.6); Save(w, dir, radio + "-xvtr-elenco"); cb.IsDropDownOpen = false; }
+            // radio sui 23 cm: il transverter con IF 144 non si accende
+            xs.XvtrActive = ""; Run(1);
+            _ = eng.Tci!.SetFreqAAsync(1_296_050_000); Run(1.5);
+            xs.XvtrActive = "10 GHz (IF 144)"; Run(2);
+            Info("XVTR IF sbagliata (radio 1296)");
+            Save(w, dir, radio + "-xvtr-if-sbagliata");
             var set = new SettingsWindow(xs); set.Show(); Run(0.5); set.Height = 700; Run(0.3);
             var tc = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<TabControl>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(set)));
             tc.SelectedIndex = 1; Run(0.4);

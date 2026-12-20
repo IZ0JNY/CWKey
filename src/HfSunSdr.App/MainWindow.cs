@@ -939,6 +939,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     bool filling = false;
                     var xvOn = new SolidColorBrush(Color.FromRgb(150, 90, 20));
                     var xvOffBrush = new SolidColorBrush(Color.FromRgb(36, 60, 82));
+                    var xvWrong = new SolidColorBrush(Color.FromRgb(140, 30, 30));
+                    var xvNote = new TextBlock { FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(255, 140, 120)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), IsVisible = false };
                     void Fill()
                     {
                         var items = new System.Collections.Generic.List<string> { offText };
@@ -967,10 +969,22 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         if (key != shown) { shown = key; Fill(); }
                         long lo = _s.XvtrOffsetHz;
                         if (lo == 0 && _s.XvtrActive != "") { _s.XvtrActive = ""; _dirty = true; }
-                        if (_engine.Tci is IcomClient ic && ic.XvtrOffset != lo) ic.XvtrOffset = lo;
-                        xv.Background = lo != 0 ? xvOn : xvOffBrush;
+                        // il transverter si accende solo con la radio sulla sua IF (stessa banda): altrimenti resta spento e lo dice
+                        long ifHz = _s.XvtrIfHz;
+                        bool wrongIf = false;
+                        if (lo != 0 && ifHz > 0 && _engine.Tci is IcomClient ir && ir.Ready && ir.FreqA > 0)
+                        {
+                            long radioHz = ir.FreqA - ir.XvtrOffset;
+                            wrongIf = HfSunSdr.Logging.Adif.Band(radioHz) != HfSunSdr.Logging.Adif.Band(ifHz) || HfSunSdr.Logging.Adif.Band(ifHz) == "";
+                        }
+                        long use = wrongIf ? 0 : lo;
+                        if (_engine.Tci is IcomClient ic && ic.XvtrOffset != use) ic.XvtrOffset = use;
+                        xv.Background = wrongIf ? xvWrong : use != 0 ? xvOn : xvOffBrush;
+                        xvNote.IsVisible = wrongIf;
+                        if (wrongIf) xvNote.Text = Lang.T($"spento: porta la radio sui {ifHz / 1e6:0.###} MHz", $"off: tune the radio to {ifHz / 1e6:0.###} MHz", $"apagado: lleva la radio a {ifHz / 1e6:0.###} MHz", $"éteint : mettez la radio sur {ifHz / 1e6:0.###} MHz", $"выключен: переведите трансивер на {ifHz / 1e6:0.###} МГц", $"aus: Funkgerät auf {ifHz / 1e6:0.###} MHz stellen");
                     }).Start();
                     bandRow.Children.Add(xv);
+                    bandRow.Children.Add(xvNote);
                 }
 
                 var spanRow = new StackPanel
@@ -1012,7 +1026,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     Margin = new Thickness(6, 0, 6, 3)
                 };
 
-                bandRow.Width = HfSunSdr.Brand.OnlyIc705 ? 760 : 480;
+                bandRow.Width = HfSunSdr.Brand.OnlyIc705 ? 900 : 480;
                 controlRow.Children.Add(bandRow);
                 spanRow.Margin = new Thickness(16, 0, 0, 0);
                 controlRow.Children.Add(spanRow);
