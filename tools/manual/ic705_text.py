@@ -13,7 +13,7 @@ TXT['it'] = dict(
 
 **Decodificatore, skimmer e keyer CW per Icom IC-705, IC-905 e IC-9700, con un solo cavo USB.**
 
-Versione 1.6 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
+Versione 1.6 · Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
 
 {_img(L, 'ic705-skimmer', "CWK for IC-705 / IC-905 / IC-9700 nella modalità Skimmer")}""",
     index='Indice',
@@ -101,7 +101,7 @@ Se hai cambiato l'indirizzo CI-V non serve rimetterlo: CWK trova la radio anche 
 
 ### I tasti delle bande dell'IC-705
 
-Sotto la frequenza, la riga **RX BAND** porta la radio all'inizio del segmento CW della banda con un clic: **160m, 80m, 40m, 30m, 20m, 17m, 15m, 12m, 10m, 6m, 2m** (144.050) e **70cm** (432.050). Il tasto della banda in cui sei è illuminato.
+Sotto la frequenza, la riga **RX BAND** cambia banda con un clic: **160m, 80m, 40m, 30m, 20m, 17m, 15m, 12m, 10m, 6m, 2m** e **70cm**. Ogni tasto **torna all'ultima frequenza che hai usato su quella banda**; la prima volta va all'inizio esatto della banda (1810, 3500, 7000, 10100, 14000, 18068, 21000, 24890, 28000, 50000, 144000, 432000 kHz). Il tasto della banda in cui sei è illuminato.
 
 {_img(L, 'ic705-banda-70cm', "I tasti delle bande con l'IC-705, sui 70 cm")}
 
@@ -139,7 +139,7 @@ Windows vede due porte COM, **IC-905 Serial Port A (CI-V)** e **IC-905 Serial Po
 
 ### I tasti delle bande dell'IC-905
 
-Con l'IC-905 la riga **RX BAND** mostra solo le sue bande, all'inizio del segmento CW: **2m** (144.050), **70cm** (432.050), **23cm** (1296.050), **13cm** (2320.050), **6cm** (5760.050) e **3cm** (10368.050). Il tasto **3cm** funziona solo se nella radio c'è l'unità dei 10 GHz (CX-10G).
+Con l'IC-905 la riga **RX BAND** mostra solo le sue bande: **2m**, **70cm**, **23cm**, **13cm**, **6cm** e **3cm**. Ogni tasto torna all'ultima frequenza usata su quella banda; la prima volta va all'inizio esatto (144.000, 432.000, 1296.000, 2320.000, 5760.000, 10368.000). Il tasto **3cm** funziona solo se nella radio c'è l'unità dei 10 GHz (CX-10G).
 
 {_img(L, 'ic905-banda-3cm', "I tasti delle bande con l'IC-905, sui 10 GHz")}
 
@@ -175,12 +175,12 @@ CWK segue la banda **Main** (quella selezionata). La velocità della porta USB l
 
 ### I tasti delle bande dell'IC-9700
 
-Con l'IC-9700 la riga **RX BAND** mostra **2m** (144.050), **70cm** (432.050) e **23cm** (1296.050). Accanto c'è il tasto **XVTR** per i transverter (capitolo {{c:xvtr}}).
+Con l'IC-9700 la riga **RX BAND** mostra **2m**, **70cm** e **23cm** (la prima volta 144.000, 432.000, 1296.000, poi l'ultima frequenza usata). Accanto c'è il tasto **XVTR** per i transverter (capitolo {{c:xvtr}}).
 
 {_img(L, 'ic9700-banda-23cm', "I tasti delle bande con l'IC-9700, sui 23 cm")}
 """),
     xvtr=("CWK per microondisti: i transverter", f"""
-Questa è anche la versione di CWK **per microondisti**, con gli **offset dei transverter**. Se usi la radio come **frequenza intermedia (IF)** di un transverter, CWK mostra la **frequenza vera**. Per esempio, con il transverter dei 10 GHz e la radio su 144,050 MHz, CWK mostra **10368,050 MHz**.
+Questa è anche la versione di CWK **per microondisti**, con gli **offset dei transverter**. Se usi la radio come **frequenza intermedia (IF)** di un transverter, CWK mostra la **frequenza vera**. Per esempio, con il transverter dei 10 GHz e la radio su 144,000 MHz, CWK mostra **10368,000 MHz**.
 
 Chi non usa transverter lascia il tasto **XVTR** spento e non deve fare niente: CWK lavora come con qualunque IC-705, IC-905 o IC-9700.
 
@@ -188,12 +188,12 @@ Chi non usa transverter lascia il tasto **XVTR** spento e non deve fare niente: 
 
 1. Porta la radio sull'IF del transverter: **2 m (144)** o **70 cm (432)**.
 2. Premi il tasto **XVTR** nella riga **RX BAND**. Diventa **arancione** e accanto compaiono i tasti delle bande dei tuoi transverter, cioè quelle spuntate in **⚙ › Connessione** (di serie solo **10G**; possibili 1,2G 2,4G 5,7G 10G 24G 47G 76G 122G 134G 241G).
-3. Clicca la banda del transverter che usi, per esempio **10G**. Anche lei diventa **arancione** e CWK porta la radio sull'IF all'inizio CW della banda: con 10G e offset 10224 la radio va su 144,050 e CWK mostra 10368,050. Se sui 2 m hai più transverter (per esempio 10, 24 e 47 GHz), passi dall'uno all'altro con un clic.
-4. Da quel momento la frequenza è quella vera **ovunque in CWK**: in alto, nello skimmer, negli spot, nel log e nel cluster. Sulla radio continui a vedere la frequenza di IF (per esempio 144,050).
+3. Clicca la banda del transverter che usi, per esempio **10G**. Anche lei diventa **arancione** e CWK porta la radio sull'IF: la prima volta all'inizio esatto della banda (con 10G e offset 10224 la radio va su 144,000 e CWK mostra 10368,000), poi all'ultima frequenza che hai usato su quel transverter. Se sui 2 m hai più transverter (per esempio 10, 24 e 47 GHz), passi dall'uno all'altro con un clic.
+4. Da quel momento la frequenza è quella vera **ovunque in CWK**: in alto, nello skimmer, negli spot, nel log e nel cluster. Sulla radio continui a vedere la frequenza di IF (per esempio 144,000).
 5. Quando clicchi una stazione, uno spot o la frequenza, CWK **toglie da solo l'offset** e manda alla radio la frequenza di IF. Tu vedi e clicchi sempre la frequenza vera.
 6. Per spegnere premi di nuovo **XVTR**. Anche un tasto banda della radio (2m, 70cm…) spegne il transverter.
 
-{_img(L, 'ic705-xvtr-10ghz', "XVTR acceso sui 10 GHz: radio su 144,050, CWK mostra 10368,050")}
+{_img(L, 'ic705-xvtr-10ghz', "XVTR acceso sui 10 GHz: radio su 144,000, CWK mostra 10368,000")}
 
 ### Il transverter si accende solo sulla sua IF
 
@@ -396,7 +396,7 @@ Numero progressivo (`{{NR}}`), **Riporta a 001**, numeri tagliati (0 → T, 9 �
              (r"`cwkey-log_IZ0JNY_Icom_", "`cwkey-log_IZ0JNY_IC-705_"),
              (r", i cambi di stato della radio e l'IQ ricevuto ogni minuto", " e i cambi di stato della radio")],
     },
-    foot="CWK è fornito senza garanzie. Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM (parti da IP-TRX-CTRL). DeepCW è di e04 (licenza MIT, <https://github.com/e04/web-deep-cw-decoder>). cty.dat è di AD1C (<https://www.country-files.com>). Le schermate di CWK for IC-705 / IC-905 / IC-9700 sono fatte con una radio simulata; alcuni ritagli vengono dalle altre versioni di CWK e possono avere piccole differenze. Per domande e problemi contattaci: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · gruppo Telegram <https://t.me/CWKeySupport>",
+    foot="CWK è fornito senza garanzie. Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL, con IC8TEM (parti da IP-TRX-CTRL). DeepCW è di e04 (licenza MIT, <https://github.com/e04/web-deep-cw-decoder>). cty.dat è di AD1C (<https://www.country-files.com>). Le schermate di CWK for IC-705 / IC-905 / IC-9700 sono fatte con una radio simulata; alcuni ritagli vengono dalle altre versioni di CWK e possono avere piccole differenze. Per domande e problemi contattaci: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · gruppo Telegram <https://t.me/CWKeySupport>",
 )
 
 # ------------------------------------------------------------------------------------------------ English
@@ -406,7 +406,7 @@ TXT['en'] = dict(
 
 **CW decoder, skimmer and keyer for the Icom IC-705, IC-905 and IC-9700, with a single USB cable.**
 
-Version 1.6 · Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
+Version 1.6 · Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
 
 {_img(L, 'ic705-skimmer', "CWK for IC-705 / IC-905 / IC-9700 in Skimmer mode")}""",
     index='Contents',
@@ -494,7 +494,7 @@ If you changed the CI-V address you do not need to set it back: CWK finds the ra
 
 ### The IC-705 band buttons
 
-Under the frequency, the **RX BAND** row takes the radio to the start of the CW segment of a band with one click: **160m, 80m, 40m, 30m, 20m, 17m, 15m, 12m, 10m, 6m, 2m** (144.050) and **70cm** (432.050). The button of the band you are on is lit.
+Under the frequency, the **RX BAND** row changes band with one click: **160m, 80m, 40m, 30m, 20m, 17m, 15m, 12m, 10m, 6m, 2m** and **70cm**. Each button **goes back to the last frequency you used on that band**; the first time it goes to the exact band start (1810, 3500, 7000, 10100, 14000, 18068, 21000, 24890, 28000, 50000, 144000, 432000 kHz). The button of the band you are on is lit.
 
 {_img(L, 'ic705-banda-70cm', "The band buttons with the IC-705, on 70 cm")}
 
@@ -532,7 +532,7 @@ Windows sees two COM ports, **IC-905 Serial Port A (CI-V)** and **IC-905 Serial 
 
 ### The IC-905 band buttons
 
-With the IC-905 the **RX BAND** row shows only its bands, at the start of the CW segment: **2m** (144.050), **70cm** (432.050), **23cm** (1296.050), **13cm** (2320.050), **6cm** (5760.050) and **3cm** (10368.050). The **3cm** button works only if the radio has the 10 GHz unit (CX-10G).
+With the IC-905 the **RX BAND** row shows only its bands: **2m**, **70cm**, **23cm**, **13cm**, **6cm** and **3cm**. Each button goes back to the last frequency used on that band; the first time it goes to the exact start (144.000, 432.000, 1296.000, 2320.000, 5760.000, 10368.000). The **3cm** button works only if the radio has the 10 GHz unit (CX-10G).
 
 {_img(L, 'ic905-banda-3cm', "The band buttons with the IC-905, on 10 GHz")}
 
@@ -568,12 +568,12 @@ CWK follows the **Main** band (the selected one). It finds the USB port speed by
 
 ### The IC-9700 band buttons
 
-With the IC-9700 the **RX BAND** row shows **2m** (144.050), **70cm** (432.050) and **23cm** (1296.050). Next to them is the **XVTR** button for transverters (chapter {{c:xvtr}}).
+With the IC-9700 the **RX BAND** row shows **2m**, **70cm** and **23cm** (the first time 144.000, 432.000, 1296.000, then the last frequency used). Next to them is the **XVTR** button for transverters (chapter {{c:xvtr}}).
 
 {_img(L, 'ic9700-banda-23cm', "The band buttons with the IC-9700, on 23 cm")}
 """),
     xvtr=("CWK for microwave operators: transverters", f"""
-This is also the CWK version **for microwave operators**, with **transverter offsets**. If you use the radio as the **intermediate frequency (IF)** of a transverter, CWK shows the **real frequency**. For example, with the 10 GHz transverter and the radio on 144.050 MHz, CWK shows **10368.050 MHz**.
+This is also the CWK version **for microwave operators**, with **transverter offsets**. If you use the radio as the **intermediate frequency (IF)** of a transverter, CWK shows the **real frequency**. For example, with the 10 GHz transverter and the radio on 144.000 MHz, CWK shows **10368.000 MHz**.
 
 If you use no transverter, leave the **XVTR** button off and do nothing: CWK works as with any IC-705, IC-905 or IC-9700.
 
@@ -581,12 +581,12 @@ If you use no transverter, leave the **XVTR** button off and do nothing: CWK wor
 
 1. Take the radio to the transverter IF: **2 m (144)** or **70 cm (432)**.
 2. Press the **XVTR** button in the **RX BAND** row. It turns **orange** and the buttons for your transverter bands appear next to it, that is the bands ticked in **⚙ › Connection** (by default only **10G**; possible 1,2G 2,4G 5,7G 10G 24G 47G 76G 122G 134G 241G).
-3. Click the band of the transverter you use, for example **10G**. It turns **orange** too and CWK takes the radio to the IF at the band's CW start: with 10G and offset 10224 the radio goes to 144.050 and CWK shows 10368.050. If you have several transverters on 2 m (for example 10, 24 and 47 GHz), you switch between them with one click.
-4. From then on the frequency is the real one **everywhere in CWK**: at the top, in the skimmer, in spots, in the log and in the cluster. On the radio you still see the IF frequency (for example 144.050).
+3. Click the band of the transverter you use, for example **10G**. It turns **orange** too and CWK takes the radio to the IF: the first time to the exact band start (with 10G and offset 10224 the radio goes to 144.000 and CWK shows 10368.000), then to the last frequency you used on that transverter. If you have several transverters on 2 m (for example 10, 24 and 47 GHz), you switch between them with one click.
+4. From then on the frequency is the real one **everywhere in CWK**: at the top, in the skimmer, in spots, in the log and in the cluster. On the radio you still see the IF frequency (for example 144.000).
 5. When you click a station, a spot or the frequency, CWK **subtracts the offset by itself** and sends the IF frequency to the radio. You always see and click the real frequency.
 6. To turn it off press **XVTR** again. A radio band button (2m, 70cm…) also turns the transverter off.
 
-{_img(L, 'ic705-xvtr-10ghz', "XVTR on 10 GHz: radio on 144.050, CWK shows 10368.050")}
+{_img(L, 'ic705-xvtr-10ghz', "XVTR on 10 GHz: radio on 144.000, CWK shows 10368.000")}
 
 ### The transverter turns on only on its IF
 
@@ -789,5 +789,5 @@ Serial number (`{{NR}}`), **Reset to 001**, cut numbers (0 → T, 9 → N) and t
              (r"`cwkey-log_IZ0JNY_Icom_", "`cwkey-log_IZ0JNY_IC-705_"),
              (r", radio state changes and the IQ received each minute", " and radio state changes")],
     },
-    foot="CWK comes with no warranty. Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM (parts from IP-TRX-CTRL). DeepCW is by e04 (MIT licence, <https://github.com/e04/web-deep-cw-decoder>). cty.dat is by AD1C (<https://www.country-files.com>). The CWK for IC-705 / IC-905 / IC-9700 screenshots are made with a simulated radio; some crops come from the other CWK versions and may differ slightly. For questions and problems contact us: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · Telegram group <https://t.me/CWKeySupport>",
+    foot="CWK comes with no warranty. Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL, with IC8TEM (parts from IP-TRX-CTRL). DeepCW is by e04 (MIT licence, <https://github.com/e04/web-deep-cw-decoder>). cty.dat is by AD1C (<https://www.country-files.com>). The CWK for IC-705 / IC-905 / IC-9700 screenshots are made with a simulated radio; some crops come from the other CWK versions and may differ slightly. For questions and problems contact us: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · Telegram group <https://t.me/CWKeySupport>",
 )

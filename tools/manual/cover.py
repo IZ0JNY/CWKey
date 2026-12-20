@@ -136,13 +136,13 @@ T_IC705 = {
    radios='Per la tua radio', eds=['IC-705 · HF … 70 cm', 'IC-905 · 2 m … 10 GHz', 'IC-9700 · 2 m … 23 cm', 'XVTR fino a 241 GHz'],
    stats=[('1', 'cavo USB, niente altro'), ('3', 'radio Icom, CI-V trovato da solo'), ('3,5 kHz', 'di panorama, tutto decodificato'), ('6', 'lingue')],
    cards=[('DECODIFICA', 'Una stazione, lettera per lettera'), ('SKIMMER', 'Le stazioni nel filtro in una lista'), ('MACRO', 'Il keyer della radio da F1 a F8')],
-   foot='Sviluppato da Ivan IZ0JNY e Yasu JI0VIF · con IC8TEM · DeepCW di e04 · schermate con radio simulata'),
+   foot='Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL · con IC8TEM · DeepCW di e04 · schermate con radio simulata'),
  'en': dict(sub='User manual', ver='Version 1.6', tag='CW for the IC-705, IC-905 and IC-9700. For microwave operators too.',
    lead="DeepCW decoding with the enhanced engine, a skimmer of the stations in the filter, a panorama of the decoded range, Contest, Pile Up, DX Alert and a keyer with macros.",
    radios='For your radio', eds=['IC-705 · HF … 70 cm', 'IC-905 · 2 m … 10 GHz', 'IC-9700 · 2 m … 23 cm', 'XVTR up to 241 GHz'],
    stats=[('1', 'USB cable, nothing else'), ('3', 'Icom radios, CI-V found by itself'), ('3.5 kHz', 'of panorama, all decoded'), ('6', 'languages')],
    cards=[('DECODE', 'One station, letter by letter'), ('SKIMMER', 'The stations in the filter in one list'), ('MACROS', 'The radio keyer from F1 to F8')],
-   foot='Developed by Ivan IZ0JNY and Yasu JI0VIF · with IC8TEM · DeepCW by e04 · screenshots with simulated radio'),
+   foot='Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL · with IC8TEM · DeepCW by e04 · screenshots with simulated radio'),
 }
 
 def cover_ic705_html(lang, base):

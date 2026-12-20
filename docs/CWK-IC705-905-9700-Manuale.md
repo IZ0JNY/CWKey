@@ -2,7 +2,7 @@
 
 **Decodificatore, skimmer e keyer CW per Icom IC-705, IC-905 e IC-9700, con un solo cavo USB.**
 
-Versione 1.6 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
+Versione 1.6 · Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
 
 ![CWK for IC-705 / IC-905 / IC-9700 nella modalità Skimmer](manual/ic705/it/ic705-skimmer.png)
 
@@ -127,7 +127,7 @@ Se hai cambiato l'indirizzo CI-V non serve rimetterlo: CWK trova la radio anche 
 
 ### I tasti delle bande dell'IC-705
 
-Sotto la frequenza, la riga **RX BAND** porta la radio all'inizio del segmento CW della banda con un clic: **160m, 80m, 40m, 30m, 20m, 17m, 15m, 12m, 10m, 6m, 2m** (144.050) e **70cm** (432.050). Il tasto della banda in cui sei è illuminato.
+Sotto la frequenza, la riga **RX BAND** cambia banda con un clic: **160m, 80m, 40m, 30m, 20m, 17m, 15m, 12m, 10m, 6m, 2m** e **70cm**. Ogni tasto **torna all'ultima frequenza che hai usato su quella banda**; la prima volta va all'inizio esatto della banda (1810, 3500, 7000, 10100, 14000, 18068, 21000, 24890, 28000, 50000, 144000, 432000 kHz). Il tasto della banda in cui sei è illuminato.
 
 ![I tasti delle bande con l'IC-705, sui 70 cm](manual/ic705/it/ic705-banda-70cm.png)
 
@@ -166,7 +166,7 @@ Windows vede due porte COM, **IC-905 Serial Port A (CI-V)** e **IC-905 Serial Po
 
 ### I tasti delle bande dell'IC-905
 
-Con l'IC-905 la riga **RX BAND** mostra solo le sue bande, all'inizio del segmento CW: **2m** (144.050), **70cm** (432.050), **23cm** (1296.050), **13cm** (2320.050), **6cm** (5760.050) e **3cm** (10368.050). Il tasto **3cm** funziona solo se nella radio c'è l'unità dei 10 GHz (CX-10G).
+Con l'IC-905 la riga **RX BAND** mostra solo le sue bande: **2m**, **70cm**, **23cm**, **13cm**, **6cm** e **3cm**. Ogni tasto torna all'ultima frequenza usata su quella banda; la prima volta va all'inizio esatto (144.000, 432.000, 1296.000, 2320.000, 5760.000, 10368.000). Il tasto **3cm** funziona solo se nella radio c'è l'unità dei 10 GHz (CX-10G).
 
 ![I tasti delle bande con l'IC-905, sui 10 GHz](manual/ic705/it/ic905-banda-3cm.png)
 
@@ -203,13 +203,13 @@ CWK segue la banda **Main** (quella selezionata). La velocità della porta USB l
 
 ### I tasti delle bande dell'IC-9700
 
-Con l'IC-9700 la riga **RX BAND** mostra **2m** (144.050), **70cm** (432.050) e **23cm** (1296.050). Accanto c'è il tasto **XVTR** per i transverter (capitolo 6).
+Con l'IC-9700 la riga **RX BAND** mostra **2m**, **70cm** e **23cm** (la prima volta 144.000, 432.000, 1296.000, poi l'ultima frequenza usata). Accanto c'è il tasto **XVTR** per i transverter (capitolo 6).
 
 ![I tasti delle bande con l'IC-9700, sui 23 cm](manual/ic705/it/ic9700-banda-23cm.png)
 
 ## 6. CWK per microondisti: i transverter
 
-Questa è anche la versione di CWK **per microondisti**, con gli **offset dei transverter**. Se usi la radio come **frequenza intermedia (IF)** di un transverter, CWK mostra la **frequenza vera**. Per esempio, con il transverter dei 10 GHz e la radio su 144,050 MHz, CWK mostra **10368,050 MHz**.
+Questa è anche la versione di CWK **per microondisti**, con gli **offset dei transverter**. Se usi la radio come **frequenza intermedia (IF)** di un transverter, CWK mostra la **frequenza vera**. Per esempio, con il transverter dei 10 GHz e la radio su 144,000 MHz, CWK mostra **10368,000 MHz**.
 
 Chi non usa transverter lascia il tasto **XVTR** spento e non deve fare niente: CWK lavora come con qualunque IC-705, IC-905 o IC-9700.
 
@@ -217,12 +217,12 @@ Chi non usa transverter lascia il tasto **XVTR** spento e non deve fare niente: 
 
 1. Porta la radio sull'IF del transverter: **2 m (144)** o **70 cm (432)**.
 2. Premi il tasto **XVTR** nella riga **RX BAND**. Diventa **arancione** e accanto compaiono i tasti delle bande dei tuoi transverter, cioè quelle spuntate in **⚙ › Connessione** (di serie solo **10G**; possibili 1,2G 2,4G 5,7G 10G 24G 47G 76G 122G 134G 241G).
-3. Clicca la banda del transverter che usi, per esempio **10G**. Anche lei diventa **arancione** e CWK porta la radio sull'IF all'inizio CW della banda: con 10G e offset 10224 la radio va su 144,050 e CWK mostra 10368,050. Se sui 2 m hai più transverter (per esempio 10, 24 e 47 GHz), passi dall'uno all'altro con un clic.
-4. Da quel momento la frequenza è quella vera **ovunque in CWK**: in alto, nello skimmer, negli spot, nel log e nel cluster. Sulla radio continui a vedere la frequenza di IF (per esempio 144,050).
+3. Clicca la banda del transverter che usi, per esempio **10G**. Anche lei diventa **arancione** e CWK porta la radio sull'IF: la prima volta all'inizio esatto della banda (con 10G e offset 10224 la radio va su 144,000 e CWK mostra 10368,000), poi all'ultima frequenza che hai usato su quel transverter. Se sui 2 m hai più transverter (per esempio 10, 24 e 47 GHz), passi dall'uno all'altro con un clic.
+4. Da quel momento la frequenza è quella vera **ovunque in CWK**: in alto, nello skimmer, negli spot, nel log e nel cluster. Sulla radio continui a vedere la frequenza di IF (per esempio 144,000).
 5. Quando clicchi una stazione, uno spot o la frequenza, CWK **toglie da solo l'offset** e manda alla radio la frequenza di IF. Tu vedi e clicchi sempre la frequenza vera.
 6. Per spegnere premi di nuovo **XVTR**. Anche un tasto banda della radio (2m, 70cm…) spegne il transverter.
 
-![XVTR acceso sui 10 GHz: radio su 144,050, CWK mostra 10368,050](manual/ic705/it/ic705-xvtr-10ghz.png)
+![XVTR acceso sui 10 GHz: radio su 144,000, CWK mostra 10368,000](manual/ic705/it/ic705-xvtr-10ghz.png)
 
 ### Il transverter si accende solo sulla sua IF
 
@@ -787,4 +787,4 @@ Grazie! 73 de IZ0JNY.
 
 ---
 
-CWK è fornito senza garanzie. Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM (parti da IP-TRX-CTRL). DeepCW è di e04 (licenza MIT, <https://github.com/e04/web-deep-cw-decoder>). cty.dat è di AD1C (<https://www.country-files.com>). Le schermate di CWK for IC-705 / IC-905 / IC-9700 sono fatte con una radio simulata; alcuni ritagli vengono dalle altre versioni di CWK e possono avere piccole differenze. Per domande e problemi contattaci: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · gruppo Telegram <https://t.me/CWKeySupport>
+CWK è fornito senza garanzie. Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL, con IC8TEM (parti da IP-TRX-CTRL). DeepCW è di e04 (licenza MIT, <https://github.com/e04/web-deep-cw-decoder>). cty.dat è di AD1C (<https://www.country-files.com>). Le schermate di CWK for IC-705 / IC-905 / IC-9700 sono fatte con una radio simulata; alcuni ritagli vengono dalle altre versioni di CWK e possono avere piccole differenze. Per domande e problemi contattaci: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · gruppo Telegram <https://t.me/CWKeySupport>

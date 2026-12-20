@@ -723,6 +723,8 @@ namespace HfSunSdr.App
 
     public sealed class SettingsWindow : Window
     {
+        /// <summary>Collegamento via rete (Wi-Fi / LAN) pronto: finché è false le righe non si vedono.</summary>
+        internal const bool NetReady = false;
         /// <summary>Colori proposti in ⚙ (testo e spot).</summary>
         private static readonly (string name, uint argb)[] BackPalette =
         {
@@ -975,8 +977,8 @@ namespace HfSunSdr.App
                 shownRadioKey = key;
                 foreach (var c in flexRows) SetRowVisible(c, flex);
                 foreach (var c in icomRows) SetRowVisible(c, icom);
-                bool viaNet = HfSunSdr.Brand.OnlyIc705 && icomVia.SelectedIndex == 1;
-                SetRowVisible(icomVia, icom && HfSunSdr.Brand.OnlyIc705);
+                bool viaNet = NetReady && HfSunSdr.Brand.OnlyIc705 && icomVia.SelectedIndex == 1;
+                SetRowVisible(icomVia, icom && HfSunSdr.Brand.OnlyIc705 && NetReady);
                 SetRowVisible(icomPort, icom && !viaNet);
                 SetRowVisible(icomNote, icom && !viaNet);
                 foreach (var c in new Control[] { netHost, netUser, netPass, netNote }) SetRowVisible(c, icom && viaNet);
@@ -1301,7 +1303,7 @@ namespace HfSunSdr.App
                 s.FlexSlice = Math.Max(0, slice.SelectedIndex);
                 s.DaxChannel = (int)(dax.Value ?? 1);
                 s.IcomPort = icomPort.SelectedIndex <= 0 ? "" : icomPort.SelectedItem as string ?? "";
-                if (HfSunSdr.Brand.OnlyIc705) { s.IcomNet = icomVia.SelectedIndex == 1; s.IcomHost = (netHost.Text ?? "").Trim(); s.IcomUser = (netUser.Text ?? "").Trim(); s.IcomPass = netPass.Text ?? ""; }
+                if (HfSunSdr.Brand.OnlyIc705 && NetReady) { s.IcomNet = icomVia.SelectedIndex == 1; s.IcomHost = (netHost.Text ?? "").Trim(); s.IcomUser = (netUser.Text ?? "").Trim(); s.IcomPass = netPass.Text ?? ""; }
                 s.YaesuCatPort = yCat.SelectedIndex <= 0 || yCat.SelectedIndex >= yPortKeys.Count ? "" : yPortKeys[yCat.SelectedIndex];
                 s.YaesuBaud = yBaud.SelectedItem is int yb ? yb : 38400;
                 s.YaesuKeyPort = yTx.SelectedIndex == 1 && yKey.SelectedIndex >= 0 && yKey.SelectedIndex < yKeyKeys.Count ? yKeyKeys[yKey.SelectedIndex] : "";

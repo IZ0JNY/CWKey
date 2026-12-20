@@ -134,7 +134,9 @@ namespace HfSunSdr
         /// <summary>Testi con «CWKey» scritto dentro: nelle altre edizioni diventa il loro nome (CWK for EESDR).</summary>
         public static string N(string s) => Name == "CWKey" ? s : s.Replace("CWKey", Name);
         /// <summary>«sviluppato da …» sotto il nome e nel titolo: dalla 1.3 (CWK for EESDR) Ivan IZ0JNY e Yasu JI0VIF.</summary>
-        public static string DevelopedBy => OnlyExpertSdr || OnlyIcom || OnlyFlex
+        public static string DevelopedBy => OnlyIc705
+            ? Lang.T("sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL", "developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL", "desarrollado por Ivan IZ0JNY, Yasu JI0VIF y Daniel DA6NEL", "développé par Ivan IZ0JNY, Yasu JI0VIF et Daniel DA6NEL", "разработчики Ivan IZ0JNY, Yasu JI0VIF и Daniel DA6NEL", "entwickelt von Ivan IZ0JNY, Yasu JI0VIF und Daniel DA6NEL")
+            : OnlyExpertSdr || OnlyIcom || OnlyFlex
             ? Lang.T("sviluppato da Ivan IZ0JNY e Yasu JI0VIF", "developed by Ivan IZ0JNY and Yasu JI0VIF", "desarrollado por Ivan IZ0JNY y Yasu JI0VIF", "développé par Ivan IZ0JNY et Yasu JI0VIF", "разработчики Ivan IZ0JNY и Yasu JI0VIF", "entwickelt von Ivan IZ0JNY und Yasu JI0VIF")
             : Lang.T("sviluppato da IZ0JNY", "developed by IZ0JNY", "desarrollado por IZ0JNY", "développé par IZ0JNY", "разработчик IZ0JNY", "entwickelt von IZ0JNY");
         /// <summary>Il collegamento con la radio: TCI o l'API di SmartSDR.</summary>
