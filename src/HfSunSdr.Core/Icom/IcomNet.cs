@@ -60,6 +60,9 @@ namespace HfSunSdr.Icom
         private bool _useGuid;
         private int _civLocal, _audioLocal;
         private DateTime _lastToken;
+        private readonly HashSet<(int, ushort)> _seenOther = new();
+        /// <summary>A che punto è il collegamento (per il registro quando non si apre).</summary>
+        public string Stage => _civ != null ? "civ" : _streamOpened ? "flussi" : RadioName.Length > 0 ? "radio" : LoggedIn ? "login" : _ctl?.Here == true ? "risposta" : "nessuna risposta";
 
         public IcomNet(string host, int port, string user, string pass)
         {
@@ -183,6 +186,10 @@ namespace HfSunSdr.Icom
                     {
                         Error = L("utente o password sbagliati (sono quelli di Network User nella radio)", "wrong user or password (the radio's Network User ones)", "Benutzer oder Passwort falsch (die des Network User im Funkgerät)"); Say(Error); Changed();
                     }
+                    else if (err != 0 && !LoggedIn)
+                    {
+                        Error = L($"la radio rifiuta il login (codice {err:X8})", $"the radio refuses the login (code {err:X8})", $"das Funkgerät lehnt den Login ab (Code {err:X8})"); Say(Error); Changed();
+                    }
                     else if (!LoggedIn && BinaryPrimitives.ReadUInt16LittleEndian(r.AsSpan(0x1A)) == _tokRequest)
                     {
                         _token = BinaryPrimitives.ReadUInt32LittleEndian(r.AsSpan(0x1C));
@@ -191,6 +198,7 @@ namespace HfSunSdr.Icom
                         SendToken(0x02);
                         Changed();
                     }
+                    else if (!LoggedIn) Say(L("rete: risposta al login non riconosciuta ", "network: login answer not recognised ", "Netzwerk: Login-Antwort nicht erkannt ") + Convert.ToHexString(r, 0, Math.Min(r.Length, 0x60)));
                     return;
                 }
                 case 0x90:   // conninfo: radio libera o occupata
@@ -209,7 +217,10 @@ namespace HfSunSdr.Icom
                 }
             }
             // capacità: 0x42 + n × 0x66
-            if (r.Length > 0x42 && (r.Length - 0x42) % 0x66 == 0 && type != 0x01)
+            bool caps = r.Length > 0x42 && (r.Length - 0x42) % 0x66 == 0 && type != 0x01;
+            if (!caps && _seenOther.Add((r.Length, type)) && _seenOther.Count < 20)
+                Say(L("rete: pacchetto non previsto ", "network: unexpected packet ", "Netzwerk: unerwartetes Paket ") + $"{r.Length} B, tipo {type:X2}: {Convert.ToHexString(r, 0, Math.Min(r.Length, 0x50))}");
+            if (caps)
             {
                 int f = 0x42;
                 var cap = r.AsSpan(f, 0x66);
@@ -389,6 +400,7 @@ namespace HfSunSdr.Icom
 
         private float[] _abuf = new float[2048];
         private long _aPackets, _aOther;
+        private float _aPeak;
         private DateTime _aStat = DateTime.MinValue, _aOpened = DateTime.MinValue;
         private bool _aWarned;
 
@@ -409,8 +421,8 @@ namespace HfSunSdr.Icom
             if (_aStat == DateTime.MinValue) _aStat = now;
             if ((now - _aStat).TotalSeconds >= 60)
             {
-                Say(L($"rete: audio {_aPackets} pacchetti nell'ultimo minuto", $"network: audio {_aPackets} packets in the last minute", $"Netzwerk: Audio {_aPackets} Pakete in der letzten Minute"));
-                _aPackets = 0; _aStat = now;
+                Say(L($"rete: audio {_aPackets} pacchetti nell'ultimo minuto, livello massimo {_aPeak * 100:0.0}%", $"network: audio {_aPackets} packets in the last minute, peak level {_aPeak * 100:0.0}%", $"Netzwerk: Audio {_aPackets} Pakete in der letzten Minute, Spitzenpegel {_aPeak * 100:0.0}%"));
+                _aPackets = 0; _aStat = now; _aPeak = 0;
             }
         }
 
@@ -421,10 +433,11 @@ namespace HfSunSdr.Icom
             _aPackets++;
             int n = (r.Length - 0x18) / 2;
             if (n <= 0) return;
-            if (s.LastData == DateTime.MinValue) { Say(L("rete: arriva l'audio", "network: audio arriving", "Netzwerk: Audio kommt an")); }
+            if (s.LastData == DateTime.MinValue) { Say(L("rete: arriva l'audio", "network: audio arriving", "Netzwerk: Audio kommt an") + $" ({r.Length} B: {Convert.ToHexString(r, 0, Math.Min(r.Length, 0x30))})"); _aStat = DateTime.UtcNow.AddSeconds(-50); }
             s.LastData = DateTime.UtcNow;
             if (_abuf.Length < n) _abuf = new float[n];
             for (int i = 0; i < n; i++) _abuf[i] = BinaryPrimitives.ReadInt16LittleEndian(r.AsSpan(0x18 + 2 * i)) / 32768f;
+            for (int i = 0; i < n; i++) { float v = Math.Abs(_abuf[i]); if (v > _aPeak) _aPeak = v; }
             try { Audio?.Invoke(_abuf, n, AudioRate); } catch { }
         }
 
