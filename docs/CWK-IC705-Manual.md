@@ -4,7 +4,7 @@
 
 Version 1.4 · Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
 
-![CWK for IC-705 with the radio scope as panorama](manual/ic705/en/ic705-skimmer-50k.png)
+![CWK for IC-705 in Skimmer mode](manual/ic705/en/ic705-skimmer.png)
 
 <div class="toc" markdown="1">
 
@@ -55,7 +55,7 @@ Version 1.4 · Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM · DeepCW d
 The IC-705 has no **IQ** output (the one radios like the IC-7610 or the SunSDRs have). On the USB cable it sends only the receive **audio**. So:
 
 - decoding and the skimmer see **only the stations inside the radio filter**, about **3 kHz** around the frequency;
-- the **panorama** at the top of the skimmer is the image of the **radio scope**, ±10, 25, 50 or 100 kHz wide: stations outside the filter **are visible**, but are decoded only when you tune onto them (one click on the panorama).
+- the **panorama** at the top of the skimmer shows **only this range** (about 3.5 kHz): what you see is what CWK decodes. For other stations turn the knob or change frequency.
 
 To make the decoded range as wide as possible, use the widest CW filter in the radio (FIL1).
 
@@ -110,7 +110,7 @@ With the IC-705 factory settings there is **only one thing to check**:
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (factory) |
 | Radio **BK-IN** key | break-in | **SEMI** or **FULL** (for macros) |
 
-If you changed the CI-V address you do not need to set it back: CWK finds the radio with another address too. Unlike the IC-7300, the IC-705 **does not need** "CI-V USB Port" or "CI-V USB Baud Rate": its USB port is always fast and the scope always arrives.
+If you changed the CI-V address you do not need to set it back: CWK finds the radio with another address too. Unlike the IC-7300, the IC-705 **does not need** "CI-V USB Port" or "CI-V USB Baud Rate": its USB port is always fast.
 
 ### 3. In CWK
 
@@ -239,20 +239,18 @@ When you turn the knob or change band (at least 300 Hz, once the knob stops) the
 
 ## 7. Skimmer: all the stations inside the filter
 
-The skimmer decodes **all** the CW signals arriving with the radio audio and lists them, while you keep working. With the IC-705 it sees the stations **inside the filter** (about 3 kHz); the **panorama** above the list is the **radio scope**.
+The skimmer decodes **all** the CW signals arriving with the radio audio and lists them, while you keep working. With the IC-705 it sees the stations **inside the filter** (about 3 kHz), and the **panorama** above the list shows exactly that range: each peak is a station in the list.
 
 ![The skimmer with the IC-705](manual/ic705/en/ic705-skimmer.png)
 
 ### Step by step
 
 1. Press the **Skimmer** tab. The skimmer turns on by itself and after a few seconds the rows appear.
-2. Choose how wide the panorama is with **±10 kHz**, **±25 kHz**, **±50 kHz** or **±100 kHz**: CWK changes the span of the radio scope. The line below tells how many stations there are and that decoding is inside the filter (~3 kHz).
-3. **Click on the panorama** on a signal: the radio goes there and those stations enter the filter, and so the list. **Right-click**: you transmit there in split.
+2. On the panorama, a green tick under each peak marks the station; the line above tells how many stations there are and that decoding is inside the filter (~3 kHz).
+3. **Click on the panorama** on a signal: the radio goes there. **Right-click**: you transmit there in split. To see other stations turn the radio knob.
 4. If you want fewer rows, turn on **CQ only** (only stations calling CQ or TEST) and/or **New only** (only stations new for you).
 5. **Double-click a row**: the radio goes to that station and CWK switches to Decode, with the text the skimmer had already read at the top.
 6. The skimmer keeps working in the background when you go back to Decode. To stop it press **ON** (it becomes **OFF**).
-
-![Panorama at ±50 kHz](manual/ic705/en/ic705-skimmer-50k.png)
 
 ### The list columns
 
@@ -283,7 +281,7 @@ From 0.7 Pile Up is switched on **by hand only**: CWK works for you when you ask
 
 ### Step by step
 
-1. Tune the DX and open the **Skimmer** tab. Pick a width that also covers the split (±10 or ±25 kHz).
+1. Tune the DX and open the **Skimmer** tab.
 2. Press **Pile Up**: it turns **red** and stays on until you press it again.
 3. Under the panorama **one single line** appears, for example:
     `PILE UP · previous 7027.40 · last 7028.50 · ↑ UP +1.10 kHz · next ≈ 7029.60`
@@ -391,7 +389,7 @@ Waiting for a DXpedition or a rare station? Type its callsign in **DX Alert** an
 
 ### Step by step
 
-1. Press **DX Alert** (under the waterfall, or in the skimmer next to ±10/25/50/100 kHz).
+1. Press **DX Alert** (under the waterfall, or in the skimmer).
 2. A small window opens: type the DX callsign (for example `9A44A`) and press **OK**.
 3. The button turns **yellow** and shows **DX Alert 9A44A**.
 4. Make sure the skimmer is on (**ON**): it is the skimmer that looks for the DX. With the IC-705 the DX must pass **inside the radio filter**.
@@ -609,7 +607,7 @@ Serial number (`{NR}`), **Reset to 001**, cut numbers (0 → T, 9 → N) and the
 - **Right frequency but no decoding**: in the radio **MENU › SET › Connectors › USB AF/IF Output › Output Select = AF**. In **⚙ › Connection › Sound card** try choosing "USB Audio CODEC" by hand.
 - **The dot is orange**: the radio is not in CW. CWK puts it in CW when it connects; if you change it by hand, put it back in CW.
 - **The skimmer panorama is empty**: wait a few seconds after connecting; if it stays empty, disconnect and reconnect with **Disconnect / Connect**.
-- **The skimmer does not find stations I see on the panorama**: that is normal with the IC-705, it decodes only inside the filter (chapter 1). Click the signal on the panorama to bring it into the filter.
+- **The skimmer does not find stations I hear further away**: that is normal with the IC-705, it decodes only inside the filter (chapter 1). Turn the knob to bring them into the filter.
 - **Macros do not transmit**: set **BK-IN** to SEMI or FULL and check the radio is in CW.
 - **The first dot is cut when transmitting**: increase **BK-IN Delay** in the radio.
 - **The decoded text is full of random letters**: the station is too weak or there is QRM; narrow the radio filter, or keep **Trust** on in the skimmer.

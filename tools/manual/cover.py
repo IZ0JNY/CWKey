@@ -132,15 +132,15 @@ def cover_pro_html(lang, base):
 # Copertina di CWK for IC-705 (1.4): stesso stile, una radio sola
 T_IC705 = {
  'it': dict(sub='Manuale utente', ver='Versione 1.4', tag="Il CW dell'IC-705, con un solo cavo USB.",
-   lead="Decodifica DeepCW con il motore potenziato, skimmer delle stazioni nel filtro, scope della radio come panorama, Contest, Pile Up, DX Alert e keyer con macro.",
+   lead="Decodifica DeepCW con il motore potenziato, skimmer delle stazioni nel filtro, panorama della fascia decodificata, Contest, Pile Up, DX Alert e keyer con macro.",
    radios='Per la tua radio', eds=['Icom IC-705 · USB'],
-   stats=[('1', 'cavo USB, niente altro'), ('A4h', 'CI-V trovato da solo'), ('±100 kHz', 'di scope nel panorama'), ('6', 'lingue')],
+   stats=[('1', 'cavo USB, niente altro'), ('A4h', 'CI-V trovato da solo'), ('3,5 kHz', 'di panorama, tutto decodificato'), ('6', 'lingue')],
    cards=[('DECODIFICA', 'Una stazione, lettera per lettera'), ('SKIMMER', 'Le stazioni nel filtro in una lista'), ('MACRO', 'Il keyer della radio da F1 a F8')],
    foot='Sviluppato da Ivan IZ0JNY e Yasu JI0VIF · con IC8TEM · DeepCW di e04 · schermate con radio simulata'),
  'en': dict(sub='User manual', ver='Version 1.4', tag='CW for the IC-705, with a single USB cable.',
-   lead="DeepCW decoding with the enhanced engine, a skimmer of the stations in the filter, the radio scope as panorama, Contest, Pile Up, DX Alert and a keyer with macros.",
+   lead="DeepCW decoding with the enhanced engine, a skimmer of the stations in the filter, a panorama of the decoded range, Contest, Pile Up, DX Alert and a keyer with macros.",
    radios='For your radio', eds=['Icom IC-705 · USB'],
-   stats=[('1', 'USB cable, nothing else'), ('A4h', 'CI-V found by itself'), ('±100 kHz', 'of scope in the panorama'), ('6', 'languages')],
+   stats=[('1', 'USB cable, nothing else'), ('A4h', 'CI-V found by itself'), ('3.5 kHz', 'of panorama, all decoded'), ('6', 'languages')],
    cards=[('DECODE', 'One station, letter by letter'), ('SKIMMER', 'The stations in the filter in one list'), ('MACROS', 'The radio keyer from F1 to F8')],
    foot='Developed by Ivan IZ0JNY and Yasu JI0VIF · with IC8TEM · DeepCW by e04 · screenshots with simulated radio'),
 }
@@ -159,7 +159,7 @@ def cover_ic705_html(lang, base):
 <h1 class="ct">CWK <span style="color:#ffc439">IC-705</span></h1><div class="morse">-.-. .-- -.-   --... ----- .....</div>
 <div class="tag">{t['tag']}</div><p class="lead">{t['lead']}</p>
 <div class="rlabel">{t['radios']}</div><div class="tabs">{tabs}</div></div>
-<div class="shot"><img src="{img('ic705-skimmer-50k')}"></div>
+<div class="shot"><img src="{img('ic705-skimmer')}"></div>
 <div class="stats">{stats}</div>
 <div class="cards">{cards}</div>
 <div class="foot"><span>{t['foot']}</span><b>github.com/IZ0JNY/CWKey</b></div>

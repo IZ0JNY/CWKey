@@ -15,7 +15,7 @@ TXT['it'] = dict(
 
 Versione 1.4 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
 
-{_img(L, 'ic705-skimmer-50k', "CWK for IC-705 con lo scope della radio come panorama")}""",
+{_img(L, 'ic705-skimmer', "CWK for IC-705 nella modalità Skimmer")}""",
     index='Indice',
     part1='Parte 1 — Per cominciare',
     part2='Parte 2 — Usare CWK',
@@ -34,7 +34,7 @@ Versione 1.4 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodific
 L'IC-705 non ha l'uscita **IQ** (quella che hanno per esempio IC-7610 o i SunSDR). Sul cavo USB manda solo l'**audio** di ricezione. Per questo:
 
 - la decodifica e lo skimmer vedono **solo le stazioni dentro il filtro della radio**, circa **3 kHz** attorno alla frequenza;
-- il **panorama** in alto nello skimmer è l'immagine dello **scope della radio**, larga ±10, 25, 50 o 100 kHz: le stazioni fuori dal filtro **si vedono**, ma si decodificano solo quando ci vai sopra (un clic sul panorama).
+- il **panorama** in alto nello skimmer mostra **solo questa fascia** (circa 3,5 kHz): quello che vedi è quello che CWK decodifica. Per le altre stazioni giri la manopola o cambi frequenza.
 
 Per allargare il più possibile la zona decodificata, nella radio usa il filtro CW più largo (FIL1).
 
@@ -87,7 +87,7 @@ Con le impostazioni di fabbrica dell'IC-705 c'è **una sola cosa da controllare*
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (di fabbrica) |
 | Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL** (per le macro) |
 
-Se hai cambiato l'indirizzo CI-V non serve rimetterlo: CWK trova la radio anche con un altro indirizzo. All'IC-705, a differenza dell'IC-7300, **non serve** «CI-V USB Port» né «CI-V USB Baud Rate»: la porta USB è sempre veloce e lo scope arriva sempre.
+Se hai cambiato l'indirizzo CI-V non serve rimetterlo: CWK trova la radio anche con un altro indirizzo. All'IC-705, a differenza dell'IC-7300, **non serve** «CI-V USB Port» né «CI-V USB Baud Rate»: la porta USB è sempre veloce.
 
 ### 3. In CWK
 
@@ -143,20 +143,18 @@ Dopo un po' che lo usi compare una volta la finestra del **contributo volontario
 **In basso**: i tasti delle macro **F1 … F8**, la **riga di testo** da trasmettere (Invio), la casella **Nominativo**, la tua velocità **WPM**, **Log QSO** e **Stop** (Esc).
 """),
     skimmer=("Skimmer: tutte le stazioni dentro il filtro", f"""
-Lo skimmer decodifica **tutti** i segnali CW che arrivano con l'audio della radio e li mette in una lista, mentre tu continui a lavorare. Con l'IC-705 vede le stazioni **dentro il filtro** (circa 3 kHz); il **panorama** sopra la lista è lo **scope della radio**.
+Lo skimmer decodifica **tutti** i segnali CW che arrivano con l'audio della radio e li mette in una lista, mentre tu continui a lavorare. Con l'IC-705 vede le stazioni **dentro il filtro** (circa 3 kHz), e il **panorama** sopra la lista mostra proprio quella fascia: ogni picco è una stazione della lista.
 
 {_img(L, 'ic705-skimmer', "Lo skimmer con l'IC-705")}
 
 ### Passo passo
 
 1. Premi la scheda **Skimmer**. Lo skimmer si accende da solo e dopo qualche secondo compaiono le righe.
-2. Scegli quanto è largo il panorama con **±10 kHz**, **±25 kHz**, **±50 kHz** o **±100 kHz**: CWK cambia la larghezza dello scope della radio. La riga sotto ricorda quante stazioni ci sono e che la decodifica è nel filtro (~3 kHz).
-3. **Clic sul panorama** su un segnale: la radio va lì e quelle stazioni entrano nel filtro, quindi nella lista. **Clic destro**: trasmetti lì in split.
+2. Sul panorama, sotto ogni picco, una tacca verde segna la stazione; la riga sopra ricorda quante stazioni ci sono e che la decodifica è nel filtro (~3 kHz).
+3. **Clic sul panorama** su un segnale: la radio va lì. **Clic destro**: trasmetti lì in split. Per vedere altre stazioni gira la manopola della radio.
 4. Se vuoi meno righe, accendi **CQ only** (solo chi chiama CQ o TEST) e/o **New only** (solo stazioni nuove per te).
 5. **Doppio clic su una riga**: la radio va su quella stazione e CWK passa alla Decodifica, con in cima il testo che lo skimmer aveva già letto.
 6. Lo skimmer continua a lavorare dietro anche quando torni in Decodifica. Per fermarlo premi **ON** (diventa **OFF**).
-
-{_img(L, 'ic705-skimmer-50k', "Panorama a ±50 kHz")}
 
 ### Le colonne della lista
 
@@ -244,7 +242,7 @@ Numero progressivo (`{{NR}}`), **Riporta a 001**, numeri tagliati (0 → T, 9 �
 - **Frequenza giusta ma niente decodifica**: nella radio **MENU › SET › Connectors › USB AF/IF Output › Output Select = AF**. In **⚙ › Connessione › Scheda audio** prova a scegliere a mano la «USB Audio CODEC».
 - **Il pallino è arancione**: la radio non è in CW. CWK la mette in CW al collegamento; se la cambi a mano, rimettila in CW.
 - **Il panorama dello skimmer è vuoto**: aspetta qualche secondo dopo il collegamento; se resta vuoto, scollega e ricollega con **Scollega / Collega**.
-- **Lo skimmer non trova le stazioni che vedo nel panorama**: è normale con l'IC-705, decodifica solo dentro il filtro (capitolo {{c:what}}). Fai clic sul segnale nel panorama per portarlo nel filtro.
+- **Lo skimmer non trova le stazioni che sento più in là**: è normale con l'IC-705, decodifica solo dentro il filtro (capitolo {{c:what}}). Gira la manopola per portarle nel filtro.
 - **Le macro non trasmettono**: metti **BK-IN** su SEMI o FULL e controlla che la radio sia in CW.
 - **La trasmissione taglia il primo punto**: aumenta il **BK-IN Delay** nella radio.
 - **Il testo decodificato è pieno di lettere a caso**: la stazione è troppo debole o c'è QRM; stringi il filtro della radio, oppure lascia acceso **Trust** nello skimmer.
@@ -252,11 +250,11 @@ Numero progressivo (`{{NR}}`), **Riporta a 001**, numeri tagliati (0 → T, 9 �
     fix={
         11: [(r"Con un SunSDR o una MB1 l'XIT è uno \*\*split vero\*\*:.*?\*\*XIT della slice\*\*\.",
               "Con l'IC-705 l'XIT è uno **split vero**: CWK mette il **VFO B** a pochi Hz dal VFO A e accende lo **SPLIT** della radio. Ascolti su A, la tua chiamata esce da B.")],
-        13: [(r"\(48 kHz basta quasi sempre\)", "(±10 o ±25 kHz)"),
+        13: [(r" Scegli una larghezza che comprenda anche lo split \(48 kHz basta quasi sempre\)\.", ""),
              (r"\*\*Con un Flex\*\* il Pile Up acceso.*?come con la SunSDR\.",
               "**Con l'IC-705** lo skimmer decodifica solo dentro il filtro (circa 3 kHz): Pile Up trova i 599 dei chiamanti solo se sono nel filtro. Usa il filtro CW più largo e tieni il DX sul bordo basso del filtro, così entrano anche le chiamate qualche kHz più su. Lo split usa il VFO B e il tasto SPLIT della radio."),
              (r"\n!\[Tasto SPLIT acceso e riga TX\]\([^)]*\)\n", "\n")],
-        15: [(r"48/96/192 kHz", "±10/25/50/100 kHz"), (r"\*\*ovunque nel panorama\*\* dello skimmer", "**ovunque nello skimmer**"),
+        15: [(r", o nello skimmer accanto a 48/96/192 kHz\)", ", o nello skimmer)"), (r"\*\*ovunque nel panorama\*\* dello skimmer", "**ovunque nello skimmer**"),
              (r"Assicurati che lo skimmer sia acceso \(\*\*Skimmer ON\*\*\): è lui che cerca il DX in tutta la banda\.",
               "Assicurati che lo skimmer sia acceso (**ON**): è lui che cerca il DX. Con l'IC-705 il DX deve passare **dentro il filtro** della radio."),
              (r"in qualunque punto del panorama", "nello skimmer")],
@@ -278,7 +276,7 @@ TXT['en'] = dict(
 
 Version 1.4 · Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
 
-{_img(L, 'ic705-skimmer-50k', "CWK for IC-705 with the radio scope as panorama")}""",
+{_img(L, 'ic705-skimmer', "CWK for IC-705 in Skimmer mode")}""",
     index='Contents',
     part1='Part 1 — Getting started',
     part2='Part 2 — Using CWK',
@@ -297,7 +295,7 @@ Version 1.4 · Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM · DeepCW d
 The IC-705 has no **IQ** output (the one radios like the IC-7610 or the SunSDRs have). On the USB cable it sends only the receive **audio**. So:
 
 - decoding and the skimmer see **only the stations inside the radio filter**, about **3 kHz** around the frequency;
-- the **panorama** at the top of the skimmer is the image of the **radio scope**, ±10, 25, 50 or 100 kHz wide: stations outside the filter **are visible**, but are decoded only when you tune onto them (one click on the panorama).
+- the **panorama** at the top of the skimmer shows **only this range** (about 3.5 kHz): what you see is what CWK decodes. For other stations turn the knob or change frequency.
 
 To make the decoded range as wide as possible, use the widest CW filter in the radio (FIL1).
 
@@ -350,7 +348,7 @@ With the IC-705 factory settings there is **only one thing to check**:
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (factory) |
 | Radio **BK-IN** key | break-in | **SEMI** or **FULL** (for macros) |
 
-If you changed the CI-V address you do not need to set it back: CWK finds the radio with another address too. Unlike the IC-7300, the IC-705 **does not need** "CI-V USB Port" or "CI-V USB Baud Rate": its USB port is always fast and the scope always arrives.
+If you changed the CI-V address you do not need to set it back: CWK finds the radio with another address too. Unlike the IC-7300, the IC-705 **does not need** "CI-V USB Port" or "CI-V USB Baud Rate": its USB port is always fast.
 
 ### 3. In CWK
 
@@ -406,20 +404,18 @@ After you have used it for a while, the **voluntary contribution** window appear
 **At the bottom**: the macro keys **F1 … F8**, the **text line** to transmit (Enter), the **Callsign** box, your speed **WPM**, **Log QSO** and **Stop** (Esc).
 """),
     skimmer=("Skimmer: all the stations inside the filter", f"""
-The skimmer decodes **all** the CW signals arriving with the radio audio and lists them, while you keep working. With the IC-705 it sees the stations **inside the filter** (about 3 kHz); the **panorama** above the list is the **radio scope**.
+The skimmer decodes **all** the CW signals arriving with the radio audio and lists them, while you keep working. With the IC-705 it sees the stations **inside the filter** (about 3 kHz), and the **panorama** above the list shows exactly that range: each peak is a station in the list.
 
 {_img(L, 'ic705-skimmer', "The skimmer with the IC-705")}
 
 ### Step by step
 
 1. Press the **Skimmer** tab. The skimmer turns on by itself and after a few seconds the rows appear.
-2. Choose how wide the panorama is with **±10 kHz**, **±25 kHz**, **±50 kHz** or **±100 kHz**: CWK changes the span of the radio scope. The line below tells how many stations there are and that decoding is inside the filter (~3 kHz).
-3. **Click on the panorama** on a signal: the radio goes there and those stations enter the filter, and so the list. **Right-click**: you transmit there in split.
+2. On the panorama, a green tick under each peak marks the station; the line above tells how many stations there are and that decoding is inside the filter (~3 kHz).
+3. **Click on the panorama** on a signal: the radio goes there. **Right-click**: you transmit there in split. To see other stations turn the radio knob.
 4. If you want fewer rows, turn on **CQ only** (only stations calling CQ or TEST) and/or **New only** (only stations new for you).
 5. **Double-click a row**: the radio goes to that station and CWK switches to Decode, with the text the skimmer had already read at the top.
 6. The skimmer keeps working in the background when you go back to Decode. To stop it press **ON** (it becomes **OFF**).
-
-{_img(L, 'ic705-skimmer-50k', "Panorama at ±50 kHz")}
 
 ### The list columns
 
@@ -507,7 +503,7 @@ Serial number (`{{NR}}`), **Reset to 001**, cut numbers (0 → T, 9 → N) and t
 - **Right frequency but no decoding**: in the radio **MENU › SET › Connectors › USB AF/IF Output › Output Select = AF**. In **⚙ › Connection › Sound card** try choosing "USB Audio CODEC" by hand.
 - **The dot is orange**: the radio is not in CW. CWK puts it in CW when it connects; if you change it by hand, put it back in CW.
 - **The skimmer panorama is empty**: wait a few seconds after connecting; if it stays empty, disconnect and reconnect with **Disconnect / Connect**.
-- **The skimmer does not find stations I see on the panorama**: that is normal with the IC-705, it decodes only inside the filter (chapter {{c:what}}). Click the signal on the panorama to bring it into the filter.
+- **The skimmer does not find stations I hear further away**: that is normal with the IC-705, it decodes only inside the filter (chapter {{c:what}}). Turn the knob to bring them into the filter.
 - **Macros do not transmit**: set **BK-IN** to SEMI or FULL and check the radio is in CW.
 - **The first dot is cut when transmitting**: increase **BK-IN Delay** in the radio.
 - **The decoded text is full of random letters**: the station is too weak or there is QRM; narrow the radio filter, or keep **Trust** on in the skimmer.
@@ -515,11 +511,11 @@ Serial number (`{{NR}}`), **Reset to 001**, cut numbers (0 → T, 9 → N) and t
     fix={
         11: [(r"With a SunSDR or an MB1 the XIT is a \*\*real split\*\*:.*?\*\*slice XIT\*\*\.",
               "With the IC-705 the XIT is a **real split**: CWK puts **VFO B** a few Hz away from VFO A and turns on the radio's **SPLIT**. You listen on A, your call goes out on B.")],
-        13: [(r"\(48 kHz is almost always enough\)", "(±10 or ±25 kHz)"),
+        13: [(r" Pick a width that also covers the split \(48 kHz is almost always enough\)\.", ""),
              (r"\*\*With a Flex\*\* switching Pile Up on.*?as with the SunSDR\.",
               "**With the IC-705** the skimmer decodes only inside the filter (about 3 kHz): Pile Up finds the callers' 599s only if they are in the filter. Use the widest CW filter and keep the DX at the low edge of the filter, so calls a few kHz up get in too. Split uses VFO B and the radio's SPLIT."),
              (r"\n!\[SPLIT button on and TX line\]\([^)]*\)\n", "\n")],
-        15: [(r"48/96/192 kHz", "±10/25/50/100 kHz"), (r"\*\*anywhere in the skimmer panorama\*\*", "**anywhere in the skimmer**"),
+        15: [(r", or in the skimmer next to 48/96/192 kHz\)", ", or in the skimmer)"), (r"\*\*anywhere in the skimmer panorama\*\*", "**anywhere in the skimmer**"),
              (r"Make sure the skimmer is on \(\*\*Skimmer ON\*\*\): it is the skimmer that looks for the DX across the band\.",
               "Make sure the skimmer is on (**ON**): it is the skimmer that looks for the DX. With the IC-705 the DX must pass **inside the radio filter**."),
              (r"anywhere on the panorama", "in the skimmer")],
