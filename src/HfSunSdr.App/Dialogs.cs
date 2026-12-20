@@ -886,12 +886,31 @@ namespace HfSunSdr.App
             if (!string.IsNullOrWhiteSpace(s.AudioDevice) && !audioKeys.Contains(s.AudioDevice)) { audioNames.Add(s.AudioDevice); audioKeys.Add(s.AudioDevice); }
             var xvtrBox = new TextBox { Text = (s.Transverters ?? "").Replace("\r", ""), AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.NoWrap, MinHeight = 120, MinWidth = 300 };
             var xvtr = Add(Lang.T("Transverter", "Transverters", "Transverters", "Transverters", "Трансвертеры", "Transverter"), xvtrBox);
-            ToolTip.SetTip(xvtr, Lang.T("Una riga per transverter: nome = oscillatore locale in MHz (per esempio «10 GHz = 10224» con la radio sui 144). Il transverter si accende dalla tendina XVTR accanto ai tasti delle bande: CWK mostra, logga e sintonizza la frequenza vera, radio + oscillatore",
-                "One line per transverter: name = local oscillator in MHz (for example \"10 GHz = 10224\" with the radio on 144). Turn the transverter on from the XVTR list next to the band buttons: CWK shows, logs and tunes the real frequency, radio + oscillator",
+            ToolTip.SetTip(xvtr, Lang.T("Una riga per transverter: nome = oscillatore locale in MHz (per esempio «10 GHz = 10224» con la radio sui 144). Si sceglie qui sotto e si accende con il tasto XVTR accanto ai tasti delle bande: CWK mostra, logga e sintonizza la frequenza vera, radio + oscillatore",
+                "One line per transverter: name = local oscillator in MHz (for example \"10 GHz = 10224\" with the radio on 144). Choose it below and turn it on with the XVTR button next to the band buttons: CWK shows, logs and tunes the real frequency, radio + oscillator",
                 "Una línea por transverter: nombre = oscilador local en MHz (por ejemplo «10 GHz = 10224» con la radio en 144). El transverter se enciende desde la lista XVTR junto a los botones de banda: CWK muestra, registra y sintoniza la frecuencia real, radio + oscilador",
                 "Une ligne par transverter : nom = oscillateur local en MHz (par exemple «10 GHz = 10224» avec la radio sur 144). Le transverter s'active dans la liste XVTR à côté des boutons de bande : CWK affiche, enregistre et accorde la vraie fréquence, radio + oscillateur",
                 "Одна строка на трансвертер: имя = гетеродин в МГц (например «10 GHz = 10224» при трансивере на 144). Трансвертер включается в списке XVTR рядом с кнопками диапазонов: CWK показывает, записывает в журнал и настраивает реальную частоту, трансивер + гетеродин",
                 "Eine Zeile pro Transverter: Name = Lokaloszillator in MHz (zum Beispiel «10 GHz = 10224» mit dem Funkgerät auf 144). Der Transverter wird in der Liste XVTR neben den Bandtasten eingeschaltet: CWK zeigt, loggt und stimmt die echte Frequenz ab, Funkgerät + Oszillator"));
+            var xvNames = new System.Collections.Generic.List<string>();
+            var xvChoice = Add(Lang.T("Transverter del tasto XVTR", "Transverter of the XVTR button", "Transverter del botón XVTR", "Transverter du bouton XVTR", "Трансвертер кнопки XVTR", "Transverter der XVTR-Taste"), new ComboBox { MinWidth = 300 });
+            void FillXv()
+            {
+                string keep = xvChoice.SelectedItem as string ?? s.XvtrActive ?? "";
+                xvNames.Clear();
+                bool is705 = AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)] == "ic705";
+                foreach (var (n, lo) in AppSettings.ParseTransverters(xvtrBox.Text))
+                {
+                    var tmp = new AppSettings { XvtrActive = n };
+                    if (AppSettings.XvtrIfAllowed(tmp.XvtrIfHz, is705)) xvNames.Add(n);
+                }
+                xvChoice.ItemsSource = null; xvChoice.ItemsSource = xvNames.ToArray();
+                xvChoice.SelectedIndex = Math.Max(0, xvNames.FindIndex(n => string.Equals(n, keep, StringComparison.OrdinalIgnoreCase)));
+            }
+            FillXv();
+            xvtrBox.LostFocus += (_, _) => FillXv();
+            radio.SelectionChanged += (_, _) => FillXv();
+            ToolTip.SetTip(xvChoice, Lang.T("Il transverter che il tasto XVTR accende nella finestra principale", "The transverter the XVTR button turns on in the main window", "El transverter que enciende el botón XVTR en la ventana principal", "Le transverter que le bouton XVTR active dans la fenêtre principale", "Трансвертер, который включает кнопка XVTR в главном окне", "Der Transverter, den die XVTR-Taste im Hauptfenster einschaltet"));
             var audioDev = Add(Lang.T("Scheda audio", "Sound card", "Tarjeta de sonido", "Carte son", "Звуковая карта", "Soundkarte"), new ComboBox { ItemsSource = audioNames, SelectedIndex = Math.Max(0, audioKeys.IndexOf(s.AudioDevice ?? "")) });
             ToolTip.SetTip(audioDev, Lang.T("Da dove arriva l'audio della radio per il decodificatore e lo skimmer. Automatica: la scheda «USB Audio CODEC» della radio, anche se nel PC ci sono altre schede «CODEC» (per esempio microHAM). Scegline una solo se l'automatica sbaglia", "Where the radio audio for the decoder and the skimmer comes from. Automatic: the radio \"USB Audio CODEC\" card, even if the PC has other \"CODEC\" cards (for example microHAM). Pick one only if automatic gets it wrong", "De dónde llega el audio de la radio para el decodificador y el skimmer. Automática: la tarjeta «USB Audio CODEC» de la radio, aunque el PC tenga otras tarjetas «CODEC» (por ejemplo microHAM). Elige una solo si la automática se equivoca", "D'où vient l'audio de la radio pour le décodeur et le skimmer. Automatique : la carte «USB Audio CODEC» de la radio, même si le PC a d'autres cartes «CODEC» (par exemple microHAM). N'en choisissez une que si l'automatique se trompe", "Откуда берётся звук трансивера для декодера и скиммера. Автоматически: карта «USB Audio CODEC» трансивера, даже если в ПК есть другие карты «CODEC» (например microHAM). Выбирайте вручную, только если автоматика ошибается", "Woher das Audio des Funkgeräts für Decoder und Skimmer kommt. Automatisch: die Karte «USB Audio CODEC» des Funkgeräts, auch wenn der PC andere «CODEC»-Karten hat (zum Beispiel microHAM). Nur wählen, wenn die Automatik falsch liegt"));
             var yNote = new TextBlock { Text = Ftdx10Text.Limit, Foreground = Brushes.Orange, FontSize = 12, TextWrapping = TextWrapping.Wrap };
@@ -927,6 +946,7 @@ namespace HfSunSdr.App
                 foreach (var c in new Control[] { yKey, yLine, yPtt }) SetRowVisible(c, ftdx10 && lines);
                 SetRowVisible(audioDev, ftdx10 || ic7300);
                 SetRowVisible(xvtr, HfSunSdr.Brand.OnlyIc705);
+                SetRowVisible(xvChoice, HfSunSdr.Brand.OnlyIc705);
             }
             radio.SelectionChanged += (_, _) => ShowRadio();
             yTx.SelectionChanged += (_, _) => ShowRadio();
@@ -1244,7 +1264,7 @@ namespace HfSunSdr.App
                 s.YaesuKeyRts = yLine.SelectedIndex == 1;
                 s.YaesuPtt = Math.Max(0, yPtt.SelectedIndex);
                 s.YaesuKeyerMemory = Math.Max(0, yMem.SelectedIndex) + 1;
-                if (HfSunSdr.Brand.OnlyIc705) s.Transverters = (xvtrBox.Text ?? "").Replace("\r", "").Trim();
+                if (HfSunSdr.Brand.OnlyIc705) { s.Transverters = (xvtrBox.Text ?? "").Replace("\r", "").Trim(); FillXv(); if (xvChoice.SelectedItem is string xs) s.XvtrActive = xs; }
                 s.AudioDevice = audioDev.SelectedIndex <= 0 || audioDev.SelectedIndex >= audioKeys.Count ? "" : audioKeys[audioDev.SelectedIndex];
                 s.CatEnabled = catOn.IsChecked == true;
                 s.CatPort = catPort.SelectedItem as string ?? "COM1";

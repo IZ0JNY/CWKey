@@ -893,7 +893,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                         if (HfSunSdr.Brand.OnlyIc705 && !(_s.IsIc9700 ? ForIc9700(hz) : _s.IsIc905 ? ForIc905(hz) : ForIc705(hz))) return;
                         // un tasto banda porta la radio sulla sua banda: il transverter si spegne
-                        if (HfSunSdr.Brand.OnlyIc705 && _s.XvtrActive != "") { _s.XvtrActive = ""; _dirty = true; icom.XvtrOffset = 0; }
+                        if (HfSunSdr.Brand.OnlyIc705 && _s.XvtrOn) { _s.XvtrOn = false; _dirty = true; icom.XvtrOffset = 0; }
                         _afcHold = DateTime.UtcNow.AddSeconds(3);
                         SelfQsy();
                         await icom.SetFreqAAsync(hz);
@@ -924,55 +924,31 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     bandRow.Children.Add(button);
                 }
 
-                // transverter: la frequenza mostrata, loggata e sintonizzata è quella vera (radio + oscillatore locale)
+                // transverter: un tasto XVTR che accende o spegne il transverter scelto in ⚙ › Connessione.
+                // Acceso, la frequenza mostrata, loggata e sintonizzata è quella vera (radio + oscillatore locale)
                 if (HfSunSdr.Brand.OnlyIc705)
                 {
-                    string offText = "XVTR off";
-                    var xv = new ComboBox { FontSize = 11, MinWidth = 96, Height = 24, Padding = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center };
-                    ToolTip.SetTip(xv, Lang.T("Transverter: scegli quello in uso e CWK mostra, logga e sintonizza la frequenza vera (radio + oscillatore locale). L'elenco si cambia in ⚙ › Connessione › Transverter",
-                        "Transverter: choose the one in use and CWK shows, logs and tunes the real frequency (radio + local oscillator). Edit the list in ⚙ › Connection › Transverters",
-                        "Transverter: elige el que usas y CWK muestra, registra y sintoniza la frecuencia real (radio + oscilador local). La lista se cambia en ⚙ › Conexión › Transverters",
-                        "Transverter : choisissez celui utilisé et CWK affiche, enregistre et accorde la vraie fréquence (radio + oscillateur local). La liste se modifie dans ⚙ › Connexion › Transverters",
-                        "Трансвертер: выберите используемый, и CWK показывает, записывает и настраивает реальную частоту (трансивер + гетеродин). Список меняется в ⚙ › Подключение › Трансвертеры",
-                        "Transverter: wähle den benutzten, und CWK zeigt, loggt und stimmt die echte Frequenz ab (Funkgerät + Lokaloszillator). Die Liste ändert man in ⚙ › Verbindung › Transverter"));
-                    string shown = "\u0001";
-                    bool filling = false;
-                    var xvOn = new SolidColorBrush(Color.FromRgb(150, 90, 20));
+                    var xv = new Button { Content = "XVTR", FontSize = 11, Width = 50, Padding = new Thickness(4, 1), HorizontalContentAlignment = HorizontalAlignment.Center,
+                        Foreground = new SolidColorBrush(Color.FromRgb(190, 215, 235)), BorderBrush = new SolidColorBrush(Color.FromRgb(64, 92, 116)) };
+                    var xvOn = new SolidColorBrush(Color.FromRgb(190, 110, 20));
                     var xvOffBrush = new SolidColorBrush(Color.FromRgb(36, 60, 82));
-                    var xvWrong = new SolidColorBrush(Color.FromRgb(140, 30, 30));
-                    var xvNote = new TextBlock { FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(255, 140, 120)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), IsVisible = false };
-                    void Fill()
+                    var xvWrong = new SolidColorBrush(Color.FromRgb(150, 30, 30));
+                    xv.Background = xvOffBrush;
+                    xv.Click += (_, _) =>
                     {
-                        var items = new System.Collections.Generic.List<string> { offText };
-                        foreach (var (n, lo) in AppSettings.ParseTransverters(_s.Transverters)) items.Add($"{n} (+{lo / 1e6:0.###} MHz)");
-                        filling = true;
-                        xv.ItemsSource = items;
-                        int sel = 0, i = 1;
-                        foreach (var (n, _) in AppSettings.ParseTransverters(_s.Transverters)) { if (string.Equals(n, _s.XvtrActive, StringComparison.OrdinalIgnoreCase)) sel = i; i++; }
-                        xv.SelectedIndex = sel;
-                        filling = false;
-                    }
-                    xv.SelectionChanged += (_, _) =>
-                    {
-                        if (filling) return;
-                        var list = AppSettings.ParseTransverters(_s.Transverters);
-                        int k = xv.SelectedIndex - 1;
-                        string name = k >= 0 && k < list.Count ? list[k].Name : "";
-                        if (name == _s.XvtrActive) return;
-                        _s.XvtrActive = name; _dirty = true;
+                        _s.XvtrOn = !_s.XvtrOn; _dirty = true;
                         _afcHold = DateTime.UtcNow.AddSeconds(3);
                         SelfQsy();
                     };
+                    string tip = "";
                     new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) =>
                     {
-                        string key = (_s.Transverters ?? "") + "|" + (_s.XvtrActive ?? "");
-                        if (key != shown) { shown = key; Fill(); }
                         long lo = _s.XvtrOffsetHz;
-                        if (lo == 0 && _s.XvtrActive != "") { _s.XvtrActive = ""; _dirty = true; }
-                        // il transverter si accende solo con la radio sulla sua IF (stessa banda): altrimenti resta spento e lo dice
+                        // il transverter si accende solo con la radio sulla sua IF (stessa banda): altrimenti resta spento e il tasto è rosso
                         long ifHz = _s.XvtrIfHz;
-                        bool wrongIf = false;
-                        if (lo != 0 && ifHz > 0 && _engine.Tci is IcomClient ir && ir.Ready && ir.FreqA > 0)
+                        // IF ammesse: 144 e 432 su tutte, 28 MHz solo sull'IC-705
+                        bool wrongIf = lo != 0 && !HfSunSdr.Settings.AppSettings.XvtrIfAllowed(ifHz, _s.IsIc705);
+                        if (!wrongIf && lo != 0 && ifHz > 0 && _engine.Tci is IcomClient ir && ir.Ready && ir.FreqA > 0)
                         {
                             long radioHz = ir.FreqA - ir.XvtrOffset;
                             wrongIf = HfSunSdr.Logging.Adif.Band(radioHz) != HfSunSdr.Logging.Adif.Band(ifHz) || HfSunSdr.Logging.Adif.Band(ifHz) == "";
@@ -980,11 +956,18 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         long use = wrongIf ? 0 : lo;
                         if (_engine.Tci is IcomClient ic && ic.XvtrOffset != use) ic.XvtrOffset = use;
                         xv.Background = wrongIf ? xvWrong : use != 0 ? xvOn : xvOffBrush;
-                        xvNote.IsVisible = wrongIf;
-                        if (wrongIf) xvNote.Text = Lang.T($"spento: porta la radio sui {ifHz / 1e6:0.###} MHz", $"off: tune the radio to {ifHz / 1e6:0.###} MHz", $"apagado: lleva la radio a {ifHz / 1e6:0.###} MHz", $"éteint : mettez la radio sur {ifHz / 1e6:0.###} MHz", $"выключен: переведите трансивер на {ifHz / 1e6:0.###} МГц", $"aus: Funkgerät auf {ifHz / 1e6:0.###} MHz stellen");
+                        string name = string.IsNullOrWhiteSpace(_s.XvtrActive) ? "—" : _s.XvtrActive;
+                        string t = wrongIf
+                            ? Lang.T($"XVTR {name}: spento, porta la radio sui {ifHz / 1e6:0.###} MHz", $"XVTR {name}: off, tune the radio to {ifHz / 1e6:0.###} MHz", $"XVTR {name}: apagado, lleva la radio a {ifHz / 1e6:0.###} MHz", $"XVTR {name} : éteint, mettez la radio sur {ifHz / 1e6:0.###} MHz", $"XVTR {name}: выключен, переведите трансивер на {ifHz / 1e6:0.###} МГц", $"XVTR {name}: aus, Funkgerät auf {ifHz / 1e6:0.###} MHz stellen")
+                            : Lang.T($"Transverter {name}: un clic lo accende o lo spegne. Acceso, CWK mostra, logga e sintonizza la frequenza vera (radio + oscillatore). Si sceglie in ⚙ › Connessione › Transverter",
+                                     $"Transverter {name}: one click turns it on or off. On, CWK shows, logs and tunes the real frequency (radio + oscillator). Choose it in ⚙ › Connection › Transverters",
+                                     $"Transverter {name}: un clic lo enciende o lo apaga. Encendido, CWK muestra, registra y sintoniza la frecuencia real (radio + oscilador). Se elige en ⚙ › Conexión › Transverters",
+                                     $"Transverter {name} : un clic l'active ou le désactive. Activé, CWK affiche, enregistre et accorde la vraie fréquence (radio + oscillateur). À choisir dans ⚙ › Connexion › Transverters",
+                                     $"Трансвертер {name}: щелчок включает или выключает. Включён — CWK показывает, записывает и настраивает реальную частоту (трансивер + гетеродин). Выбирается в ⚙ › Подключение › Трансвертеры",
+                                     $"Transverter {name}: ein Klick schaltet ein oder aus. Ein: CWK zeigt, loggt und stimmt die echte Frequenz ab (Funkgerät + Oszillator). Auswahl in ⚙ › Verbindung › Transverter");
+                        if (t != tip) { tip = t; ToolTip.SetTip(xv, t); }
                     }).Start();
                     bandRow.Children.Add(xv);
-                    bandRow.Children.Add(xvNote);
                 }
 
                 var spanRow = new StackPanel
@@ -1026,7 +1009,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     Margin = new Thickness(6, 0, 6, 3)
                 };
 
-                bandRow.Width = HfSunSdr.Brand.OnlyIc705 ? 900 : 480;
+                bandRow.Width = HfSunSdr.Brand.OnlyIc705 ? 680 : 480;
                 controlRow.Children.Add(bandRow);
                 spanRow.Margin = new Thickness(16, 0, 0, 0);
                 controlRow.Children.Add(spanRow);

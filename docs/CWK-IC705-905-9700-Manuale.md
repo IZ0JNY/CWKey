@@ -1,8 +1,8 @@
-# CWK for IC-705 / IC-905 / IC-9700 1.6.1 — Manuale d'uso
+# CWK for IC-705 / IC-905 / IC-9700 1.6.2 — Manuale d'uso
 
 **Decodificatore, skimmer e keyer CW per Icom IC-705, IC-905 e IC-9700, con un solo cavo USB.**
 
-Versione 1.6.1 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
+Versione 1.6.2 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
 
 ![CWK for IC-705 / IC-905 / IC-9700 nella modalità Skimmer](manual/ic705/it/ic705-skimmer.png)
 
@@ -60,7 +60,7 @@ IC-705, IC-905 e IC-9700 non hanno l'uscita **IQ** (quella che hanno per esempio
 - la decodifica e lo skimmer vedono **solo le stazioni dentro il filtro della radio**, circa **3 kHz** attorno alla frequenza;
 - il **panorama** in alto nello skimmer mostra **solo questa fascia** (circa 3,5 kHz): quello che vedi è quello che CWK decodifica. Per le altre stazioni giri la manopola o cambi frequenza.
 
-Sei un **microondista**? Con la tendina **XVTR** CWK lavora con i transverter fino a 76 GHz e mostra la frequenza vera (capitolo 6).
+Sei un **microondista**? Con il tasto **XVTR** CWK lavora con i transverter fino a 76 GHz e mostra la frequenza vera (capitolo 6).
 
 Per allargare il più possibile la zona decodificata, nella radio usa il filtro CW più largo (FIL1).
 
@@ -203,7 +203,7 @@ CWK segue la banda **Main** (quella selezionata). La velocità della porta USB l
 
 ### I tasti delle bande dell'IC-9700
 
-Con l'IC-9700 la riga **RX BAND** mostra **2m** (144.050), **70cm** (432.050) e **23cm** (1296.050). Accanto c'è la tendina **XVTR** per i transverter (capitolo 6).
+Con l'IC-9700 la riga **RX BAND** mostra **2m** (144.050), **70cm** (432.050) e **23cm** (1296.050). Accanto c'è il tasto **XVTR** per i transverter (capitolo 6).
 
 ![I tasti delle bande con l'IC-9700, sui 23 cm](manual/ic705/it/ic9700-banda-23cm.png)
 
@@ -211,25 +211,25 @@ Con l'IC-9700 la riga **RX BAND** mostra **2m** (144.050), **70cm** (432.050) e 
 
 Se usi la radio come **frequenza intermedia (IF)** di un transverter, CWK può mostrare la **frequenza vera**. Per esempio, con il transverter dei 10 GHz e la radio su 144,050 MHz, CWK mostra **10368,050 MHz**.
 
-Chi non usa transverter lascia **XVTR off** e non deve fare niente: CWK lavora come con qualunque IC-705, IC-905 o IC-9700. **Chi accende il transverter è un microondista**, e CWK diventa il suo CWK per le microonde.
+Chi non usa transverter lascia il tasto **XVTR** spento e non deve fare niente: CWK lavora come con qualunque IC-705, IC-905 o IC-9700. **Chi accende il transverter è un microondista**, e CWK diventa il suo CWK per le microonde.
 
 ### Come si accende
 
-1. Nella riga **RX BAND** apri la tendina **XVTR** (di serie dice **XVTR off**).
-2. Scegli il tuo transverter, per esempio **10 GHz (IF 144)**. La tendina diventa **arancione**.
+1. Una volta sola: in **⚙ › Connessione**, alla riga **Transverter del tasto XVTR**, scegli il tuo transverter (di serie **10 GHz (IF 144)**) e premi **Salva**.
+2. Porta la radio sull'IF del transverter e premi il tasto **XVTR** nella riga **RX BAND**. Il tasto diventa **arancione**.
 3. Da quel momento la frequenza è quella vera **ovunque in CWK**: in alto, nello skimmer, negli spot, nel log e nel cluster. Sulla radio continui a vedere la frequenza di IF (per esempio 144,050).
 4. Quando clicchi una stazione, uno spot o la frequenza, CWK **toglie da solo l'oscillatore** e manda alla radio la frequenza di IF. Tu vedi e clicchi sempre la frequenza vera.
-5. Per spegnere: **XVTR off**. Anche un tasto banda (2m, 70cm…) spegne il transverter, perché porta la radio su quella banda.
+5. Per spegnere: premi di nuovo **XVTR**. Anche un tasto banda (2m, 70cm…) spegne il transverter, perché porta la radio su quella banda.
 
-![La tendina XVTR con i transverter preimpostati](manual/ic705/it/ic9700-xvtr-elenco.png)
+![Tasto XVTR acceso: radio su 144,050, CWK mostra 10368,050](manual/ic705/it/ic9700-xvtr-10ghz.png)
 
 ### Il transverter si accende solo sulla sua IF
 
-Il transverter si accende **solo se la radio è sulla sua IF**: per un transverter «(IF 144)» la radio deve essere sui 2 m, per uno «(IF 432)» sui 70 cm. Se la radio è su un'altra banda, il transverter **resta spento**: la tendina diventa **rossa**, accanto compare per esempio «spento: porta la radio sui 144 MHz», e la frequenza mostrata resta quella della radio. Quando porti la radio sull'IF, il transverter si accende da solo.
+Il transverter si accende **solo se la radio è sulla sua IF**: per un transverter «(IF 144)» la radio deve essere sui 2 m, per uno «(IF 432)» sui 70 cm. Se la radio è su un'altra banda, il transverter **resta spento**: il tasto diventa **rosso**, passandoci sopra col mouse leggi per esempio «spento: porta la radio sui 144 MHz», e la frequenza mostrata resta quella della radio. Quando porti la radio sull'IF, il transverter si accende da solo.
 
 ![Transverter con IF 144 e radio sui 23 cm: resta spento](manual/ic705/it/ic9700-xvtr-if-sbagliata.png)
 
-CWK legge l'IF dal nome del transverter, quindi scrivila sempre tra parentesi, per esempio `10 GHz (IF 28) = 10340`. Se il nome non dice l'IF, il controllo non c'è.
+Le IF ammesse sono **144** e **432 MHz** su tutte e tre le radio. La IF **28 MHz** è ammessa **solo sull'IC-705**, l'unica con l'HF. CWK legge l'IF dal nome del transverter, quindi scrivila sempre tra parentesi, per esempio `10 GHz (IF 28) = 10340`. Un transverter senza IF nel nome, o con un'IF non ammessa per la tua radio, non compare nella scelta del tasto XVTR.
 
 ### I transverter già pronti
 
@@ -246,7 +246,7 @@ CWK ha già **12 transverter** pronti, per le due IF più usate, **144** e **432
 
 ### Cambiare o aggiungere un transverter
 
-In **⚙ › Connessione › Transverter** c'è l'elenco, **una riga per transverter**: `nome = oscillatore in MHz`. Correggi il numero se il tuo oscillatore è diverso (anche con i decimali, per esempio `10 GHz = 10223.995`), cancella le righe che non ti servono o aggiungine di nuove. Premi **Salva**: la tendina XVTR si aggiorna subito.
+In **⚙ › Connessione › Transverter** c'è l'elenco, **una riga per transverter**: `nome = oscillatore in MHz`. Correggi il numero se il tuo oscillatore è diverso (anche con i decimali, per esempio `10 GHz = 10223.995`), cancella le righe che non ti servono o aggiungine di nuove. Sotto, alla riga **Transverter del tasto XVTR**, scegli quello che il tasto deve accendere. Premi **Salva**.
 
 ![L'elenco dei transverter in ⚙ › Connessione](manual/ic705/it/ic9700-xvtr-impostazioni.png)
 
@@ -296,7 +296,7 @@ Dopo un po' che lo usi compare una volta la finestra del **contributo volontario
 | **Decodifica / Skimmer / Macro** | Le tre schede del programma. |
 | **◐ 📌 © ⚙** | ◐ trasparenza dello sfondo; 📌 sempre in primo piano; © crediti; ⚙ impostazioni. |
 | **RX BAND** | Un clic porta la radio su quella banda. IC-705: 160m … 6m, 2m, 70cm. IC-905: 2m, 70cm, 23cm, 13cm, 6cm, 3cm. IC-9700: 2m, 70cm, 23cm. |
-| **XVTR** | La tendina del transverter: **XVTR off** oppure uno dei transverter. Acceso diventa arancione e la frequenza mostrata è quella vera (capitolo 6). |
+| **XVTR** | Accende o spegne il transverter scelto in ⚙ › Connessione. Acceso è arancione e la frequenza mostrata è quella vera; rosso se la radio non è sull'IF (capitolo 6). |
 
 **Al centro** c'è la **cascata** con le lettere sotto i segni (scheda Decodifica) oppure il **panorama** e la lista delle stazioni (scheda Skimmer). Sotto la cascata: **DX Alert**, **Pile Up**, **Contest**, **599**, il cursore **☀**, **Cluster**, **AFC**, **● Rec** e **✕ Pulisci**.
 
@@ -650,8 +650,9 @@ Il tasto **⚙** apre le impostazioni, divise in schede. **Salva** tiene le modi
 | Impostazione | Cosa fa | Di serie |
 |---|---|---|
 | **Tipo di radio** | **Icom IC-705 (USB)**, **Icom IC-905 (USB)** oppure **Icom IC-9700 (USB)**. | Icom IC-705 |
-| **Porta USB** | **Automatica (la trovo io)**: CWK prova le porte COM e usa quella dove risponde la radio. Scegli la COM a mano solo se l'automatica non la trova (in Gestione dispositivi è la «IC-705 Serial Port A (CI-V)» o la «IC-905 / IC-9700 Serial Port A (CI-V)»). |
-| **Transverter** | L'elenco dei transverter, una riga ciascuno: nome = oscillatore locale in MHz. Ce ne sono già 12 pronti (capitolo 6). | 12 preimpostati | Automatica |
+| **Porta USB** | **Automatica (la trovo io)**: CWK prova le porte COM e usa quella dove risponde la radio. Scegli la COM a mano solo se l'automatica non la trova (in Gestione dispositivi è la «IC-705 Serial Port A (CI-V)» o la «IC-905 / IC-9700 Serial Port A (CI-V)»). | Automatica |
+| **Transverter** | L'elenco dei transverter, una riga ciascuno: nome = oscillatore locale in MHz. Ce ne sono già 12 pronti (capitolo 6). | 12 preimpostati |
+| **Transverter del tasto XVTR** | Il transverter che il tasto **XVTR** accende. IF 144 o 432; IF 28 solo con l'IC-705. | 10 GHz (IF 144) |
 | **Scheda audio** | **Automatica**: la «USB Audio CODEC» della radio. Scegline un'altra solo se l'automatica sbaglia (per esempio con due radio Icom collegate). | Automatica |
 | **Ritardo PTT → CW (ms)** | Con IC-705, IC-905 e IC-9700 il ritardo si regola nella radio (BK-IN Delay). | 30 |
 

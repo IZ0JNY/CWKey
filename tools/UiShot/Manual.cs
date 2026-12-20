@@ -731,19 +731,17 @@ public static class Manual
                 if (bt.Content as string == "2m") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
             Run(1.5);
             var xs = F<AppSettings>(w, "_s");
-            xs.XvtrActive = "10 GHz (IF 144)";
+            xs.XvtrActive = "10 GHz (IF 144)"; xs.XvtrOn = true;
             Run(2);
             Info("XVTR 10 GHz");
             Save(w, dir, radio + "-xvtr-10ghz");
             _ = eng.Tci!.SetFreqAAsync(10_368_100_000);
             Run(2);
             Info("XVTR clic 10368.100");
-            foreach (var cb in System.Linq.Enumerable.ToList(System.Linq.Enumerable.OfType<Avalonia.Controls.ComboBox>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w))))
-                if (cb.SelectedItem is string si && si.StartsWith("10 GHz")) { cb.IsDropDownOpen = true; Run(0.6); Save(w, dir, radio + "-xvtr-elenco"); cb.IsDropDownOpen = false; }
             // radio sui 23 cm: il transverter con IF 144 non si accende
-            xs.XvtrActive = ""; Run(1);
+            xs.XvtrOn = false; Run(1);
             _ = eng.Tci!.SetFreqAAsync(1_296_050_000); Run(1.5);
-            xs.XvtrActive = "10 GHz (IF 144)"; Run(2);
+            xs.XvtrOn = true; Run(2);
             Info("XVTR IF sbagliata (radio 1296)");
             Save(w, dir, radio + "-xvtr-if-sbagliata");
             var set = new SettingsWindow(xs); set.Show(); Run(0.5); set.Height = 700; Run(0.3);

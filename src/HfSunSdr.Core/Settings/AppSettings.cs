@@ -67,8 +67,10 @@ namespace HfSunSdr.Settings
         public string AudioDevice { get; set; } = "";
         /// <summary>Transverter (CWK for IC-705 / IC-905 / IC-9700): una riga per transverter, «nome = oscillatore locale in MHz». Frequenza vera = radio + oscillatore.</summary>
         public string Transverters { get; set; } = "1,2 GHz (IF 144) = 1152\n1,2 GHz (IF 432) = 864\n5,7 GHz (IF 144) = 5616\n5,7 GHz (IF 432) = 5328\n10 GHz (IF 144) = 10224\n10 GHz (IF 432) = 9936\n24 GHz (IF 144) = 23904\n24 GHz (IF 432) = 23616\n47 GHz (IF 144) = 46944\n47 GHz (IF 432) = 46656\n76 GHz (IF 144) = 75888\n76 GHz (IF 432) = 75600";
-        /// <summary>Transverter in uso (nome di una riga di Transverters), "" = nessuno.</summary>
-        public string XvtrActive { get; set; } = "";
+        /// <summary>Transverter scelto in ⚙ › Connessione (nome di una riga di Transverters).</summary>
+        public string XvtrActive { get; set; } = "10 GHz (IF 144)";
+        /// <summary>Tasto XVTR acceso: il transverter scelto è in uso.</summary>
+        public bool XvtrOn { get; set; }
         /// <summary>Le righe di Transverters lette: nome e oscillatore locale in Hz (le righe sbagliate si saltano).</summary>
         public static System.Collections.Generic.List<(string Name, long LoHz)> ParseTransverters(string? text)
         {
@@ -84,6 +86,12 @@ namespace HfSunSdr.Settings
             return list;
         }
         /// <summary>IF del transverter in uso, in Hz, letta dal nome («10 GHz (IF 144)» → 144 MHz); 0 = non scritta (nessun controllo).</summary>
+        /// <summary>IF ammesse per il tasto XVTR (Ivan): 144 e 432 MHz su tutte le radio, 28 MHz solo sull'IC-705 (l'unica con l'HF).</summary>
+        public static bool XvtrIfAllowed(long ifHz, bool ic705)
+        {
+            string b = HfSunSdr.Logging.Adif.Band(ifHz);
+            return b == "2m" || b == "70cm" || (ic705 && b == "10m");
+        }
         public long XvtrIfHz
         {
             get
@@ -93,7 +101,7 @@ namespace HfSunSdr.Settings
             }
         }
         /// <summary>Oscillatore locale del transverter in uso, in Hz (0 = nessuno).</summary>
-        public long XvtrOffsetHz { get { foreach (var (n, lo) in ParseTransverters(Transverters)) if (string.Equals(n, XvtrActive, StringComparison.OrdinalIgnoreCase)) return lo; return 0; } }
+        public long XvtrOffsetHz { get { if (!XvtrOn) return 0; foreach (var (n, lo) in ParseTransverters(Transverters)) if (string.Equals(n, XvtrActive, StringComparison.OrdinalIgnoreCase)) return lo; return 0; } }
         /// <summary>Radio con IQ o TCI: non il FTDX10.</summary>
         public bool IsTciRadio => !IsFlex && !IsIcom && !IsFtdx10;
         /// <summary>La porta CAT per l'amplificatore lavora solo con la radio MB1 scelta e la porta accesa.</summary>
