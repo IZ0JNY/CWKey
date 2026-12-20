@@ -72,6 +72,9 @@ namespace HfSunSdr.Settings
         public static double XvtrSuggested(int band, int ifMHz) => XvtrBandMHz[Math.Clamp(band, 0, XvtrBandMHz.Length - 1)] - ifMHz;
         public double[] XvtrLo { get; set; } = { 1152, 5616, 10224, 23904, 46944, 75888, 122106, 134784, 241776 };
         public int[] XvtrIf { get; set; } = { 144, 144, 144, 144, 144, 144, 144, 144, 144 };
+        /// <summary>Bande dei transverter abilitate (spunta in ⚙ › Connessione): solo queste compaiono accanto al tasto XVTR.</summary>
+        public bool[] XvtrUse { get; set; } = { false, false, true, false, false, false, false, false, false };
+        public bool XvtrBandUsed(int i) => XvtrUse != null && i >= 0 && i < XvtrUse.Length && XvtrUse[i];
         /// <summary>Banda del tasto XVTR (indice in XvtrBandNames), scelta in ⚙ › Connessione.</summary>
         public int XvtrBand { get; set; } = 2;
         /// <summary>Tasto XVTR acceso.</summary>

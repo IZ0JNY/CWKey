@@ -888,6 +888,7 @@ namespace HfSunSdr.App
             var xvRows = new System.Collections.Generic.List<Control>();
             var xvLo = new TextBox[AppSettings.XvtrBandNames.Length];
             var xvIf = new ComboBox[AppSettings.XvtrBandNames.Length];
+            var xvUse = new CheckBox[AppSettings.XvtrBandNames.Length];
             int[] IfList() => new[] { 144, 432 };
             string LoText(double v) => v.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
             static bool ParseLo(string? txt, out double v) => double.TryParse((txt ?? "").Trim().Replace(" ", "").Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) && v > 0 && v < 300000;
@@ -915,6 +916,9 @@ namespace HfSunSdr.App
                     xvIf[xb].Tag = nf;
                 };
                 var xrow = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8 };
+                xvUse[i] = new CheckBox { IsChecked = s.XvtrBandUsed(i), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+                ToolTip.SetTip(xvUse[i], Lang.T("Spunta le bande dei transverter che usi: solo quelle compaiono accanto al tasto XVTR", "Tick the transverter bands you use: only those appear next to the XVTR button", "Marca las bandas de los transverters que usas: solo esas aparecen junto al botón XVTR", "Cochez les bandes des transverters que vous utilisez : seules celles-ci apparaissent à côté du bouton XVTR", "Отметьте диапазоны своих трансвертеров: только они появятся рядом с кнопкой XVTR", "Haken Sie die Bänder Ihrer Transverter an: nur diese erscheinen neben der XVTR-Taste"));
+                xrow.Children.Add(xvUse[i]);
                 xrow.Children.Add(xvLo[i]);
                 xrow.Children.Add(new TextBlock { Text = "MHz   IF", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
                 xrow.Children.Add(xvIf[i]);
@@ -1292,7 +1296,7 @@ namespace HfSunSdr.App
                         ifv[i] = xvIf[i].SelectedItem is string it && int.TryParse(it.Split(' ')[0], out int f) ? f : 144;
                         los[i] = ParseLo(xvLo[i].Text, out double v) ? v : (s.XvtrLo != null && i < s.XvtrLo.Length ? s.XvtrLo[i] : AppSettings.XvtrSuggested(i, ifv[i]));
                     }
-                    s.XvtrLo = los; s.XvtrIf = ifv;
+                    s.XvtrLo = los; s.XvtrIf = ifv; s.XvtrUse = xvUse.Select(c => c.IsChecked == true).ToArray();
                 }
                 s.AudioDevice = audioDev.SelectedIndex <= 0 || audioDev.SelectedIndex >= audioKeys.Count ? "" : audioKeys[audioDev.SelectedIndex];
                 s.CatEnabled = catOn.IsChecked == true;

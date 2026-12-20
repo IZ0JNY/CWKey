@@ -216,8 +216,8 @@ If you use no transverter, leave the **XVTR** button off and do nothing: CWK wor
 ### Turning it on
 
 1. Take the radio to the transverter IF: **2 m (144)** or **70 cm (432)**.
-2. Press the **XVTR** button in the **RX BAND** row. It turns **orange** and the transverter band buttons appear next to it: **1,2G 5,7G 10G 24G 47G 76G 122G 134G 241G**.
-3. Click the band of the transverter you use, for example **10G**. It turns **orange** too. With XVTR on, only the radio's **2m** and **70cm** buttons stay, to make room. If you have several transverters on 2 m (for example 10, 24 and 47 GHz), you switch between them with one click.
+2. Press the **XVTR** button in the **RX BAND** row. It turns **orange** and the buttons for your transverter bands appear next to it, that is the bands ticked in **⚙ › Connection** (by default only **10G**; possible 1,2G 5,7G 10G 24G 47G 76G 122G 134G 241G).
+3. Click the band of the transverter you use, for example **10G**. It turns **orange** too. If you have several transverters on 2 m (for example 10, 24 and 47 GHz), you switch between them with one click.
 4. From then on the frequency is the real one **everywhere in CWK**: at the top, in the skimmer, in spots, in the log and in the cluster. On the radio you still see the IF frequency (for example 144.050).
 5. When you click a station, a spot or the frequency, CWK **subtracts the offset by itself** and sends the IF frequency to the radio. You always see and click the real frequency.
 6. To turn it off press **XVTR** again. A radio band button (2m, 70cm…) also turns the transverter off.
@@ -232,7 +232,7 @@ Offsets work **only with a 2 m (144 MHz) or 70 cm (432 MHz) IF**. The transverte
 
 ### Offsets: everyone sets their own
 
-In **⚙ › Connection** there is **one row per band** (1.2 / 5.7 / 10 / 24 / 47 / 76 / 122 / 134 / 241 GHz). For each one type your transverter **offset** in MHz, that is its local oscillator (real frequency = radio frequency + offset), and choose the **IF**, 144 or 432 MHz. The offset is free, decimals too: for example **10224**, **10223** or **10223.995**. Press **Save**.
+In **⚙ › Connection** there is **one row per band** (1.2 / 5.7 / 10 / 24 / 47 / 76 / 122 / 134 / 241 GHz). Each one has a **tick box**: tick the bands of the transverters you use, and only those appear next to the XVTR button. Then type your transverter **offset** in MHz, that is its local oscillator (real frequency = radio frequency + offset), and choose the **IF**, 144 or 432 MHz. The offset is free, decimals too: for example **10224**, **10223** or **10223.995**. Press **Save**.
 
 At first every row is filled with the most common offset. If you change the IF and the offset was the suggested one, CWK puts in the suggested one for the new IF.
 
@@ -296,7 +296,7 @@ After you have used it for a while, the **voluntary contribution** window appear
 | **Decode / Skimmer / Macro** | The three tabs of the program. |
 | **◐ 📌 © ⚙** | ◐ background transparency; 📌 always on top; © credits; ⚙ settings. |
 | **RX BAND** | One click takes the radio to that band. IC-705: 160m … 6m, 2m, 70cm. IC-905: 2m, 70cm, 23cm, 13cm, 6cm, 3cm. IC-9700: 2m, 70cm, 23cm. |
-| **XVTR** | Turns the transverter on or off. When on, the **1,2G … 241G** buttons appear next to it: the one in use is orange and the frequency shown is the real one; red if the radio is not on the IF (chapter 6). |
+| **XVTR** | Turns the transverter on or off. When on, the buttons of the ticked bands (1,2G … 241G) appear next to it: the one in use is orange and the frequency shown is the real one; red if the radio is not on the IF (chapter 6). |
 
 **In the middle** is the **waterfall** with the letters under the signals (Decode tab) or the **panorama** and the list of stations (Skimmer tab). Under the waterfall: **DX Alert**, **Pile Up**, **Contest**, **599**, the **☀** slider, **Cluster**, **AFC**, **● Rec** and **✕ Clear**.
 
@@ -651,7 +651,7 @@ The **⚙** button opens the settings, split into tabs. **Save** keeps the chang
 |---|---|---|
 | **Radio type** | **Icom IC-705 (USB)**, **Icom IC-905 (USB)** or **Icom IC-9700 (USB)**. | Icom IC-705 |
 | **USB port** | **Automatic (I'll find it)**: CWK tries the COM ports and uses the one where the radio answers. Choose the COM port by hand only if automatic does not find it (in Device Manager it is "IC-705 Serial Port A (CI-V)", or "IC-905 / IC-9700 Serial Port A (CI-V)"). | Automatic |
-| **XVTR offset 1.2 … 241 GHz** | One row per band: your transverter offset in MHz (free, decimals too) and the IF, 144 or 432 MHz (chapter 6). | Common offsets with IF 144 |
+| **XVTR offset 1.2 … 241 GHz** | One row per band: the tick box (the band appears next to XVTR), your transverter offset in MHz (free, decimals too) and the IF, 144 or 432 MHz (chapter 6). | Common offsets with IF 144 |
 | **Sound card** | **Automatic**: the radio's "USB Audio CODEC". Choose another only if automatic picks the wrong one (for example with two Icom radios connected). | Automatic |
 | **PTT → CW delay (ms)** | With the IC-705, IC-905 and IC-9700 the delay is set in the radio (BK-IN Delay). | 30 |
 

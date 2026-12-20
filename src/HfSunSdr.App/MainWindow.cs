@@ -915,8 +915,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     new DispatcherTimer(TimeSpan.FromMilliseconds(250),
                         DispatcherPriority.Background, (_, _) =>
                     {
-                        // con XVTR acceso restano solo i tasti delle IF (2m, 70cm), per fare posto ai tasti dei transverter
-                        if (HfSunSdr.Brand.OnlyIc705) button.IsVisible = (_s.IsIc9700 ? ForIc9700(hz) : _s.IsIc905 ? ForIc905(hz) : ForIc705(hz)) && (!_s.XvtrOn || HfSunSdr.Logging.Adif.Band(hz) is "2m" or "70cm");
+                                                if (HfSunSdr.Brand.OnlyIc705) button.IsVisible = (_s.IsIc9700 ? ForIc9700(hz) : _s.IsIc905 ? ForIc905(hz) : ForIc705(hz));
                         button.Background = _engine.Tci?.Ready == true
                             && string.Equals(CurrentBand(), bandName, StringComparison.OrdinalIgnoreCase)
                             ? activeBrush : normalBrush;
@@ -974,6 +973,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         if (_engine.Tci is IcomClient ic && ic.XvtrOffset != use) ic.XvtrOffset = use;
                         xv.Background = _s.XvtrOn ? xvOn : xvOffBrush; // XVTR acceso = arancione; il rosso (IF sbagliata) va sul tasto della banda
                         xvBands.IsVisible = _s.XvtrOn;
+                        // solo le bande spuntate in ⚙ › Connessione; se quella in uso non è spuntata si passa alla prima spuntata
+                        if (!_s.XvtrBandUsed(_s.XvtrBand))
+                            for (int i = 0; i < xvBtn.Length; i++) if (_s.XvtrBandUsed(i)) { _s.XvtrBand = i; _dirty = true; break; }
+                        for (int i = 0; i < xvBtn.Length; i++) xvBtn[i].IsVisible = _s.XvtrBandUsed(i);
                         for (int i = 0; i < xvBtn.Length; i++)
                         {
                             var probe = new HfSunSdr.Settings.AppSettings { XvtrLo = _s.XvtrLo, XvtrIf = _s.XvtrIf, XvtrBand = i };

@@ -731,7 +731,7 @@ public static class Manual
                 if (bt.Content as string == "2m") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
             Run(1.5);
             var xs = F<AppSettings>(w, "_s");
-            xs.XvtrBand = 2; xs.XvtrOn = true;
+            xs.XvtrUse = new[] { false, false, true, true, true, false, false, false, false }; xs.XvtrBand = 2; xs.XvtrOn = true;
             Run(2);
             Info("XVTR 10 GHz");
             Save(w, dir, radio + "-xvtr-10ghz");
