@@ -899,7 +899,7 @@ namespace HfSunSdr.App
                 "Смещение трансвертера в МГц (гетеродин): впишите своё, можно с десятыми (например 10224, 10223 или 10223,995). Реальная частота = трансивер + смещение",
                 "Transverter-Offset in MHz (Lokaloszillator): eigenen Wert eintragen, auch mit Nachkommastellen (zum Beispiel 10224, 10223 oder 10223,995). Echte Frequenz = Funkgerät + Offset");
             string ifTip = Lang.T("IF: la banda della radio con questo transverter: 144 o 432 MHz", "IF: the radio band with this transverter: 144 or 432 MHz", "FI: la banda de la radio con este transverter: 144 o 432 MHz", "FI : la bande de la radio avec ce transverter : 144 ou 432 MHz", "ПЧ: диапазон трансивера с этим трансвертером: 144 или 432 МГц", "ZF: das Band des Funkgeräts mit diesem Transverter: 144 oder 432 MHz");
-            for (int i = 0; i < AppSettings.XvtrBandNames.Length; i++)
+            foreach (int i in AppSettings.XvtrOrder)
             {
                 int xb = i;
                 double lo0 = s.XvtrLo != null && i < s.XvtrLo.Length && s.XvtrLo[i] > 0 ? s.XvtrLo[i] : AppSettings.XvtrSuggested(i, 144);

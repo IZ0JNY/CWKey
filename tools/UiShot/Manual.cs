@@ -754,7 +754,7 @@ public static class Manual
                 if (bt.Content as string == "2m") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
             Run(1.5);
             var xs = F<AppSettings>(w, "_s");
-            xs.XvtrUse = new[] { false, false, true, true, true, false, false, false, false }; xs.XvtrBand = 2; xs.XvtrOn = true;
+            xs.XvtrUse = new[] { false, false, true, true, true, false, false, false, false, true }; xs.XvtrBand = 2; xs.XvtrOn = true;
             Run(2);
             Info("XVTR 10 GHz");
             Save(w, dir, radio + "-xvtr-10ghz");
@@ -767,6 +767,15 @@ public static class Manual
             xs.XvtrOn = true; Run(2);
             Info("XVTR IF sbagliata (radio 1296)");
             Save(w, dir, radio + "-xvtr-if-sbagliata");
+            // tasti banda del transverter: la radio va sull'IF (24G: 24048,050 − 23904 = 144,050; 2,4G: 2320,050 − 2176)
+            foreach (var lb in new[] { "24G", "2,4G", "10G" })
+            {
+                foreach (var bt in System.Linq.Enumerable.ToList(System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w))))
+                    if (bt.Content as string == lb) bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+                Run(2.5);
+                Info("XVTR tasto " + lb);
+            }
+            Save(w, dir, radio + "-xvtr-tasto-10g");
             xs.IcomPort = "COM4"; var set = new SettingsWindow(xs); set.Show(); Run(0.5); set.Height = 700; Run(0.3);
             var tc = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<TabControl>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(set)));
             tc.SelectedIndex = 1; Run(0.4);

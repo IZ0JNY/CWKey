@@ -66,14 +66,16 @@ namespace HfSunSdr.Settings
         /// <summary>FTDX10 / IC-7300: scheda audio della radio ("" = automatica: preferisce «USB Audio CODEC»).</summary>
         public string AudioDevice { get; set; } = "";
         /// <summary>Bande dei transverter (CWK for IC-705 / IC-905 / IC-9700): per ognuna un offset (oscillatore locale, MHz) che ognuno scrive come vuole in ⚙ › Connessione, e l'IF.</summary>
-        public static readonly string[] XvtrBandNames = { "1,2 GHz", "5,7 GHz", "10 GHz", "24 GHz", "47 GHz", "76 GHz", "122 GHz", "134 GHz", "241 GHz" };
-        public static readonly double[] XvtrBandMHz = { 1296, 5760, 10368, 24048, 47088, 76032, 122250, 134928, 241920 };
+        public static readonly string[] XvtrBandNames = { "1,2 GHz", "5,7 GHz", "10 GHz", "24 GHz", "47 GHz", "76 GHz", "122 GHz", "134 GHz", "241 GHz", "2,4 GHz" };
+        /// <summary>Ordine in cui si mostrano le bande (la 2,4 GHz è stata aggiunta in fondo agli elenchi salvati, ma va dopo la 1,2).</summary>
+        public static readonly int[] XvtrOrder = { 0, 9, 1, 2, 3, 4, 5, 6, 7, 8 };
+        public static readonly double[] XvtrBandMHz = { 1296, 5760, 10368, 24048, 47088, 76032, 122250, 134928, 241920, 2320 };
         /// <summary>Offset suggerito: inizio banda CW − IF (per esempio 10368 − 144 = 10224).</summary>
         public static double XvtrSuggested(int band, int ifMHz) => XvtrBandMHz[Math.Clamp(band, 0, XvtrBandMHz.Length - 1)] - ifMHz;
-        public double[] XvtrLo { get; set; } = { 1152, 5616, 10224, 23904, 46944, 75888, 122106, 134784, 241776 };
-        public int[] XvtrIf { get; set; } = { 144, 144, 144, 144, 144, 144, 144, 144, 144 };
+        public double[] XvtrLo { get; set; } = { 1152, 5616, 10224, 23904, 46944, 75888, 122106, 134784, 241776, 2176 };
+        public int[] XvtrIf { get; set; } = { 144, 144, 144, 144, 144, 144, 144, 144, 144, 144 };
         /// <summary>Bande dei transverter abilitate (spunta in ⚙ › Connessione): solo queste compaiono accanto al tasto XVTR.</summary>
-        public bool[] XvtrUse { get; set; } = { false, false, true, false, false, false, false, false, false };
+        public bool[] XvtrUse { get; set; } = { false, false, true, false, false, false, false, false, false, false };
         public bool XvtrBandUsed(int i) => XvtrUse != null && i >= 0 && i < XvtrUse.Length && XvtrUse[i];
         /// <summary>Banda del tasto XVTR (indice in XvtrBandNames), scelta in ⚙ › Connessione.</summary>
         public int XvtrBand { get; set; } = 2;

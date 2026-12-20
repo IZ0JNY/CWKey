@@ -930,7 +930,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     new DispatcherTimer(TimeSpan.FromMilliseconds(250),
                         DispatcherPriority.Background, (_, _) =>
                     {
-                                                if (HfSunSdr.Brand.OnlyIc705) button.IsVisible = (_s.IsIc9700 ? ForIc9700(hz) : _s.IsIc905 ? ForIc905(hz) : ForIc705(hz));
+                        if (HfSunSdr.Brand.OnlyIc705) button.IsVisible = (_s.IsIc9700 ? ForIc9700(hz) : _s.IsIc905 ? ForIc905(hz) : ForIc705(hz));
                         button.Background = _engine.Tci?.Ready == true
                             && string.Equals(CurrentBand(), bandName, StringComparison.OrdinalIgnoreCase)
                             ? activeBrush : normalBrush;
@@ -952,16 +952,26 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     // XVTR acceso: accanto compaiono i tasti delle bande dei transverter (offset in ⚙ › Connessione); quello in uso si illumina
                     var xvBands = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, IsVisible = _s.XvtrOn };
                     var xvBtn = new Button[HfSunSdr.Settings.AppSettings.XvtrBandNames.Length];
-                    for (int i = 0; i < xvBtn.Length; i++)
+                    foreach (int i in HfSunSdr.Settings.AppSettings.XvtrOrder)
                     {
                         int b = i;
                         xvBtn[i] = new Button { Content = HfSunSdr.Settings.AppSettings.XvtrBandNames[i].Replace(" GHz", "G"), FontSize = 11, MinWidth = 34, Padding = new Thickness(4, 1), HorizontalContentAlignment = HorizontalAlignment.Center,
                             Foreground = new SolidColorBrush(Color.FromRgb(190, 215, 235)), BorderBrush = new SolidColorBrush(Color.FromRgb(64, 92, 116)), Background = xvOffBrush };
-                        xvBtn[i].Click += (_, _) =>
+                        // un tasto banda del transverter porta anche la radio sulla sua IF, all'inizio CW della banda
+                        // (10G con offset 10224: radio su 144,050, CWK mostra 10368,050), come i tasti banda della radio
+                        xvBtn[i].Click += async (_, _) =>
                         {
-                            _s.XvtrBand = b; _dirty = true;
+                            _s.XvtrBand = b; _s.XvtrOn = true; _dirty = true;
+                            if (_engine.Tci is not IcomClient icom || !icom.Ready || icom.Trx || icom.Split || icom.Xit || _s.XitOn || _xitSplit || SubIqGuard) return;
+                            long lo = _s.XvtrOffsetHz, ifHz = _s.XvtrIfHz;
+                            if (lo <= 0) return;
+                            long radioHz = (long)Math.Round(HfSunSdr.Settings.AppSettings.XvtrBandMHz[b] * 1e6) + 50_000 - lo;
+                            // con un offset fuori dal solito la frequenza cade fuori dall'IF: allora la radio va all'inizio dell'IF
+                            if (HfSunSdr.Logging.Adif.Band(radioHz) != HfSunSdr.Logging.Adif.Band(ifHz)) radioHz = ifHz + 50_000;
                             _afcHold = DateTime.UtcNow.AddSeconds(3);
                             SelfQsy();
+                            icom.XvtrOffset = 0;          // la frequenza si manda «nuda» (IF); il controllo ogni 250 ms rimette l'offset appena la radio è sull'IF
+                            await icom.SetFreqAAsync(radioHz);
                         };
                         xvBands.Children.Add(xvBtn[i]);
                     }
@@ -990,7 +1000,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         xvBands.IsVisible = _s.XvtrOn;
                         // solo le bande spuntate in ⚙ › Connessione; se quella in uso non è spuntata si passa alla prima spuntata
                         if (!_s.XvtrBandUsed(_s.XvtrBand))
-                            for (int i = 0; i < xvBtn.Length; i++) if (_s.XvtrBandUsed(i)) { _s.XvtrBand = i; _dirty = true; break; }
+                            foreach (int i in HfSunSdr.Settings.AppSettings.XvtrOrder) if (_s.XvtrBandUsed(i)) { _s.XvtrBand = i; _dirty = true; break; }
                         for (int i = 0; i < xvBtn.Length; i++) xvBtn[i].IsVisible = _s.XvtrBandUsed(i);
                         for (int i = 0; i < xvBtn.Length; i++)
                         {

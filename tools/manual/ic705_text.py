@@ -9,11 +9,11 @@ TXT = {}
 # ------------------------------------------------------------------------------------------------ italiano
 L = 'it'
 TXT['it'] = dict(
-    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.5 — Manuale d'uso
+    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.6 — Manuale d'uso
 
 **Decodificatore, skimmer e keyer CW per Icom IC-705, IC-905 e IC-9700, con un solo cavo USB.**
 
-Versione 1.5 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
+Versione 1.6 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
 
 {_img(L, 'ic705-skimmer', "CWK for IC-705 / IC-905 / IC-9700 nella modalità Skimmer")}""",
     index='Indice',
@@ -187,8 +187,8 @@ Chi non usa transverter lascia il tasto **XVTR** spento e non deve fare niente: 
 ### Come si accende
 
 1. Porta la radio sull'IF del transverter: **2 m (144)** o **70 cm (432)**.
-2. Premi il tasto **XVTR** nella riga **RX BAND**. Diventa **arancione** e accanto compaiono i tasti delle bande dei tuoi transverter, cioè quelle spuntate in **⚙ › Connessione** (di serie solo **10G**; possibili 1,2G 5,7G 10G 24G 47G 76G 122G 134G 241G).
-3. Clicca la banda del transverter che usi, per esempio **10G**. Anche lei diventa **arancione**. Se sui 2 m hai più transverter (per esempio 10, 24 e 47 GHz), passi dall'uno all'altro con un clic.
+2. Premi il tasto **XVTR** nella riga **RX BAND**. Diventa **arancione** e accanto compaiono i tasti delle bande dei tuoi transverter, cioè quelle spuntate in **⚙ › Connessione** (di serie solo **10G**; possibili 1,2G 2,4G 5,7G 10G 24G 47G 76G 122G 134G 241G).
+3. Clicca la banda del transverter che usi, per esempio **10G**. Anche lei diventa **arancione** e CWK porta la radio sull'IF all'inizio CW della banda: con 10G e offset 10224 la radio va su 144,050 e CWK mostra 10368,050. Se sui 2 m hai più transverter (per esempio 10, 24 e 47 GHz), passi dall'uno all'altro con un clic.
 4. Da quel momento la frequenza è quella vera **ovunque in CWK**: in alto, nello skimmer, negli spot, nel log e nel cluster. Sulla radio continui a vedere la frequenza di IF (per esempio 144,050).
 5. Quando clicchi una stazione, uno spot o la frequenza, CWK **toglie da solo l'offset** e manda alla radio la frequenza di IF. Tu vedi e clicchi sempre la frequenza vera.
 6. Per spegnere premi di nuovo **XVTR**. Anche un tasto banda della radio (2m, 70cm…) spegne il transverter.
@@ -203,13 +203,14 @@ Gli offset valgono **solo con IF 2 m (144 MHz) o 70 cm (432 MHz)**. Il transvert
 
 ### Gli offset: ognuno mette il suo
 
-In **⚙ › Connessione** c'è **una riga per banda** (1,2 / 5,7 / 10 / 24 / 47 / 76 / 122 / 134 / 241 GHz). Per ognuna c'è una **spunta**: spunta le bande dei transverter che usi, e solo quelle compaiono accanto al tasto XVTR. Poi scrivi l'**offset** del tuo transverter in MHz, cioè il suo oscillatore locale (frequenza vera = frequenza della radio + offset), e scegli l'**IF**, 144 o 432 MHz. L'offset è libero, anche con i decimali: per esempio **10224**, **10223** o **10223,995**. Premi **Salva**.
+In **⚙ › Connessione** c'è **una riga per banda** (1,2 / 2,4 / 5,7 / 10 / 24 / 47 / 76 / 122 / 134 / 241 GHz). Per ognuna c'è una **spunta**: spunta le bande dei transverter che usi, e solo quelle compaiono accanto al tasto XVTR. Poi scrivi l'**offset** del tuo transverter in MHz, cioè il suo oscillatore locale (frequenza vera = frequenza della radio + offset), e scegli l'**IF**, 144 o 432 MHz. L'offset è libero, anche con i decimali: per esempio **10224**, **10223** o **10223,995**. Premi **Salva**.
 
 All'inizio ogni riga è già compilata con l'offset più comune. Se cambi l'IF e l'offset era quello suggerito, CWK mette da solo il suggerito per la nuova IF.
 
 | Banda | Offset con IF 144 MHz | Offset con IF 432 MHz |
 |---|---|---|
 | 1,2 GHz (1296) | 1152 | 864 |
+| 2,4 GHz (2320) | 2176 | 1888 |
 | 5,7 GHz (5760) | 5616 | 5328 |
 | 10 GHz (10368) | 10224 | 9936 |
 | 24 GHz (24048) | 23904 | 23616 |
@@ -401,11 +402,11 @@ Numero progressivo (`{{NR}}`), **Riporta a 001**, numeri tagliati (0 → T, 9 �
 # ------------------------------------------------------------------------------------------------ English
 L = 'en'
 TXT['en'] = dict(
-    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.5 — User manual
+    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.6 — User manual
 
 **CW decoder, skimmer and keyer for the Icom IC-705, IC-905 and IC-9700, with a single USB cable.**
 
-Version 1.5 · Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
+Version 1.6 · Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
 
 {_img(L, 'ic705-skimmer', "CWK for IC-705 / IC-905 / IC-9700 in Skimmer mode")}""",
     index='Contents',
@@ -579,8 +580,8 @@ If you use no transverter, leave the **XVTR** button off and do nothing: CWK wor
 ### Turning it on
 
 1. Take the radio to the transverter IF: **2 m (144)** or **70 cm (432)**.
-2. Press the **XVTR** button in the **RX BAND** row. It turns **orange** and the buttons for your transverter bands appear next to it, that is the bands ticked in **⚙ › Connection** (by default only **10G**; possible 1,2G 5,7G 10G 24G 47G 76G 122G 134G 241G).
-3. Click the band of the transverter you use, for example **10G**. It turns **orange** too. If you have several transverters on 2 m (for example 10, 24 and 47 GHz), you switch between them with one click.
+2. Press the **XVTR** button in the **RX BAND** row. It turns **orange** and the buttons for your transverter bands appear next to it, that is the bands ticked in **⚙ › Connection** (by default only **10G**; possible 1,2G 2,4G 5,7G 10G 24G 47G 76G 122G 134G 241G).
+3. Click the band of the transverter you use, for example **10G**. It turns **orange** too and CWK takes the radio to the IF at the band's CW start: with 10G and offset 10224 the radio goes to 144.050 and CWK shows 10368.050. If you have several transverters on 2 m (for example 10, 24 and 47 GHz), you switch between them with one click.
 4. From then on the frequency is the real one **everywhere in CWK**: at the top, in the skimmer, in spots, in the log and in the cluster. On the radio you still see the IF frequency (for example 144.050).
 5. When you click a station, a spot or the frequency, CWK **subtracts the offset by itself** and sends the IF frequency to the radio. You always see and click the real frequency.
 6. To turn it off press **XVTR** again. A radio band button (2m, 70cm…) also turns the transverter off.
@@ -595,13 +596,14 @@ Offsets work **only with a 2 m (144 MHz) or 70 cm (432 MHz) IF**. The transverte
 
 ### Offsets: everyone sets their own
 
-In **⚙ › Connection** there is **one row per band** (1.2 / 5.7 / 10 / 24 / 47 / 76 / 122 / 134 / 241 GHz). Each one has a **tick box**: tick the bands of the transverters you use, and only those appear next to the XVTR button. Then type your transverter **offset** in MHz, that is its local oscillator (real frequency = radio frequency + offset), and choose the **IF**, 144 or 432 MHz. The offset is free, decimals too: for example **10224**, **10223** or **10223.995**. Press **Save**.
+In **⚙ › Connection** there is **one row per band** (1.2 / 2.4 / 5.7 / 10 / 24 / 47 / 76 / 122 / 134 / 241 GHz). Each one has a **tick box**: tick the bands of the transverters you use, and only those appear next to the XVTR button. Then type your transverter **offset** in MHz, that is its local oscillator (real frequency = radio frequency + offset), and choose the **IF**, 144 or 432 MHz. The offset is free, decimals too: for example **10224**, **10223** or **10223.995**. Press **Save**.
 
 At first every row is filled with the most common offset. If you change the IF and the offset was the suggested one, CWK puts in the suggested one for the new IF.
 
 | Band | Offset with IF 144 MHz | Offset with IF 432 MHz |
 |---|---|---|
 | 1.2 GHz (1296) | 1152 | 864 |
+| 2.4 GHz (2320) | 2176 | 1888 |
 | 5.7 GHz (5760) | 5616 | 5328 |
 | 10 GHz (10368) | 10224 | 9936 |
 | 24 GHz (24048) | 23904 | 23616 |

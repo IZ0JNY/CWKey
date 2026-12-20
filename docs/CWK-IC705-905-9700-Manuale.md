@@ -1,8 +1,8 @@
-# CWK for IC-705 / IC-905 / IC-9700 1.5 — Manuale d'uso
+# CWK for IC-705 / IC-905 / IC-9700 1.6 — Manuale d'uso
 
 **Decodificatore, skimmer e keyer CW per Icom IC-705, IC-905 e IC-9700, con un solo cavo USB.**
 
-Versione 1.5 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
+Versione 1.6 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
 
 ![CWK for IC-705 / IC-905 / IC-9700 nella modalità Skimmer](manual/ic705/it/ic705-skimmer.png)
 
@@ -216,8 +216,8 @@ Chi non usa transverter lascia il tasto **XVTR** spento e non deve fare niente: 
 ### Come si accende
 
 1. Porta la radio sull'IF del transverter: **2 m (144)** o **70 cm (432)**.
-2. Premi il tasto **XVTR** nella riga **RX BAND**. Diventa **arancione** e accanto compaiono i tasti delle bande dei tuoi transverter, cioè quelle spuntate in **⚙ › Connessione** (di serie solo **10G**; possibili 1,2G 5,7G 10G 24G 47G 76G 122G 134G 241G).
-3. Clicca la banda del transverter che usi, per esempio **10G**. Anche lei diventa **arancione**. Se sui 2 m hai più transverter (per esempio 10, 24 e 47 GHz), passi dall'uno all'altro con un clic.
+2. Premi il tasto **XVTR** nella riga **RX BAND**. Diventa **arancione** e accanto compaiono i tasti delle bande dei tuoi transverter, cioè quelle spuntate in **⚙ › Connessione** (di serie solo **10G**; possibili 1,2G 2,4G 5,7G 10G 24G 47G 76G 122G 134G 241G).
+3. Clicca la banda del transverter che usi, per esempio **10G**. Anche lei diventa **arancione** e CWK porta la radio sull'IF all'inizio CW della banda: con 10G e offset 10224 la radio va su 144,050 e CWK mostra 10368,050. Se sui 2 m hai più transverter (per esempio 10, 24 e 47 GHz), passi dall'uno all'altro con un clic.
 4. Da quel momento la frequenza è quella vera **ovunque in CWK**: in alto, nello skimmer, negli spot, nel log e nel cluster. Sulla radio continui a vedere la frequenza di IF (per esempio 144,050).
 5. Quando clicchi una stazione, uno spot o la frequenza, CWK **toglie da solo l'offset** e manda alla radio la frequenza di IF. Tu vedi e clicchi sempre la frequenza vera.
 6. Per spegnere premi di nuovo **XVTR**. Anche un tasto banda della radio (2m, 70cm…) spegne il transverter.
@@ -232,13 +232,14 @@ Gli offset valgono **solo con IF 2 m (144 MHz) o 70 cm (432 MHz)**. Il transvert
 
 ### Gli offset: ognuno mette il suo
 
-In **⚙ › Connessione** c'è **una riga per banda** (1,2 / 5,7 / 10 / 24 / 47 / 76 / 122 / 134 / 241 GHz). Per ognuna c'è una **spunta**: spunta le bande dei transverter che usi, e solo quelle compaiono accanto al tasto XVTR. Poi scrivi l'**offset** del tuo transverter in MHz, cioè il suo oscillatore locale (frequenza vera = frequenza della radio + offset), e scegli l'**IF**, 144 o 432 MHz. L'offset è libero, anche con i decimali: per esempio **10224**, **10223** o **10223,995**. Premi **Salva**.
+In **⚙ › Connessione** c'è **una riga per banda** (1,2 / 2,4 / 5,7 / 10 / 24 / 47 / 76 / 122 / 134 / 241 GHz). Per ognuna c'è una **spunta**: spunta le bande dei transverter che usi, e solo quelle compaiono accanto al tasto XVTR. Poi scrivi l'**offset** del tuo transverter in MHz, cioè il suo oscillatore locale (frequenza vera = frequenza della radio + offset), e scegli l'**IF**, 144 o 432 MHz. L'offset è libero, anche con i decimali: per esempio **10224**, **10223** o **10223,995**. Premi **Salva**.
 
 All'inizio ogni riga è già compilata con l'offset più comune. Se cambi l'IF e l'offset era quello suggerito, CWK mette da solo il suggerito per la nuova IF.
 
 | Banda | Offset con IF 144 MHz | Offset con IF 432 MHz |
 |---|---|---|
 | 1,2 GHz (1296) | 1152 | 864 |
+| 2,4 GHz (2320) | 2176 | 1888 |
 | 5,7 GHz (5760) | 5616 | 5328 |
 | 10 GHz (10368) | 10224 | 9936 |
 | 24 GHz (24048) | 23904 | 23616 |
