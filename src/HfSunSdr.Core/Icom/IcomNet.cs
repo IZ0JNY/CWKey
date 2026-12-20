@@ -118,7 +118,7 @@ namespace HfSunSdr.Icom
             switch (r.Length)
             {
                 case 0x10:
-                    if (type == 0x06) SendLogin();
+                    if (type == 0x06 && !LoggedIn) SendLogin();
                     return;
                 case 0x40:   // token
                     if (type == 0x01) return;
@@ -306,11 +306,13 @@ namespace HfSunSdr.Icom
             Array.Copy(name, 0, p, 0x40, Math.Min(32, name.Length));
             Passcode(User).CopyTo(p, 0x60);
             p[0x70] = 1;     // ricezione audio
-            p[0x71] = 0;     // niente audio in trasmissione: il CW va col CI-V
+            // anche l'audio di trasmissione, come wfview e kappanhang: senza, l'IC-705 può non mandare l'audio di ricezione
+            // (CWK non manda audio: il CW va col CI-V)
+            p[0x71] = 1;
             p[0x72] = 0x04;  // LPCM 1 canale 16 bit
-            p[0x73] = 0x00;
+            p[0x73] = 0x04;
             BinaryPrimitives.WriteUInt32BigEndian(p.AsSpan(0x74), AudioRate);
-            BinaryPrimitives.WriteUInt32BigEndian(p.AsSpan(0x78), 0);
+            BinaryPrimitives.WriteUInt32BigEndian(p.AsSpan(0x78), AudioRate);
             BinaryPrimitives.WriteUInt32BigEndian(p.AsSpan(0x7C), (uint)_civLocal);
             BinaryPrimitives.WriteUInt32BigEndian(p.AsSpan(0x80), (uint)_audioLocal);
             BinaryPrimitives.WriteUInt32BigEndian(p.AsSpan(0x84), 150);
@@ -386,11 +388,37 @@ namespace HfSunSdr.Icom
         // ------------------------------------------------------------ flusso audio
 
         private float[] _abuf = new float[2048];
+        private long _aPackets, _aOther;
+        private DateTime _aStat = DateTime.MinValue, _aOpened = DateTime.MinValue;
+        private bool _aWarned;
+
+        /// <summary>Ogni secondo: controlla che l'audio arrivi e scrive nel registro quanto ne arriva.</summary>
+        internal void AudioWatchdog()
+        {
+            var s = _audio;
+            if (s == null) return;
+            if (_aOpened == DateTime.MinValue) _aOpened = DateTime.UtcNow;
+            var now = DateTime.UtcNow;
+            if (s.LastData == DateTime.MinValue && !_aWarned && (now - _aOpened).TotalSeconds > 8)
+            {
+                _aWarned = true;
+                Say(L($"rete: nessun audio dalla radio (flusso audio: risposta {(s.Here ? "sì" : "no")}, pronto {(s.Ready ? "sì" : "no")}, altri pacchetti {_aOther})",
+                      $"network: no audio from the radio (audio stream: answered {(s.Here ? "yes" : "no")}, ready {(s.Ready ? "yes" : "no")}, other packets {_aOther})",
+                      $"Netzwerk: kein Audio vom Funkgerät (Audiostrom: Antwort {(s.Here ? "ja" : "nein")}, bereit {(s.Ready ? "ja" : "nein")}, andere Pakete {_aOther})"));
+            }
+            if (_aStat == DateTime.MinValue) _aStat = now;
+            if ((now - _aStat).TotalSeconds >= 60)
+            {
+                Say(L($"rete: audio {_aPackets} pacchetti nell'ultimo minuto", $"network: audio {_aPackets} packets in the last minute", $"Netzwerk: Audio {_aPackets} Pakete in der letzten Minute"));
+                _aPackets = 0; _aStat = now;
+            }
+        }
 
         private void OnAudioPacket(byte[] r)
         {
             var s = _audio!;
-            if (r.Length < 0x20 || BinaryPrimitives.ReadUInt16LittleEndian(r.AsSpan(4)) == 0x01) return;
+            if (r.Length < 0x20 || BinaryPrimitives.ReadUInt16LittleEndian(r.AsSpan(4)) == 0x01) { _aOther++; return; }
+            _aPackets++;
             int n = (r.Length - 0x18) / 2;
             if (n <= 0) return;
             if (s.LastData == DateTime.MinValue) { Say(L("rete: arriva l'audio", "network: audio arriving", "Netzwerk: Audio kommt an")); }
@@ -436,6 +464,7 @@ namespace HfSunSdr.Icom
             private readonly Dictionary<ushort, byte[]> _sent = new();
             private ushort _seq, _pingSeq;
             private bool _here;
+            public bool Here => _here;
             private DateTime _lastTracked = DateTime.MinValue;
             private Task? _rx, _timers;
 
@@ -490,6 +519,7 @@ namespace HfSunSdr.Icom
                             if (tick % 5 == 0) SendPing();
                             if (idle && (DateTime.UtcNow - _lastTracked).TotalMilliseconds >= 100) SendControl(true, 0x00, 0);
                             if (_name == "civ") _owner.CivWatchdog();
+                            if (_name == "audio" && tick % 10 == 0) _owner.AudioWatchdog();
                         }
                         tick++;
                         await Task.Delay(100, ct);
@@ -532,6 +562,7 @@ namespace HfSunSdr.Icom
                     else if (type == 0x06)
                     {
                         RemoteId = BinaryPrimitives.ReadUInt32LittleEndian(r.AsSpan(8));
+                        if (_name == "audio") Ready = true;
                         try { Ready6?.Invoke(); } catch { }
                     }
                 }
