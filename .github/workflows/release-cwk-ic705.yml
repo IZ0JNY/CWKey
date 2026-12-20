@@ -1,0 +1,25 @@
+name: Release CWK for IC-705 1.4
+on:
+  push:
+    branches: [claude/project-thread-wlh7yg]
+    paths: ['.github/workflows/release-cwk-ic705.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controllo dei file
+        run: |
+          for f in test/CWK-IC705-Setup.exe test/CWK-IC705.zip docs/CWK-IC705-Manuale.pdf docs/CWK-IC705-Manual.pdf; do
+            test -s "$f" || { echo "::error::manca $f"; exit 1; }
+            ls -l "$f"
+          done
+      - name: Pubblica (non Latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create ic705-v1.4 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CWK for IC-705 1.4" --notes-file .github/release/cwk-ic705-1.4.md --latest=false \
+            test/CWK-IC705-Setup.exe test/CWK-IC705.zip docs/CWK-IC705-Manuale.pdf docs/CWK-IC705-Manual.pdf
+          gh release view ic705-v1.4 --repo "$GITHUB_REPOSITORY" --json url,isLatest,assets --jq '.url, .isLatest, (.assets[] | .name + " " + (.size|tostring))'
