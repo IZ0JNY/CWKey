@@ -821,6 +821,14 @@ public static class Manual
             var tc = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<TabControl>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(set)));
             tc.SelectedIndex = 1; Run(0.4);
             Save(set, dir, radio + "-xvtr-impostazioni"); set.Close();
+            if (Environment.GetEnvironmentVariable("CWK_NETPREV") == "1")
+            {
+                var ns = new AppSettings { MyCall = "IZ0JNY", FirstRunDone = true, Radio = radio, CheckUpdates = false, UiScale = 1, IcomNet = true, IcomHost = "192.168.1.50", IcomUser = "iz0jny", IcomPass = "segreta" };
+                var nset = new SettingsWindow(ns); nset.Show(); Run(0.5); nset.Height = 700; Run(0.3);
+                var ntc = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<TabControl>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(nset)));
+                ntc.SelectedIndex = 1; Run(0.4);
+                Save(nset, dir, radio + "-rete-impostazioni"); nset.Close();
+            }
         }
         Console.WriteLine($"ok {radio}sim");
         Environment.Exit(0);

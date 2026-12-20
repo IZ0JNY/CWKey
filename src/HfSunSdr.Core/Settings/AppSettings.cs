@@ -49,6 +49,15 @@ namespace HfSunSdr.Settings
         public static int DefaultTciPort(string radioKey) => radioKey is "thetis" or "tci" ? 50001 : 40001;
         /// <summary>Icom: porta COM del CI-V; vuota = la cerca da sola fra le porte presenti.</summary>
         public string IcomPort { get; set; } = "";
+        /// <summary>CWK for IC-705/905/9700: collegamento via rete (Wi-Fi dell'IC-705, LAN di IC-905 e IC-9700) invece del cavo USB.</summary>
+        public bool IcomNet { get; set; }
+        /// <summary>Indirizzo IP (o nome) della radio in rete.</summary>
+        public string IcomHost { get; set; } = "";
+        /// <summary>Porta di controllo del server di rete della radio (di serie 50001).</summary>
+        public int IcomNetPort { get; set; } = 50001;
+        /// <summary>Utente e password del server di rete della radio (Network User).</summary>
+        public string IcomUser { get; set; } = "";
+        public string IcomPass { get; set; } = "";
         /// <summary>Yaesu FTDX10: CAT sulla «Enhanced COM Port» del cavo USB e audio dal suo «USB Audio CODEC» (niente IQ).</summary>
         public bool IsFtdx10 => string.Equals(Radio, "ftdx10", StringComparison.OrdinalIgnoreCase);
         /// <summary>FTDX10: porta COM del CAT; vuota = la cerca da sola.</summary>

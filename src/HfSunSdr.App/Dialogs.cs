@@ -843,6 +843,19 @@ namespace HfSunSdr.App
             if (!string.IsNullOrWhiteSpace(s.IcomPort) && !System.Linq.Enumerable.Contains(icomPorts, s.IcomPort, StringComparer.OrdinalIgnoreCase)) icomPorts.Add(s.IcomPort);
             var icomPort = Add(Lang.T("Porta USB", "USB port", "Puerto USB", "Port USB", "USB-порт", "USB-Port"), new ComboBox { ItemsSource = icomPorts, SelectedIndex = string.IsNullOrWhiteSpace(s.IcomPort) ? 0 : Math.Max(0, icomPorts.FindIndex(x => string.Equals(x, s.IcomPort, StringComparison.OrdinalIgnoreCase))) });
             ToolTip.SetTip(icomPort, Lang.T("La porta COM del cavo USB della radio. Automatica: CWKey prova le porte e usa quella dove risponde la radio (indirizzo e velocità li prende dalla radio)", "The COM port of the radio's USB cable. Automatic: CWKey tries the ports and uses the one where the radio answers (address and speed are taken from the radio)", "El puerto COM del cable USB de la radio. Automático: CWKey prueba los puertos y usa aquel en el que responde la radio (dirección y velocidad se toman de la radio)", "Le port COM du câble USB de la radio. Automatique : CWKey essaie les ports et utilise celui où la radio répond (adresse et vitesse sont prises de la radio)", "COM-порт USB-кабеля трансивера. Автоматически: CWKey перебирает порты и использует тот, где отвечает трансивер (адрес и скорость берутся у трансивера)", "Der COM-Port des USB-Kabels des Funkgeräts. Automatisch: CWKey probiert die Ports und nimmt den, an dem das Funkgerät antwortet (Adresse und Geschwindigkeit kommen vom Funkgerät)"));
+            // CWK for IC-705/905/9700: collegamento via cavo USB oppure via rete (Wi-Fi / LAN), così la porta USB resta libera per un altro programma
+            var icomVia = Add(Lang.T("Collegamento", "Connection", "Conexión", "Connexion", "Подключение", "Verbindung"), new ComboBox { ItemsSource = new[] { Lang.T("Cavo USB", "USB cable", "Cable USB", "Câble USB", "USB-кабель", "USB-Kabel"), Lang.T("Rete (Wi-Fi / LAN)", "Network (Wi-Fi / LAN)", "Red (Wi-Fi / LAN)", "Réseau (Wi-Fi / LAN)", "Сеть (Wi-Fi / LAN)", "Netzwerk (WLAN / LAN)") }, SelectedIndex = s.IcomNet ? 1 : 0, MinWidth = 200 });
+            ToolTip.SetTip(icomVia, Lang.T("Cavo USB oppure rete: con la rete la radio si collega via Wi-Fi (IC-705) o LAN (IC-905, IC-9700) e la presa USB resta libera per un altro programma", "USB cable or network: over the network the radio connects via Wi-Fi (IC-705) or LAN (IC-905, IC-9700) and the USB socket stays free for another program", "Cable USB o red: por red la radio se conecta por Wi-Fi (IC-705) o LAN (IC-905, IC-9700) y el USB queda libre para otro programa", "Câble USB ou réseau : en réseau la radio se connecte en Wi-Fi (IC-705) ou LAN (IC-905, IC-9700) et l'USB reste libre pour un autre logiciel", "USB-кабель или сеть: по сети трансивер подключается через Wi-Fi (IC-705) или LAN (IC-905, IC-9700), а USB остаётся свободным для другой программы", "USB-Kabel oder Netzwerk: im Netzwerk verbindet sich das Funkgerät per WLAN (IC-705) oder LAN (IC-905, IC-9700) und USB bleibt frei für ein anderes Programm"));
+            var netHost = Add(Lang.T("Indirizzo IP della radio", "Radio IP address", "Dirección IP de la radio", "Adresse IP de la radio", "IP-адрес трансивера", "IP-Adresse des Funkgeräts"), new TextBox { Text = s.IcomHost ?? "", Watermark = "192.168.1.50", Width = 200, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left });
+            var netUser = Add(Lang.T("Utente", "User", "Usuario", "Utilisateur", "Пользователь", "Benutzer"), new TextBox { Text = s.IcomUser ?? "", Width = 200, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left });
+            var netPass = Add(Lang.T("Password", "Password", "Contraseña", "Mot de passe", "Пароль", "Passwort"), new TextBox { Text = s.IcomPass ?? "", PasswordChar = '●', Width = 200, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left });
+            var netNote = Add("", new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = 11, Foreground = Avalonia.Media.Brushes.Gray, MaxWidth = 620,
+                Text = Lang.T("Nella radio: MENU › SET › WLAN Set (IC-705) o Network (IC-905 / IC-9700) › Remote Settings: Network Control = ON e un Network User con utente e password; l'indirizzo IP lo leggi in Connection Status. Scrivi qui gli stessi utente e password. Il PC e la radio devono essere sulla stessa rete.",
+                    "In the radio: MENU › SET › WLAN Set (IC-705) or Network (IC-905 / IC-9700) › Remote Settings: Network Control = ON and a Network User with user and password; read the IP address in Connection Status. Type the same user and password here. PC and radio must be on the same network.",
+                    "En la radio: MENU › SET › WLAN Set (IC-705) o Network (IC-905 / IC-9700) › Remote Settings: Network Control = ON y un Network User con usuario y contraseña; la dirección IP está en Connection Status. Escribe aquí el mismo usuario y contraseña. PC y radio en la misma red.",
+                    "Dans la radio : MENU › SET › WLAN Set (IC-705) ou Network (IC-905 / IC-9700) › Remote Settings : Network Control = ON et un Network User avec utilisateur et mot de passe ; l'adresse IP est dans Connection Status. Tapez ici les mêmes. PC et radio sur le même réseau.",
+                    "В трансивере: MENU › SET › WLAN Set (IC-705) или Network (IC-905 / IC-9700) › Remote Settings: Network Control = ON и Network User с именем и паролем; IP-адрес — в Connection Status. Введите здесь те же имя и пароль. ПК и трансивер в одной сети.",
+                    "Im Funkgerät: MENU › SET › WLAN Set (IC-705) oder Network (IC-905 / IC-9700) › Remote Settings: Network Control = ON und ein Network User mit Benutzer und Passwort; die IP-Adresse steht in Connection Status. Hier dieselben Daten eintragen. PC und Funkgerät im selben Netz.") });
             string icom7610Note = Lang.T("Cavo USB normale sulla presa [USB 1] (IC-7760: [USB B] del controller): frequenza, modo e macro CW.\nPer lo skimmer: cavo USB 3.0 sulla presa [USB 2] (IC-7760: [USB] del deck RF) e driver Icom «USB I/Q Package».",
                               "Normal USB cable on the [USB 1] socket (IC-7760: controller [USB B]): frequency, mode and CW macros.\nFor the skimmer: USB 3.0 cable on the [USB 2] socket (IC-7760: RF deck [USB]) and the Icom \"USB I/Q Package\" driver.", "Cable USB normal en la toma [USB 1] (IC-7760: [USB B] del controlador): frecuencia, modo y macros CW.\nPara el skimmer: cable USB 3.0 en la toma [USB 2] (IC-7760: [USB] del módulo RF) y controlador Icom «USB I/Q Package».", "Câble USB normal sur la prise [USB 1] (IC-7760 : [USB B] du contrôleur) : fréquence, mode et macros CW.\nPour le skimmer : câble USB 3.0 sur la prise [USB 2] (IC-7760 : [USB] du module RF) et pilote Icom «USB I/Q Package».", "Обычный USB-кабель в разъём [USB 1] (IC-7760: [USB B] контроллера): частота, вид излучения и CW-макросы.\nДля скиммера: кабель USB 3.0 в разъём [USB 2] (IC-7760: [USB] RF-блока) и драйвер Icom «USB I/Q Package».", "Normales USB-Kabel an Buchse [USB 1] (IC-7760: [USB B] des Controllers): Frequenz, Betriebsart und CW-Makros.\nFür den Skimmer: USB-3.0-Kabel an Buchse [USB 2] (IC-7760: [USB] des HF-Teils) und Icom-Treiber «USB I/Q Package».");
             var icomNote = new TextBlock { Text = icom7610Note, Foreground = Brushes.Gray, FontSize = 12, TextWrapping = TextWrapping.Wrap };
@@ -962,6 +975,11 @@ namespace HfSunSdr.App
                 shownRadioKey = key;
                 foreach (var c in flexRows) SetRowVisible(c, flex);
                 foreach (var c in icomRows) SetRowVisible(c, icom);
+                bool viaNet = HfSunSdr.Brand.OnlyIc705 && icomVia.SelectedIndex == 1;
+                SetRowVisible(icomVia, icom && HfSunSdr.Brand.OnlyIc705);
+                SetRowVisible(icomPort, icom && !viaNet);
+                SetRowVisible(icomNote, icom && !viaNet);
+                foreach (var c in new Control[] { netHost, netUser, netPass, netNote }) SetRowVisible(c, icom && viaNet);
                 SetRowVisible(icomLimit, ic7300);
                 icomHead.Text = ic7300 ? Ic7300Text.Head : icom7610Head;
                 icomNote.Text = ic7300 ? Ic7300Text.Help : icom7610Note;
@@ -969,10 +987,11 @@ namespace HfSunSdr.App
                 foreach (var c in new Control[] { yHead, yCat, yBaud, yTx, yNote }) SetRowVisible(c, ftdx10);
                 SetRowVisible(yMem, ftdx10 && !lines);
                 foreach (var c in new Control[] { yKey, yLine, yPtt }) SetRowVisible(c, ftdx10 && lines);
-                SetRowVisible(audioDev, ftdx10 || ic7300);
+                SetRowVisible(audioDev, ftdx10 || (ic7300 && !viaNet));
                 foreach (var xr in xvRows) SetRowVisible(xr, HfSunSdr.Brand.OnlyIc705);
             }
             radio.SelectionChanged += (_, _) => ShowRadio();
+            icomVia.SelectionChanged += (_, _) => ShowRadio();
             yTx.SelectionChanged += (_, _) => ShowRadio();
             ShowRadio();
 
@@ -1282,6 +1301,7 @@ namespace HfSunSdr.App
                 s.FlexSlice = Math.Max(0, slice.SelectedIndex);
                 s.DaxChannel = (int)(dax.Value ?? 1);
                 s.IcomPort = icomPort.SelectedIndex <= 0 ? "" : icomPort.SelectedItem as string ?? "";
+                if (HfSunSdr.Brand.OnlyIc705) { s.IcomNet = icomVia.SelectedIndex == 1; s.IcomHost = (netHost.Text ?? "").Trim(); s.IcomUser = (netUser.Text ?? "").Trim(); s.IcomPass = netPass.Text ?? ""; }
                 s.YaesuCatPort = yCat.SelectedIndex <= 0 || yCat.SelectedIndex >= yPortKeys.Count ? "" : yPortKeys[yCat.SelectedIndex];
                 s.YaesuBaud = yBaud.SelectedItem is int yb ? yb : 38400;
                 s.YaesuKeyPort = yTx.SelectedIndex == 1 && yKey.SelectedIndex >= 0 && yKey.SelectedIndex < yKeyKeys.Count ? yKeyKeys[yKey.SelectedIndex] : "";
