@@ -616,6 +616,37 @@ namespace HfSunSdr.App
             if (changed) Changed();
         }
 
+        public Task<bool> TuneDxClusterAsync(long hz)
+        {
+            lock (_cwLock)
+            {
+                if (!Is7760 || !CatOnline || !Ready ||
+                    _port == null || Trx || XfcBusy ||
+                    Xit || Split || DualWatch ||
+                    SubIqRequested || SubIqActive ||
+                    SubSelected != false ||
+                    !_mainKnown || !_txKnown ||
+                    _cwEnd > DateTime.UtcNow ||
+                    !IsRecent(System.Threading.Interlocked.Read(
+                        ref _txSeenTick)) ||
+                    hz < 1000000 || hz > 60000000)
+                {
+                    Trace?.Invoke("DX CLUSTER: tuning blocked");
+                    return Task.FromResult(false);
+                }
+
+                var d = new byte[6];
+                d[0] = 0x00;
+
+                Array.Copy(CiV.FreqBcd(hz), 0, d, 1, 5);
+
+                Send(0x25, d);
+                Send(0x25, 0x00);
+
+                return Task.FromResult(true);
+            }
+        }
+
         public Task<bool> SetFreqAAsync(long hz)
         {
             if (!CatOnline) return Task.FromResult(false);

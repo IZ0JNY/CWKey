@@ -2522,6 +2522,82 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
         private Window? _dxClusterWindow;
 
+        private bool _dxClusterTuning;
+
+        private async System.Threading.Tasks.Task OpenDxClusterSpotAsync(
+            HfSunSdr.Spots.ClusterSpot spot)
+        {
+            if (_dxClusterTuning) return;
+
+            if (_engine.Tci is not IcomClient radio ||
+                !radio.SupportsSubIq ||
+                !radio.Ready || !radio.CatOnline ||
+                !_engine.TxQueueEmpty ||
+                radio.Trx || radio.Split ||
+                radio.XfcBusy || radio.Xit ||
+                radio.DualWatch || SubIqGuard ||
+                radio.SubSelected != false)
+            {
+                Flash("DX Cluster: select MAIN RX, SPLIT and DUAL-W OFF", 4, error: true);
+                return;
+            }
+
+            if (spot.FrequencyHz < 1000000 ||
+                spot.FrequencyHz > 60000000)
+                return;
+
+            _dxClusterTuning = true;
+
+            try
+            {
+                long oldHz = radio.FreqA;
+
+                _afcHold = DateTime.UtcNow.AddSeconds(3);
+                SelfQsy();
+
+                if (!await radio.TuneDxClusterAsync(spot.FrequencyHz))
+                {
+                    Flash("DX Cluster tuning blocked", 3, error: true);
+                    return;
+                }
+
+                for (int i = 0; i < 15 &&
+                    radio.FreqA != spot.FrequencyHz; i++)
+                {
+                    await System.Threading.Tasks.Task.Delay(100);
+
+                    if (!ReferenceEquals(_engine.Tci, radio) ||
+                        !radio.CatOnline || radio.Trx)
+                        return;
+                }
+
+                if (!ReferenceEquals(_engine.Tci, radio) ||
+                    !radio.CatOnline || radio.Trx ||
+                    radio.FreqA != spot.FrequencyHz)
+                {
+                    Flash("DX Cluster frequency not confirmed", 4, error: true);
+                    return;
+                }
+
+                SelfQsy();
+                _afcHold = DateTime.UtcNow.AddSeconds(2);
+
+                SetIcomCallPreservingFields(spot.Call);
+
+                if (_s.ClearOnQsy &&
+                    Math.Abs(oldHz - spot.FrequencyHz) >= QsyMinHz)
+                    ClearDecode();
+
+                ShowTab(0);
+
+                Flash($"DX CLUSTER: {spot.Call}  {Qrg(spot.FrequencyHz)}", 4);
+            }
+            finally
+            {
+                _dxClusterTuning = false;
+            }
+        }
+
         private void OpenDxClusterWindow()
         {
             if (_dxClusterWindow is { } existing)
@@ -2640,12 +2716,32 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 {
                     if (r == null) return new TextBlock();
 
-                    return MakeRow(
+                    var row = MakeRow(
                         r.Utc.ToString("HH:mm"),
                         (r.FrequencyHz / 1000.0).ToString(
                             "0.0##",
                             System.Globalization.CultureInfo.InvariantCulture),
                         r.Call, r.Comment, r.Spotter);
+
+                    row.Background = Brushes.Transparent;
+
+                    row.Tapped += (_, e) =>
+                    {
+                        e.Handled = true;
+                        SetIcomCallPreservingFields(r.Call);
+                        Flash($"CALL: {r.Call}", 3);
+                    };
+
+                    row.DoubleTapped += async (_, e) =>
+                    {
+                        e.Handled = true;
+                        await OpenDxClusterSpotAsync(r);
+                    };
+
+                    ToolTip.SetTip(row,
+                        "Click: capture callsign | Double-click: tune MAIN RX");
+
+                    return row;
                 });
 
             var panel = new DockPanel();
