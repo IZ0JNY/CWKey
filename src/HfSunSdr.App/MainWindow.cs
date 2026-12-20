@@ -2658,6 +2658,91 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             controls.Children.Add(topmost);
             controls.Children.Add(status);
 
+            var cwOnly = new CheckBox
+            {
+                Content = "CW candidates",
+                IsChecked = true
+            };
+
+            var bandOnly = new CheckBox
+            {
+                Content = "Current band",
+                IsChecked = false
+            };
+
+            ToolTip.SetTip(cwOnly,
+                "Estimate CW spots from frequency and comment");
+
+            ToolTip.SetTip(bandOnly,
+                "Show only the current MAIN RX band");
+
+            var filters = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 12,
+                Margin = new Thickness(6, 0, 6, 3)
+            };
+
+            filters.Children.Add(cwOnly);
+            filters.Children.Add(bandOnly);
+
+            static (long Low, long High, long CwHigh) BandOf(long hz)
+            {
+                return hz switch
+                {
+                    >= 1800000 and <= 2000000 =>
+                        (1800000L, 2000000L, 1850000L),
+                    >= 3500000 and <= 4000000 =>
+                        (3500000L, 4000000L, 3570000L),
+                    >= 7000000 and <= 7300000 =>
+                        (7000000L, 7300000L, 7070000L),
+                    >= 10100000 and <= 10150000 =>
+                        (10100000L, 10150000L, 10135000L),
+                    >= 14000000 and <= 14350000 =>
+                        (14000000L, 14350000L, 14070000L),
+                    >= 18068000 and <= 18168000 =>
+                        (18068000L, 18168000L, 18100000L),
+                    >= 21000000 and <= 21450000 =>
+                        (21000000L, 21450000L, 21070000L),
+                    >= 24890000 and <= 24990000 =>
+                        (24890000L, 24990000L, 24915000L),
+                    >= 28000000 and <= 29700000 =>
+                        (28000000L, 29700000L, 28070000L),
+                    >= 50000000 and <= 54000000 =>
+                        (50000000L, 54000000L, 50100000L),
+                    _ => (0L, 0L, 0L)
+                };
+            }
+
+            static bool IsCwCandidate(
+                HfSunSdr.Spots.ClusterSpot spot)
+            {
+                string comment = spot.Comment ?? "";
+
+                var options =
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase;
+
+                if (System.Text.RegularExpressions.Regex.IsMatch(
+                    comment,
+                    @"\b(?:FT8|FT4|RTTY|PSK\d*|JS8|SSB|USB|LSB|FM|AM|SSTV|DIGITAL|PHONE)\b",
+                    options))
+                    return false;
+
+                var band = BandOf(spot.FrequencyHz);
+
+                if (band.Low == 0) return false;
+
+                if (System.Text.RegularExpressions.Regex.IsMatch(
+                    comment, @"\b(?:CW|WPM)\b", options))
+                    return true;
+
+                if (spot.FrequencyHz >= 1907500 &&
+                    spot.FrequencyHz <= 1912500)
+                    return true;
+
+                return spot.FrequencyHz < band.CwHigh;
+            }
+
             Grid MakeRow(string utc, string freq,
                 string call, string comment, string spotter,
                 bool header = false)
@@ -2711,6 +2796,19 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 FontSize = 12
             };
 
+            spots.ContainerPrepared += (_, e) =>
+            {
+                if (e.Container is ListBoxItem item)
+                {
+                    item.MinHeight = 0;
+                    item.Height = 22;
+                    item.Padding = new Thickness(0);
+                    item.Margin = new Thickness(0);
+                    item.HorizontalContentAlignment =
+                        HorizontalAlignment.Stretch;
+                }
+            };
+
             spots.ItemTemplate =
                 new FuncDataTemplate<HfSunSdr.Spots.ClusterSpot>((r, _) =>
                 {
@@ -2747,9 +2845,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var panel = new DockPanel();
 
             DockPanel.SetDock(controls, Dock.Top);
+            DockPanel.SetDock(filters, Dock.Top);
             DockPanel.SetDock(headerRow, Dock.Top);
 
             panel.Children.Add(controls);
+            panel.Children.Add(filters);
             panel.Children.Add(headerRow);
             panel.Children.Add(spots);
 
@@ -2777,12 +2877,24 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     return;
                 }
 
-                var rows = cl.Spots(1000000, 60000000)
+                var allRows = cl.Spots(1000000, 60000000);
+
+                var currentBand =
+                    BandOf(_engine.Tci?.FreqA ?? 0L);
+
+                var rows = allRows
+                    .Where(r =>
+                        (cwOnly.IsChecked != true ||
+                         IsCwCandidate(r)) &&
+                        (bandOnly.IsChecked != true ||
+                         (currentBand.Low > 0 &&
+                          r.FrequencyHz >= currentBand.Low &&
+                          r.FrequencyHz <= currentBand.High)))
                     .OrderByDescending(r => r.Utc)
                     .ToList();
 
                 status.Text = cl.Connected
-                    ? $"Connected | {cl.Host}:{cl.Port} | {rows.Count} spots"
+                    ? $"Connected | {cl.Host}:{cl.Port} | {rows.Count}/{allRows.Count} spots"
                     : $"Waiting | {cl.Host}:{cl.Port}";
 
                 status.Foreground = cl.Connected
@@ -2799,6 +2911,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     spots.ItemsSource = rows;
                 }
             }
+
+            cwOnly.Click += (_, _) => RefreshSpots();
+            bandOnly.Click += (_, _) => RefreshSpots();
 
             var timer = new Avalonia.Threading.DispatcherTimer
             {
