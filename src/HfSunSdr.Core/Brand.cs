@@ -38,13 +38,13 @@ namespace HfSunSdr
         public const bool OnlyExpertSdr = true;
 #elif IC705
         /// <summary>CWK for IC-705 (dalla 1.4): l'edizione ICOM con la sola Icom IC-705 (CI-V A4h e audio sul cavo USB, niente I/Q).</summary>
-        public const string Name = "CWK for IC-705 / IC-905";
+        public const string Name = "CWK for IC-705 / IC-905 / IC-9700";
         public const bool IsMB1 = false;
         public const string TagPrefix = "ic705-v";
         public const string SettingsFolder = "HF-Sun-SDR";
         public const string AdiFile = "cwkey.adi";
         public const string OldAdiPath = "SunKey/sunkey.adi";
-        public const string FileName = "CWK-IC705-905";
+        public const string FileName = "CWK-IC705-905-9700";
         public const string DocsFolder = "CWKey";
         public const bool IsSideEdition = true;
         public const bool OnlyExpertSdr = false;
@@ -114,7 +114,7 @@ namespace HfSunSdr
         public const bool OnlyIc705 = false;
 #endif
         /// <summary>Testi scritti per l'IC-7300: nell'edizione IC-705 parlano dell'IC-705.</summary>
-        public static string M(string s) => OnlyIc705 ? s.Replace("IC-7300", "IC-705 / IC-905") : s;
+        public static string M(string s) => OnlyIc705 ? s.Replace("IC-7300", "IC-705 / IC-905 / IC-9700") : s;
 #if FLEX
         public const bool OnlyFlex = true;
 #else

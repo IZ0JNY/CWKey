@@ -867,6 +867,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     bands = [.. bands, ("2m", 144050000), ("70cm", 432050000), ("23cm", 1296050000), ("13cm", 2320050000), ("6cm", 5760050000), ("3cm", 10368050000)];
                 static bool ForIc905(long hz) => hz >= 144000000;
                 static bool ForIc705(long hz) => hz < 1000000000;
+                static bool ForIc9700(long hz) => hz >= 144000000 && hz < 2000000000;
 
                 foreach (var band in bands)
                 {
@@ -890,7 +891,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                             || SubIqGuard)
                             return;
 
-                        if (HfSunSdr.Brand.OnlyIc705 && !(_s.IsIc905 ? ForIc905(hz) : ForIc705(hz))) return;
+                        if (HfSunSdr.Brand.OnlyIc705 && !(_s.IsIc9700 ? ForIc9700(hz) : _s.IsIc905 ? ForIc905(hz) : ForIc705(hz))) return;
+                        // un tasto banda porta la radio sulla sua banda: il transverter si spegne
+                        if (HfSunSdr.Brand.OnlyIc705 && _s.XvtrActive != "") { _s.XvtrActive = ""; _dirty = true; icom.XvtrOffset = 0; }
                         _afcHold = DateTime.UtcNow.AddSeconds(3);
                         SelfQsy();
                         await icom.SetFreqAAsync(hz);
@@ -912,13 +915,62 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     new DispatcherTimer(TimeSpan.FromMilliseconds(250),
                         DispatcherPriority.Background, (_, _) =>
                     {
-                        if (HfSunSdr.Brand.OnlyIc705) button.IsVisible = _s.IsIc905 ? ForIc905(hz) : ForIc705(hz);
+                        if (HfSunSdr.Brand.OnlyIc705) button.IsVisible = _s.IsIc9700 ? ForIc9700(hz) : _s.IsIc905 ? ForIc905(hz) : ForIc705(hz);
                         button.Background = _engine.Tci?.Ready == true
                             && string.Equals(CurrentBand(), bandName, StringComparison.OrdinalIgnoreCase)
                             ? activeBrush : normalBrush;
                     }).Start();
 
                     bandRow.Children.Add(button);
+                }
+
+                // transverter: la frequenza mostrata, loggata e sintonizzata è quella vera (radio + oscillatore locale)
+                if (HfSunSdr.Brand.OnlyIc705)
+                {
+                    string offText = "XVTR off";
+                    var xv = new ComboBox { FontSize = 11, MinWidth = 96, Height = 24, Padding = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center };
+                    ToolTip.SetTip(xv, Lang.T("Transverter: scegli quello in uso e CWK mostra, logga e sintonizza la frequenza vera (radio + oscillatore locale). L'elenco si cambia in ⚙ › Connessione › Transverter",
+                        "Transverter: choose the one in use and CWK shows, logs and tunes the real frequency (radio + local oscillator). Edit the list in ⚙ › Connection › Transverters",
+                        "Transverter: elige el que usas y CWK muestra, registra y sintoniza la frecuencia real (radio + oscilador local). La lista se cambia en ⚙ › Conexión › Transverters",
+                        "Transverter : choisissez celui utilisé et CWK affiche, enregistre et accorde la vraie fréquence (radio + oscillateur local). La liste se modifie dans ⚙ › Connexion › Transverters",
+                        "Трансвертер: выберите используемый, и CWK показывает, записывает и настраивает реальную частоту (трансивер + гетеродин). Список меняется в ⚙ › Подключение › Трансвертеры",
+                        "Transverter: wähle den benutzten, und CWK zeigt, loggt und stimmt die echte Frequenz ab (Funkgerät + Lokaloszillator). Die Liste ändert man in ⚙ › Verbindung › Transverter"));
+                    string shown = "\u0001";
+                    bool filling = false;
+                    var xvOn = new SolidColorBrush(Color.FromRgb(150, 90, 20));
+                    var xvOffBrush = new SolidColorBrush(Color.FromRgb(36, 60, 82));
+                    void Fill()
+                    {
+                        var items = new System.Collections.Generic.List<string> { offText };
+                        foreach (var (n, lo) in AppSettings.ParseTransverters(_s.Transverters)) items.Add($"{n} (+{lo / 1e6:0.###} MHz)");
+                        filling = true;
+                        xv.ItemsSource = items;
+                        int sel = 0, i = 1;
+                        foreach (var (n, _) in AppSettings.ParseTransverters(_s.Transverters)) { if (string.Equals(n, _s.XvtrActive, StringComparison.OrdinalIgnoreCase)) sel = i; i++; }
+                        xv.SelectedIndex = sel;
+                        filling = false;
+                    }
+                    xv.SelectionChanged += (_, _) =>
+                    {
+                        if (filling) return;
+                        var list = AppSettings.ParseTransverters(_s.Transverters);
+                        int k = xv.SelectedIndex - 1;
+                        string name = k >= 0 && k < list.Count ? list[k].Name : "";
+                        if (name == _s.XvtrActive) return;
+                        _s.XvtrActive = name; _dirty = true;
+                        _afcHold = DateTime.UtcNow.AddSeconds(3);
+                        SelfQsy();
+                    };
+                    new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) =>
+                    {
+                        string key = (_s.Transverters ?? "") + "|" + (_s.XvtrActive ?? "");
+                        if (key != shown) { shown = key; Fill(); }
+                        long lo = _s.XvtrOffsetHz;
+                        if (lo == 0 && _s.XvtrActive != "") { _s.XvtrActive = ""; _dirty = true; }
+                        if (_engine.Tci is IcomClient ic && ic.XvtrOffset != lo) ic.XvtrOffset = lo;
+                        xv.Background = lo != 0 ? xvOn : xvOffBrush;
+                    }).Start();
+                    bandRow.Children.Add(xv);
                 }
 
                 var spanRow = new StackPanel
@@ -960,7 +1012,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     Margin = new Thickness(6, 0, 6, 3)
                 };
 
-                bandRow.Width = HfSunSdr.Brand.OnlyIc705 ? 620 : 480;
+                bandRow.Width = HfSunSdr.Brand.OnlyIc705 ? 760 : 480;
                 controlRow.Children.Add(bandRow);
                 spanRow.Margin = new Thickness(16, 0, 0, 0);
                 controlRow.Children.Add(spanRow);
@@ -2540,6 +2592,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         private string ConnectionHelp(bool connected)
         {
             if (_s.IsFtdx10) return Ftdx10Text.Steps;
+            if (_s.IsIc9700) return Ic7300Text.Ic9700Steps + Ic7300Text.Limit;
             if (_s.IsIc905) return Ic7300Text.Ic905Steps + Ic7300Text.Limit;
             if (_s.IsIc705) return Ic7300Text.Ic705Steps + Ic7300Text.Limit;
             if (_s.IsIc7300)

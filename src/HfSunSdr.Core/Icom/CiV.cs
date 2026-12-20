@@ -34,9 +34,11 @@ namespace HfSunSdr.Icom
         public const byte Ic705 = 0xA4;
         /// <summary>IC-905: indirizzo CI-V ACh (frequenze di 6 byte da 5,85 GHz in su, banda dei 10 GHz).</summary>
         public const byte Ic905 = 0xAC;
+        /// <summary>IC-9700: indirizzo CI-V A2h (2 m, 70 cm, 23 cm).</summary>
+        public const byte Ic9700 = 0xA2;
 
         /// <summary>Il modello dall'indirizzo CI-V di fabbrica; un indirizzo cambiato dall'utente lascia il nome com'era.</summary>
-        public static string ModelName(byte addr, string fallback) => addr switch { Ic7610 => "IC-7610", Ic7760 => "IC-7760", Ic7300 => "IC-7300", Ic705 => "IC-705", Ic905 => "IC-905", _ => fallback };
+        public static string ModelName(byte addr, string fallback) => addr switch { Ic7610 => "IC-7610", Ic7760 => "IC-7760", Ic7300 => "IC-7300", Ic705 => "IC-705", Ic905 => "IC-905", Ic9700 => "IC-9700", _ => fallback };
 
         public static byte[] Frame(byte to, byte cmd, params byte[] data)
         {

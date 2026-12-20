@@ -1,0 +1,73 @@
+name: CWK for IC-705 / IC-905 / IC-9700 - zip, installer, prova su Windows (temporaneo)
+# avvio: push di questo file sul ramo
+on:
+  push:
+    branches: [claude/project-thread-wlh7yg]
+    paths: ['.github/workflows/prova-ic705-905-9700.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Compila, installer e zip
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $v = "1.6"
+          New-Item -ItemType Directory -Force test | Out-Null
+          dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish-ic705 -p:Edition=IC705
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item LICENSE publish-ic705/LICENSE.txt
+          Copy-Item THIRD-PARTY-NOTICES.txt publish-ic705/
+          & $iscc "/DMyVersion=$v" "/DSrcDir=..\..\publish-ic705" "packaging\windows\CWK-IC705-905-9700.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "dist-installer\CWK-IC705-905-9700-Setup.exe" "test\CWK-IC705-905-9700-Setup.exe" -Force
+          Compress-Archive -Path "publish-ic705\CWK-IC705-905-9700.exe" -DestinationPath "test\CWK-IC705-905-9700.zip" -Force
+      - name: Installa, avvia, reinstalla
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          New-Item -ItemType Directory -Force esito-1.6 | Out-Null
+          $out = "esito-1.6/esito.txt"
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("esito-1.6/$n.png") }
+          $d = Join-Path $env:APPDATA "HF-Sun-SDR"; New-Item -ItemType Directory -Force $d | Out-Null
+          $set = Join-Path $d "settings.json"
+          "zip: $((Get-Item test\CWK-IC705-905-9700.zip).Length) byte; dentro: $((Add-Type -AssemblyName System.IO.Compression.FileSystem); ([System.IO.Compression.ZipFile]::OpenRead((Resolve-Path test\CWK-IC705-905-9700.zip)).Entries | ForEach-Object FullName) -join ', ')" | Tee-Object -Append $out
+          # impostazioni di un utente CWK for ICOM (radio icom): CWK for IC-705 deve passare da solo all'IC-705
+          ('{"Radio":"ic9700","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false,"SkimmerOn":true,"WinX":0,"WinY":0,"WinW":1020,"WinH":740}') | Set-Content $set
+          Start-Process test\CWK-IC705-905-9700-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LANG=it" -Wait
+          $exe = "C:\Program Files\CWK IC705-905-9700\CWK-IC705-905-9700.exe"
+          "1a installazione in «C:\Program Files\CWK IC705-905-9700»: $(Test-Path $exe)" | Tee-Object -Append $out
+          Get-ChildItem "C:\Program Files\CWK IC705-905-9700" | ForEach-Object { "   $($_.Name) $($_.Length)" } | Tee-Object -Append $out
+          "menu Start: $(Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\CWK for IC-705 - IC-905 - IC-9700.lnk")" | Tee-Object -Append $out
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 45
+          Shot "CWK-16-1-avviato"
+          $p.Refresh(); "titolo «$($p.MainWindowTitle)», vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
+          "radio nelle impostazioni dopo l'avvio: $((Get-Content $set -Raw | ConvertFrom-Json).Radio)" | Tee-Object -Append $out
+          Start-Process test\CWK-IC705-905-9700-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LANG=it" -Wait
+          "2a installazione sopra: $(Test-Path $exe); impostazioni intatte (MyCall IZ0JNY): $((Get-Content $set -Raw) -match '"MyCall": *"IZ0JNY"')" | Tee-Object -Append $out
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 25
+          Shot "CWK-16-2-dopo-reinstallazione"
+          $p.Refresh(); "dopo la 2a installazione: titolo «$($p.MainWindowTitle)», vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          "versione del file: $((Get-Item $exe).VersionInfo.FileVersion)" | Tee-Object -Append $out
+          Get-ChildItem "$env:USERPROFILE\Documents\CWKey" -Filter "*.txt" -ErrorAction SilentlyContinue | Select-Object -Last 1 | ForEach-Object { Copy-Item $_.FullName "esito-1.6/CWK-IC705-registro.txt" }
+      - name: Salva nel ramo
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A -f esito-1.6 test/CWK-IC705-905-9700.zip test/CWK-IC705-905-9700-Setup.exe
+          git commit -m "CWK for IC-705 / IC-905 / IC-9700: zip, installer e prova dalla macchina Windows [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-wlh7yg && git push origin HEAD:claude/project-thread-wlh7yg && break; sleep 5; done
