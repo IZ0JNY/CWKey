@@ -748,7 +748,7 @@ public static class Manual
             Save(w, dir, radio + "-banda-" + lb);
         }
         // transverter dei 10 GHz con la radio sui 2 m: frequenza vera = radio + 10224 MHz
-        if (radio is "ic9700" or "ic705")
+        if (radio is "ic9700" or "ic705" or "ic905")
         {
             foreach (var bt in System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))
                 if (bt.Content as string == "2m") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
@@ -776,6 +776,31 @@ public static class Manual
                 Info("XVTR tasto " + lb);
             }
             Save(w, dir, radio + "-xvtr-tasto-10g");
+            if (Environment.GetEnvironmentVariable("CWK_ALLXV") == "1")
+            {
+                // prova di tutti i tasti del transverter: radio prima su un'altra banda, poi clic; deve andare sull'IF
+                xs.XvtrUse = new[] { true, true, true, true, true, true, true, true, true, true };
+                Run(1);
+                foreach (int ifm in new[] { 144, 432 })
+                {
+                Console.WriteLine($"GIRO IF {ifm}");
+                xs.XvtrIf = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Repeat(ifm, 10));
+                xs.XvtrLo = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(System.Linq.Enumerable.Range(0, 10), k => AppSettings.XvtrSuggested(k, ifm)));
+                foreach (int bi in AppSettings.XvtrOrder)
+                {
+                    string lb = AppSettings.XvtrBandNames[bi].Replace(" GHz", "G");
+                    xs.XvtrOn = false; Run(0.6);
+                    _ = eng.Tci!.SetFreqAAsync(ifm == 144 ? 432_100_000 : 144_100_000); Run(1.5);
+                    xs.XvtrOn = true; Run(0.6);
+                    foreach (var bt in System.Linq.Enumerable.ToList(System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w))))
+                        if (bt.Content as string == lb) bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+                    Run(2.5);
+                    var ic = (HfSunSdr.App.IcomClient)eng.Tci!;
+                    Console.WriteLine($"TASTO {lb,-5} CWK mostra {ic.FreqA} Hz, radio (IF) {ic.FreqA - ic.XvtrOffset} Hz, offset {ic.XvtrOffset}");
+                }
+                }
+                Save(w, dir, radio + "-xvtr-tutti");
+            }
             xs.IcomPort = "COM4"; var set = new SettingsWindow(xs); set.Show(); Run(0.5); set.Height = 700; Run(0.3);
             var tc = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<TabControl>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(set)));
             tc.SelectedIndex = 1; Run(0.4);
