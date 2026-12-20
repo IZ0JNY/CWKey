@@ -668,6 +668,8 @@ public static class Manual
         }
         var s = new AppSettings { MyCall = "IZ0JNY", FirstRunDone = true, Radio = radio, IcomPort = port, IqRate = 96000, CheckUpdates = false, UiScale = 1, WinW = 900, WinH = 600, ClusterOn = false, ContestMode = false };
         s.LocalizeMacroNames();
+        // CWK_NET=1: collegamento in rete alla radio finta fakenet.py (127.0.0.1:50001, utente ivan, password segreta)
+        if (Environment.GetEnvironmentVariable("CWK_NET") == "1") { s.IcomNet = true; s.IcomHost = "127.0.0.1"; s.IcomUser = "ivan"; s.IcomPass = Environment.GetEnvironmentVariable("CWK_NETPASS") ?? "segreta"; }
         var w = new MainWindow(s);
         w.Show();
         Run(3);

@@ -369,7 +369,8 @@ namespace HfSunSdr.App
                     () => new SoundInSource(l => { LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}"); LogToFile(l); }, Settings.AudioDevice),
                     (HfSunSdr.Yaesu.PttMode)Math.Clamp(Settings.YaesuPtt, 0, 3)) { KeyerMemory = Settings.YaesuKeyerMemory }
                 : Settings.IsIcom
-                ? new IcomClient(Settings.IcomPort, Settings.IsIc7300, Settings.IsIc705 || Settings.IsIc905 || Settings.IsIc9700, Settings.IsIc905, Settings.IsIc9700) { AudioDevice = Settings.AudioDevice, IqWanted = SkimmerOn ? Settings.IqRate : 0 }
+                ? new IcomClient(Settings.IcomPort, Settings.IsIc7300, Settings.IsIc705 || Settings.IsIc905 || Settings.IsIc9700, Settings.IsIc905, Settings.IsIc9700) { AudioDevice = Settings.AudioDevice, IqWanted = SkimmerOn ? Settings.IqRate : 0,
+                    NetHost = HfSunSdr.Brand.OnlyIc705 && Settings.IcomNet ? (Settings.IcomHost ?? "").Trim() : "", NetPort = Settings.IcomNetPort, NetUser = Settings.IcomUser ?? "", NetPass = Settings.IcomPass ?? "" }
                 : Settings.IsFlex
                 ? new HfSunSdr.Flex.FlexClient(Settings.FlexHost, Settings.FlexPort, Settings.FlexSlice, Settings.DaxChannel) { IqWanted = SkimmerOn ? Settings.IqRate : 0 }
                 : new TciClient(Settings.TciHost, Settings.TciPort, Settings.Receiver) { AudioWanted = true, IqWanted = SkimmerOn ? Settings.IqRate : 0 };

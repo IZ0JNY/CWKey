@@ -17,7 +17,7 @@ for m in re.finditer(r'^## (\d+)\. (.*?)$\n(.*?)(?=^## \d+\. |^# |\Z)', src, re.
 
 # (chiave: numero del capitolo PRO o testo nuovo, parte che comincia qui)
 plan = [
-    ('what', T['part1']), ('install', None), ('radio', None), ('radio905', None), ('radio9700', None), ('xvtr', None), ('first', None),
+    ('what', T['part1']), ('install', None), ('radio', None), ('radio905', None), ('radio9700', None), ('rete', None), ('xvtr', None), ('first', None),
     ('window', T['part2']), (11, None), ('skimmer', None), (13, None), (14, None), (15, None), (17, None), (18, None),
     ('settings', T['part3']), (24, None), ('problems', None), (26, None), (27, None),
 ]

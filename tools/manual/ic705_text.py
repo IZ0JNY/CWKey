@@ -179,6 +179,26 @@ Con l'IC-9700 la riga **RX BAND** mostra **2m**, **70cm** e **23cm** (la prima v
 
 {_img(L, 'ic9700-banda-23cm', "I tasti delle bande con l'IC-9700, sui 23 cm")}
 """),
+    rete=("Senza cavo: Wi-Fi e rete (LAN)", f"""
+CWK può collegarsi alla radio **anche senza cavo USB**, attraverso la rete di casa: l'**IC-705** con il suo **Wi-Fi**, l'**IC-905** e l'**IC-9700** con la presa **LAN**. Passano in rete sia i comandi (CI-V: frequenza, bande, trasmissione CW) sia l'audio di ricezione che CWK decodifica. Il PC e la radio devono essere nella **stessa rete**.
+
+### Nella radio
+
+1. **IC-705**: MENU › SET › **WLAN Set**: collega la radio alla tua rete Wi-Fi, poi **Remote Settings**. **IC-905 / IC-9700**: MENU › SET › **Network** (cavo LAN collegato).
+2. **Network Control** = **ON**. Vale dopo aver **spento e riacceso** la radio.
+3. **Network User1 ID** e **Network User1 Password**: scegli un utente e una password. Sono quelli che scriverai in CWK.
+4. Leggi l'**indirizzo IP** della radio (nel menu della rete, Connection Status), per esempio 192.168.1.50.
+
+### In CWK
+
+In **⚙ › Connessione**, alla voce **Collegamento**, scegli **Rete (Wi-Fi / LAN)** e scrivi l'indirizzo IP, l'utente e la password della radio. Premi **Salva**: CWK si collega e in alto compare «collegato in rete».
+
+{_img(L, 'ic705-rete-impostazioni', "Collegamento in rete: indirizzo IP, utente e password della radio")}
+
+Se l'utente o la password sono sbagliati, CWK lo scrive in alto e nel registro. Se la radio è già usata da un altro programma in rete (per esempio RS-BA1 o wfview), chiudilo prima.
+
+Il collegamento in rete segue il protocollo Icom aperto e documentato da **wfview** (Elliott Liggett W6EL e Phil Taylor M0VSE, licenza GPL-3.0, <https://gitlab.com/eliggett/wfview>). Grazie!
+"""),
     xvtr=("CWK per microondisti: i transverter", f"""
 Questa è anche la versione di CWK **per microondisti**, con gli **offset dei transverter**. Se usi la radio come **frequenza intermedia (IF)** di un transverter, CWK mostra la **frequenza vera**. Per esempio, con il transverter dei 10 GHz e la radio su 144,000 MHz, CWK mostra **10368,000 MHz**.
 
@@ -396,7 +416,7 @@ Numero progressivo (`{{NR}}`), **Riporta a 001**, numeri tagliati (0 → T, 9 �
              (r"`cwkey-log_IZ0JNY_Icom_", "`cwkey-log_IZ0JNY_IC-705_"),
              (r", i cambi di stato della radio e l'IQ ricevuto ogni minuto", " e i cambi di stato della radio")],
     },
-    foot="CWK è fornito senza garanzie. Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL, con IC8TEM (parti da IP-TRX-CTRL). DeepCW è di e04 (licenza MIT, <https://github.com/e04/web-deep-cw-decoder>). cty.dat è di AD1C (<https://www.country-files.com>). Le schermate di CWK for IC-705 / IC-905 / IC-9700 sono fatte con una radio simulata; alcuni ritagli vengono dalle altre versioni di CWK e possono avere piccole differenze. Per domande e problemi contattaci: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · gruppo Telegram <https://t.me/CWKeySupport>",
+    foot="CWK è fornito senza garanzie. Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL, con IC8TEM (parti da IP-TRX-CTRL). DeepCW è di e04 (licenza MIT, <https://github.com/e04/web-deep-cw-decoder>). Il collegamento in rete segue il protocollo Icom documentato da wfview (W6EL e M0VSE, GPL-3.0, <https://gitlab.com/eliggett/wfview>). cty.dat è di AD1C (<https://www.country-files.com>). Le schermate di CWK for IC-705 / IC-905 / IC-9700 sono fatte con una radio simulata; alcuni ritagli vengono dalle altre versioni di CWK e possono avere piccole differenze. Per domande e problemi contattaci: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · gruppo Telegram <https://t.me/CWKeySupport>",
 )
 
 # ------------------------------------------------------------------------------------------------ English
@@ -571,6 +591,26 @@ CWK follows the **Main** band (the selected one). It finds the USB port speed by
 With the IC-9700 the **RX BAND** row shows **2m**, **70cm** and **23cm** (the first time 144.000, 432.000, 1296.000, then the last frequency used). Next to them is the **XVTR** button for transverters (chapter {{c:xvtr}}).
 
 {_img(L, 'ic9700-banda-23cm', "The band buttons with the IC-9700, on 23 cm")}
+"""),
+    rete=("No cable: Wi-Fi and network (LAN)", f"""
+CWK can connect to the radio **without the USB cable too**, through your home network: the **IC-705** with its **Wi-Fi**, the **IC-905** and **IC-9700** with the **LAN** socket. Both the commands (CI-V: frequency, bands, CW transmission) and the receive audio that CWK decodes go over the network. PC and radio must be on the **same network**.
+
+### In the radio
+
+1. **IC-705**: MENU › SET › **WLAN Set**: connect the radio to your Wi-Fi network, then **Remote Settings**. **IC-905 / IC-9700**: MENU › SET › **Network** (LAN cable connected).
+2. **Network Control** = **ON**. It takes effect after switching the radio **off and on**.
+3. **Network User1 ID** and **Network User1 Password**: choose a user and a password. You will type them in CWK.
+4. Read the radio's **IP address** (in the network menu, Connection Status), for example 192.168.1.50.
+
+### In CWK
+
+In **⚙ › Connection**, under **Connection**, choose **Network (Wi-Fi / LAN)** and type the radio's IP address, user and password. Press **Save**: CWK connects and "connected over the network" appears at the top.
+
+{_img(L, 'ic705-rete-impostazioni', "Network link: the radio's IP address, user and password")}
+
+If the user or password is wrong, CWK says so at the top and in the log. If the radio is already used by another network program (for example RS-BA1 or wfview), close it first.
+
+The network link follows the Icom protocol opened and documented by **wfview** (Elliott Liggett W6EL and Phil Taylor M0VSE, GPL-3.0 license, <https://gitlab.com/eliggett/wfview>). Thank you!
 """),
     xvtr=("CWK for microwave operators: transverters", f"""
 This is also the CWK version **for microwave operators**, with **transverter offsets**. If you use the radio as the **intermediate frequency (IF)** of a transverter, CWK shows the **real frequency**. For example, with the 10 GHz transverter and the radio on 144.000 MHz, CWK shows **10368.000 MHz**.
@@ -789,5 +829,5 @@ Serial number (`{{NR}}`), **Reset to 001**, cut numbers (0 → T, 9 → N) and t
              (r"`cwkey-log_IZ0JNY_Icom_", "`cwkey-log_IZ0JNY_IC-705_"),
              (r", radio state changes and the IQ received each minute", " and radio state changes")],
     },
-    foot="CWK comes with no warranty. Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL, with IC8TEM (parts from IP-TRX-CTRL). DeepCW is by e04 (MIT licence, <https://github.com/e04/web-deep-cw-decoder>). cty.dat is by AD1C (<https://www.country-files.com>). The CWK for IC-705 / IC-905 / IC-9700 screenshots are made with a simulated radio; some crops come from the other CWK versions and may differ slightly. For questions and problems contact us: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · Telegram group <https://t.me/CWKeySupport>",
+    foot="CWK comes with no warranty. Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL, with IC8TEM (parts from IP-TRX-CTRL). DeepCW is by e04 (MIT licence, <https://github.com/e04/web-deep-cw-decoder>). The network link follows the Icom protocol documented by wfview (W6EL and M0VSE, GPL-3.0, <https://gitlab.com/eliggett/wfview>). cty.dat is by AD1C (<https://www.country-files.com>). The CWK for IC-705 / IC-905 / IC-9700 screenshots are made with a simulated radio; some crops come from the other CWK versions and may differ slightly. For questions and problems contact us: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · Telegram group <https://t.me/CWKeySupport>",
 )
