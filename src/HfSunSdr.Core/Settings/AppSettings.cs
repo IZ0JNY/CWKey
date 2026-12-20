@@ -79,6 +79,8 @@ namespace HfSunSdr.Settings
         public bool XvtrBandUsed(int i) => XvtrUse != null && i >= 0 && i < XvtrUse.Length && XvtrUse[i];
         /// <summary>Banda del tasto XVTR (indice in XvtrBandNames), scelta in ⚙ › Connessione.</summary>
         public int XvtrBand { get; set; } = 2;
+        /// <summary>Ultima frequenza usata per banda («40m», «2m»…; «xv2» = transverter 10 GHz): ci tornano i tasti banda.</summary>
+        public System.Collections.Generic.Dictionary<string, long>? BandLast { get; set; }
         /// <summary>Tasto XVTR acceso.</summary>
         public bool XvtrOn { get; set; }
         int Xb => Math.Clamp(XvtrBand, 0, XvtrBandNames.Length - 1);

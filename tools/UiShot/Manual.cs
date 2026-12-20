@@ -800,6 +800,22 @@ public static class Manual
                 }
                 }
                 Save(w, dir, radio + "-xvtr-tutti");
+                // memoria per banda: torna all'ultima frequenza usata
+                void Click(string lb) { foreach (var bt in System.Linq.Enumerable.ToList(System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))) if (bt.Content as string == lb) bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent)); Run(2.5); }
+                var icm = (HfSunSdr.App.IcomClient)eng.Tci!;
+                xs.XvtrIf = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Repeat(144, 10));
+                xs.XvtrLo = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(System.Linq.Enumerable.Range(0, 10), k => AppSettings.XvtrSuggested(k, 144)));
+                xs.BandLast = null;
+                Click("10G"); Console.WriteLine($"MEMORIA 10G prima volta: {icm.FreqA}");
+                _ = icm.SetFreqAAsync(10_368_123_000); Run(2);
+                Click("24G"); Console.WriteLine($"MEMORIA 24G prima volta: {icm.FreqA}");
+                Click("10G"); Console.WriteLine($"MEMORIA 10G di nuovo (atteso 10368123000): {icm.FreqA}");
+                string b1 = radio == "ic705" ? "40m" : "2m", b2 = radio == "ic705" ? "20m" : "70cm";
+                Click(b1); Console.WriteLine($"MEMORIA {b1} prima volta: {icm.FreqA}");
+                long tune = icm.FreqA + 12_340;
+                _ = icm.SetFreqAAsync(tune); Run(2);
+                Click(b2); Console.WriteLine($"MEMORIA {b2} prima volta: {icm.FreqA}");
+                Click(b1); Console.WriteLine($"MEMORIA {b1} di nuovo (atteso {tune}): {icm.FreqA}");
             }
             xs.IcomPort = "COM4"; var set = new SettingsWindow(xs); set.Show(); Run(0.5); set.Height = 700; Run(0.3);
             var tc = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<TabControl>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(set)));

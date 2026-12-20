@@ -878,8 +878,24 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     ("10m", 28025000), ("6m", 50095000)
                 };
                 // IC-705 / IC-905: 2 m e 70 cm per tutte e due; 23 cm … 3 cm solo per l'IC-905, che non ha le HF (inizio del segmento CW)
+                // CWK for IC-705/905/9700 (Ivan, 2026-12-20): un tasto banda torna all'ultima frequenza usata su quella banda;
+                // la prima volta va all'inizio esatto della banda (niente +25/+50 kHz)
                 if (HfSunSdr.Brand.OnlyIc705)
-                    bands = [.. bands, ("2m", 144050000), ("70cm", 432050000), ("23cm", 1296050000), ("13cm", 2320050000), ("6cm", 5760050000), ("3cm", 10368050000)];
+                    bands = [("160m", 1810000), ("80m", 3500000), ("40m", 7000000), ("30m", 10100000), ("20m", 14000000), ("17m", 18068000),
+                             ("15m", 21000000), ("12m", 24890000), ("10m", 28000000), ("6m", 50000000),
+                             ("2m", 144000000), ("70cm", 432000000), ("23cm", 1296000000), ("13cm", 2320000000), ("6cm", 5760000000), ("3cm", 10368000000)];
+                if (HfSunSdr.Brand.OnlyIc705)
+                    new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) =>
+                    {
+                        // memoria per banda: l'ultima frequenza vera usata (con XVTR acceso, per banda del transverter)
+                        if (_engine.Tci is not IcomClient im || !im.Ready || im.Trx || im.FreqA <= 0) return;
+                        string key = _s.XvtrOn && im.XvtrOffset != 0 ? "xv" + _s.XvtrBand : HfSunSdr.Logging.Adif.Band(im.FreqA);
+                        if (key.Length == 0) return;
+                        // transverter: solo se la frequenza è davvero nella banda scelta (durante un cambio di banda no)
+                        if (key.StartsWith("xv") && !XvNear(im.FreqA, _s.XvtrBand)) return;
+                        _s.BandLast ??= new();
+                        if (!_s.BandLast.TryGetValue(key, out long old) || old != im.FreqA) { _s.BandLast[key] = im.FreqA; _dirty = true; }
+                    }).Start();
                 static bool ForIc905(long hz) => hz >= 144000000;
                 static bool ForIc705(long hz) => hz < 1000000000;
                 static bool ForIc9700(long hz) => hz >= 144000000 && hz < 2000000000;
@@ -911,7 +927,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         if (HfSunSdr.Brand.OnlyIc705 && _s.XvtrOn) { _s.XvtrOn = false; _dirty = true; icom.XvtrOffset = 0; }
                         _afcHold = DateTime.UtcNow.AddSeconds(3);
                         SelfQsy();
-                        await icom.SetFreqAAsync(hz);
+                        long go = hz;
+                        if (HfSunSdr.Brand.OnlyIc705 && _s.BandLast != null && _s.BandLast.TryGetValue(band.Label, out long last) && HfSunSdr.Logging.Adif.Band(last) == HfSunSdr.Logging.Adif.Band(hz)) go = last;
+                        await icom.SetFreqAAsync(go);
                     };
 
                     button.Width = 38;
@@ -965,9 +983,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                             if (_engine.Tci is not IcomClient icom || !icom.Ready || icom.Trx || icom.Split || icom.Xit || _s.XitOn || _xitSplit || SubIqGuard) return;
                             long lo = _s.XvtrOffsetHz, ifHz = _s.XvtrIfHz;
                             if (lo <= 0) return;
-                            long radioHz = (long)Math.Round(HfSunSdr.Settings.AppSettings.XvtrBandMHz[b] * 1e6) + 50_000 - lo;
+                            long realHz = (long)Math.Round(HfSunSdr.Settings.AppSettings.XvtrBandMHz[b] * 1e6);   // la prima volta: inizio esatto (Ivan: 10368,000)
+                            if (_s.BandLast != null && _s.BandLast.TryGetValue("xv" + b, out long lastXv) && XvNear(lastXv, b)) realHz = lastXv; // poi l'ultima usata
+                            long radioHz = realHz - lo;
                             // con un offset fuori dal solito la frequenza cade fuori dall'IF: allora la radio va all'inizio dell'IF
-                            if (HfSunSdr.Logging.Adif.Band(radioHz) != HfSunSdr.Logging.Adif.Band(ifHz)) radioHz = ifHz + 50_000;
+                            if (HfSunSdr.Logging.Adif.Band(radioHz) != HfSunSdr.Logging.Adif.Band(ifHz)) radioHz = ifHz;
                             _afcHold = DateTime.UtcNow.AddSeconds(3);
                             SelfQsy();
                             icom.XvtrOffset = 0;          // la frequenza si manda «nuda» (IF); il controllo ogni 250 ms rimette l'offset appena la radio è sull'IF
@@ -2674,6 +2694,13 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         }
 
         /// <summary>Banda su cui si sta ascoltando (dal VFO A).</summary>
+        /// <summary>Frequenza vera dentro la banda del transverter (±1 %).</summary>
+        private static bool XvNear(long hz, int band)
+        {
+            double c = HfSunSdr.Settings.AppSettings.XvtrBandMHz[Math.Clamp(band, 0, HfSunSdr.Settings.AppSettings.XvtrBandMHz.Length - 1)] * 1e6;
+            return Math.Abs(hz - c) < c * 0.01;
+        }
+
         private string CurrentBand() => HfSunSdr.Logging.Adif.Band(_engine.Tci?.FreqA ?? 0);
 
         /// <summary>Colore di un nominativo secondo il log: nuovo, collegato su un'altra banda, doppio; null con i colori spenti.</summary>
