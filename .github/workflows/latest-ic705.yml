@@ -1,0 +1,16 @@
+name: CWK for IC-705 1.4 come Latest
+on:
+  push:
+    branches: [claude/project-thread-wlh7yg]
+    paths: ['.github/workflows/latest-ic705.yml']
+permissions:
+  contents: write
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit ic705-v1.4 --repo "$GITHUB_REPOSITORY" --latest
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name
