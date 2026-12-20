@@ -1,0 +1,16 @@
+name: Titolo corto release IC-705 1.5
+on:
+  push:
+    branches: [claude/project-thread-wlh7yg]
+    paths: ['.github/workflows/retitle-ic705.yml']
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit ic705-v1.5 --repo "$GITHUB_REPOSITORY" --title "CWK 705 / 905 / 9700 1.5"
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq '.tag_name + "  " + .name'
