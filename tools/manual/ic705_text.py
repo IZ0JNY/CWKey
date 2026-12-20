@@ -9,63 +9,65 @@ TXT = {}
 # ------------------------------------------------------------------------------------------------ italiano
 L = 'it'
 TXT['it'] = dict(
-    head=f"""# CWK for IC-705 / IC-905 1.5 — Manuale d'uso
+    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.6 — Manuale d'uso
 
-**Decodificatore, skimmer e keyer CW per Icom IC-705 e IC-905, con un solo cavo USB.**
+**Decodificatore, skimmer e keyer CW per Icom IC-705, IC-905 e IC-9700, con un solo cavo USB.**
 
-Versione 1.5 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
+Versione 1.6 · Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
 
-{_img(L, 'ic705-skimmer', "CWK for IC-705 / IC-905 nella modalità Skimmer")}""",
+{_img(L, 'ic705-skimmer', "CWK for IC-705 / IC-905 / IC-9700 nella modalità Skimmer")}""",
     index='Indice',
     part1='Parte 1 — Per cominciare',
     part2='Parte 2 — Usare CWK',
     part3='Parte 3 — Impostazioni e aiuto',
     titles={11: 'Decodifica: ascoltare e decodificare una stazione', 13: 'Pile Up: lavorare un DX in split',
             14: 'Contest: Invio, macro del contest e numeri progressivi', 26: 'Segnalare un problema e mandare il registro'},
-    what=("CWK for IC-705 / IC-905: cosa fa", f"""
-**CWK for IC-705 / IC-905** è la versione di CWK fatta **solo per le Icom IC-705 e IC-905**. Alla prima apertura scegli quale delle due hai. Si collega alla radio con **un solo cavo USB** e fa tre cose:
+    what=("CWK for IC-705 / IC-905 / IC-9700: cosa fa", f"""
+**CWK for IC-705 / IC-905 / IC-9700** è la versione di CWK fatta **solo per le Icom IC-705, IC-905 e IC-9700**. Alla prima apertura scegli quale delle tre hai. Si collega alla radio con **un solo cavo USB** e fa tre cose:
 
 - **decodifica** il CW della stazione che stai ascoltando, lettera per lettera, con la rete neurale **DeepCW** e il **motore potenziato** che legge i nominativi interi anche quando sono deboli;
 - con lo **skimmer** mette in una lista tutte le stazioni che sente, con nominativo, paese, velocità e testo;
 - **trasmette** in CW con le macro F1–F8 e la riga di testo, usando il keyer della radio.
 
-### Una cosa da sapere: IC-705 e IC-905 mandano al PC solo l'audio
+### Una cosa da sapere: IC-705, IC-905 e IC-9700 mandano al PC solo l'audio
 
-IC-705 e IC-905 non hanno l'uscita **IQ** (quella che hanno per esempio IC-7610 o i SunSDR). Sul cavo USB mandano solo l'**audio** di ricezione. Per questo:
+IC-705, IC-905 e IC-9700 non hanno l'uscita **IQ** (quella che hanno per esempio IC-7610 o i SunSDR). Sul cavo USB mandano solo l'**audio** di ricezione. Per questo:
 
 - la decodifica e lo skimmer vedono **solo le stazioni dentro il filtro della radio**, circa **3 kHz** attorno alla frequenza;
 - il **panorama** in alto nello skimmer mostra **solo questa fascia** (circa 3,5 kHz): quello che vedi è quello che CWK decodifica. Per le altre stazioni giri la manopola o cambi frequenza.
+
+Sei un **microondista**? Con la tendina **XVTR** CWK lavora con i transverter fino a 76 GHz e mostra la frequenza vera (capitolo {{c:xvtr}}).
 
 Per allargare il più possibile la zona decodificata, nella radio usa il filtro CW più largo (FIL1).
 
 ### Cosa serve
 
 - Un PC con **Windows 10 o 11 a 64 bit**.
-- L'**IC-705** con un **cavo USB dati** (micro USB dalla parte della radio), oppure l'**IC-905** con un cavo **USB-C** dati sul controller. Alcuni cavi caricano soltanto: con quelli il PC non vede la radio.
-- Il **USB Driver** di Icom per la tua radio (capitoli {{c:radio}} e {{c:radio905}}).
+- L'**IC-705** con un **cavo USB dati** (micro USB dalla parte della radio), l'**IC-905** con un cavo **USB-C** dati sul controller, oppure l'**IC-9700** con un cavo USB A-B (quello delle stampanti). Alcuni cavi caricano soltanto: con quelli il PC non vede la radio.
+- Il **USB Driver** di Icom per la tua radio (capitoli {{c:radio}}, {{c:radio905}} e {{c:radio9700}}).
 """),
     install=("Installazione", f"""
 ### Con l'installer (consigliato)
 
-1. Scarica **CWK-IC705-905-Setup.exe**.
+1. Scarica **CWK-IC705-905-9700-Setup.exe**.
 2. Fai doppio clic sul file. Se Windows mostra «Windows ha protetto il PC», premi **Ulteriori informazioni › Esegui comunque**.
 3. Scegli la lingua dell'installazione e accetta la licenza.
 4. Se vuoi, spunta **Icona sul desktop**. Premi **Installa**.
-5. Alla fine lascia spuntato **Avvia CWK for IC-705 / IC-905** e premi **Fine**.
+5. Alla fine lascia spuntato **Avvia CWK for IC-705 / IC-905 / IC-9700** e premi **Fine**.
 
-L'installer mette il programma **sempre nella stessa cartella**, **C:\\Program Files\\CWK IC705-905**, e crea l'icona **CWK for IC-705 - IC-905** nel menu Start. Per aggiornare basta installare la versione nuova sopra la vecchia: **impostazioni, macro e log restano**. Se il programma è aperto, l'installer lo chiude da solo.
+L'installer mette il programma **sempre nella stessa cartella**, **C:\\Program Files\\CWK IC705-905-9700**, e crea l'icona **CWK for IC-705 - IC-905 - IC-9700** nel menu Start. Per aggiornare basta installare la versione nuova sopra la vecchia: **impostazioni, macro e log restano**. Se il programma è aperto, l'installer lo chiude da solo.
 
 Visto che la cartella non cambia mai, puoi far partire CWK da solo all'avvio di Windows: copia l'icona del menu Start nella cartella **Esecuzione automatica** (tasti **Windows + R**, scrivi `shell:startup`, Invio).
 
 ### Senza installare (zip)
 
-1. Scarica **CWK-IC705-905.zip**.
-2. Apri lo zip ed estrai **CWK-IC705-905.exe** in una cartella a tua scelta.
-3. Fai doppio clic su **CWK-IC705-905.exe**.
+1. Scarica **CWK-IC705-905-9700.zip**.
+2. Apri lo zip ed estrai **CWK-IC705-905-9700.exe** in una cartella a tua scelta.
+3. Fai doppio clic su **CWK-IC705-905-9700.exe**.
 
 ### Disinstallare
 
-**Impostazioni di Windows › App › CWK for IC-705 / IC-905 › Disinstalla**. Impostazioni e log restano sul PC: se reinstalli li ritrovi.
+**Impostazioni di Windows › App › CWK for IC-705 / IC-905 / IC-9700 › Disinstalla**. Impostazioni e log restano sul PC: se reinstalli li ritrovi.
 """),
     radio=("Collegare l'IC-705", f"""
 ### 1. Il driver Icom
@@ -143,16 +145,86 @@ Con l'IC-905 la riga **RX BAND** mostra solo le sue bande, all'inizio del segmen
 
 Sui 10 GHz la radio usa per la frequenza un numero più lungo (6 byte invece di 5): CWK lo sa e lo gestisce da solo.
 """),
+    radio9700=("Collegare l'IC-9700", f"""
+L'IC-9700 lavora su **2 m, 70 cm e 23 cm**. Il cavo USB va nella presa **[USB]** sul retro della radio (cavo A-B, quello delle stampanti).
+
+### 1. Il driver Icom
+
+1. Sul sito Icom cerca **IC-9700 › Supporto › Download** e scarica il **USB Driver**.
+2. Installalo **prima** di collegare il cavo.
+3. Collega il cavo USB alla presa **[USB]** sul retro e accendi la radio.
+
+Windows vede due porte COM, **IC-9700 Serial Port A (CI-V)** e **IC-9700 Serial Port B**, e una scheda audio **USB Audio CODEC**. CWK usa la porta **A** e la scheda audio: le trova da solo.
+
+### 2. Nella radio
+
+| Dove | Voce | Valore |
+|---|---|---|
+| MENU › SET › Connectors › USB AF/IF Output | **Output Select** | **AF** |
+| MENU › SET › Connectors › CI-V | **CI-V Address** | **A2h** (di fabbrica) |
+| MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (di fabbrica) |
+| Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL** (per le macro) |
+
+CWK segue la banda **Main** (quella selezionata). La velocità della porta USB la trova da solo.
+
+### 3. In CWK
+
+1. Alla prima apertura scrivi il nominativo e come radio scegli **Icom IC-9700 (USB)** (capitolo {{c:first}}). Se avevi un'altra radio: **⚙ › Connessione › Tipo di radio › Icom IC-9700 (USB)** e **Salva**.
+2. In alto a sinistra il **LED «Collegato»** diventa verde e sotto compare **IC-9700**.
+3. CWK mette la radio in **CW** e legge velocità del keyer e pitch.
+
+### I tasti delle bande dell'IC-9700
+
+Con l'IC-9700 la riga **RX BAND** mostra **2m** (144.050), **70cm** (432.050) e **23cm** (1296.050). Accanto c'è la tendina **XVTR** per i transverter (capitolo {{c:xvtr}}).
+
+{_img(L, 'ic9700-banda-23cm', "I tasti delle bande con l'IC-9700, sui 23 cm")}
+"""),
+    xvtr=("CWK per microondisti: i transverter", f"""
+Se usi la radio come **frequenza intermedia (IF)** di un transverter, CWK può mostrare la **frequenza vera**. Per esempio, con il transverter dei 10 GHz e la radio su 144,050 MHz, CWK mostra **10368,050 MHz**.
+
+Chi non usa transverter lascia **XVTR off** e non deve fare niente: CWK lavora come con qualunque IC-705, IC-905 o IC-9700. **Chi accende il transverter è un microondista**, e CWK diventa il suo CWK per le microonde.
+
+### Come si accende
+
+1. Nella riga **RX BAND** apri la tendina **XVTR** (di serie dice **XVTR off**).
+2. Scegli il tuo transverter, per esempio **10 GHz (IF 144)**. La tendina diventa **arancione**.
+3. Da quel momento la frequenza è quella vera **ovunque in CWK**: in alto, nello skimmer, negli spot, nel log e nel cluster. Sulla radio continui a vedere la frequenza di IF (per esempio 144,050).
+4. Quando clicchi una stazione, uno spot o la frequenza, CWK **toglie da solo l'oscillatore** e manda alla radio la frequenza di IF. Tu vedi e clicchi sempre la frequenza vera.
+5. Per spegnere: **XVTR off**. Anche un tasto banda (2m, 70cm…) spegne il transverter, perché porta la radio su quella banda.
+
+{_img(L, 'ic9700-xvtr-elenco', "La tendina XVTR con i transverter preimpostati")}
+
+### I transverter già pronti
+
+CWK ha già **12 transverter** pronti, per le due IF più usate, **144** e **432 MHz**. Il numero è l'**oscillatore locale** in MHz: frequenza vera = frequenza della radio + oscillatore.
+
+| Banda | IF 144 MHz | IF 432 MHz |
+|---|---|---|
+| 1,2 GHz (1296) | 1152 | 864 |
+| 5,7 GHz (5760) | 5616 | 5328 |
+| 10 GHz (10368) | 10224 | 9936 |
+| 24 GHz (24048) | 23904 | 23616 |
+| 47 GHz (47088) | 46944 | 46656 |
+| 76 GHz (76032) | 75888 | 75600 |
+
+### Cambiare o aggiungere un transverter
+
+In **⚙ › Connessione › Transverter** c'è l'elenco, **una riga per transverter**: `nome = oscillatore in MHz`. Correggi il numero se il tuo oscillatore è diverso (anche con i decimali, per esempio `10 GHz = 10223.995`), cancella le righe che non ti servono o aggiungine di nuove. Premi **Salva**: la tendina XVTR si aggiorna subito.
+
+{_img(L, 'ic9700-xvtr-impostazioni', "L'elenco dei transverter in ⚙ › Connessione")}
+
+Con l'IC-905, che arriva da solo fino ai 10 GHz, il transverter serve di solito per **24, 47 e 76 GHz**.
+"""),
     first=("La prima apertura: nominativo, radio, lingua, contributo", f"""
 {_img(L, 'ic705-prima-apertura', "Finestra di benvenuto")}
 
 La prima volta che apri CWK compare la finestra di benvenuto. Chiede solo due cose:
 
 1. **Il tuo nominativo**. Mentre lo scrivi, sotto compaiono il paese e le tue **zone CQ e ITU**, riconosciute dal prefisso.
-2. **La tua radio**: scegli **Icom IC-705 (USB)** oppure **Icom IC-905 (USB)**. Sotto leggi in breve come collegarla e il limite dell'audio (capitolo {{c:what}}).
+2. **La tua radio**: scegli **Icom IC-705 (USB)**, **Icom IC-905 (USB)** oppure **Icom IC-9700 (USB)**. Sotto leggi in breve come collegarla e il limite dell'audio (capitolo {{c:what}}).
 3. Premi **Comincia**.
 
-Se cambi radio più avanti (per esempio passi dal 705 al 905), scegli l'altra in **⚙ › Connessione › Tipo di radio** e premi **Salva**: CWK si ricollega e mostra i tasti delle bande della nuova radio.
+Se cambi radio più avanti (per esempio passi dal 705 al 9700), scegli l'altra in **⚙ › Connessione › Tipo di radio** e premi **Salva**: CWK si ricollega e mostra i tasti delle bande della nuova radio.
 
 {_img(L, 'ic705-elenco-radio', "La scelta della radio")}
 
@@ -167,7 +239,7 @@ CWK parla **italiano, inglese, spagnolo, francese, russo e tedesco**. In **⚙ �
 Dopo un po' che lo usi compare una volta la finestra del **contributo volontario**: se ti piace puoi mandare un piccolo contributo con il pulsante **Contributo con PayPal (a piacere)**, oppure chiuderla. Con **Non mostrare più** non torna. Non blocca niente: il programma funziona tutto in ogni caso (capitolo {{c:27}}).
 """),
     window=("La finestra di CWK in un colpo d'occhio", f"""
-{_img(L, 'ic705-decodifica', "La finestra di CWK for IC-705 / IC-905")}
+{_img(L, 'ic705-decodifica', "La finestra di CWK for IC-705 / IC-905 / IC-9700")}
 
 **In alto, da sinistra:**
 
@@ -180,14 +252,15 @@ Dopo un po' che lo usi compare una volta la finestra del **contributo volontario
 | **WPM, rapporto, S/N** | Velocità della stazione ricevuta, rapporto linea/punto e segnale/rumore. |
 | **Decodifica / Skimmer / Macro** | Le tre schede del programma. |
 | **◐ 📌 © ⚙** | ◐ trasparenza dello sfondo; 📌 sempre in primo piano; © crediti; ⚙ impostazioni. |
-| **RX BAND** | Un clic porta la radio su quella banda. IC-705: 160m … 6m, 2m, 70cm. IC-905: 2m, 70cm, 23cm, 13cm, 6cm, 3cm. |
+| **RX BAND** | Un clic porta la radio su quella banda. IC-705: 160m … 6m, 2m, 70cm. IC-905: 2m, 70cm, 23cm, 13cm, 6cm, 3cm. IC-9700: 2m, 70cm, 23cm. |
+| **XVTR** | La tendina del transverter: **XVTR off** oppure uno dei transverter. Acceso diventa arancione e la frequenza mostrata è quella vera (capitolo {{c:xvtr}}). |
 
 **Al centro** c'è la **cascata** con le lettere sotto i segni (scheda Decodifica) oppure il **panorama** e la lista delle stazioni (scheda Skimmer). Sotto la cascata: **DX Alert**, **Pile Up**, **Contest**, **599**, il cursore **☀**, **Cluster**, **AFC**, **● Rec** e **✕ Pulisci**.
 
 **In basso**: i tasti delle macro **F1 … F8**, la **riga di testo** da trasmettere (Invio), la casella **Nominativo**, la tua velocità **WPM**, **Log QSO** e **Stop** (Esc).
 """),
     skimmer=("Skimmer: tutte le stazioni dentro il filtro", f"""
-Lo skimmer decodifica **tutti** i segnali CW che arrivano con l'audio della radio e li mette in una lista, mentre tu continui a lavorare. Con IC-705 e IC-905 vede le stazioni **dentro il filtro** (circa 3 kHz), e il **panorama** sopra la lista mostra proprio quella fascia: ogni picco è una stazione della lista.
+Lo skimmer decodifica **tutti** i segnali CW che arrivano con l'audio della radio e li mette in una lista, mentre tu continui a lavorare. Con IC-705, IC-905 e IC-9700 vede le stazioni **dentro il filtro** (circa 3 kHz), e il **panorama** sopra la lista mostra proprio quella fascia: ogni picco è una stazione della lista.
 
 {_img(L, 'ic705-skimmer', "Lo skimmer")}
 
@@ -226,10 +299,11 @@ Il tasto **⚙** apre le impostazioni, divise in schede. **Salva** tiene le modi
 
 | Impostazione | Cosa fa | Di serie |
 |---|---|---|
-| **Tipo di radio** | **Icom IC-705 (USB)** oppure **Icom IC-905 (USB)**. | Icom IC-705 |
-| **Porta USB** | **Automatica (la trovo io)**: CWK prova le porte COM e usa quella dove risponde la radio. Scegli la COM a mano solo se l'automatica non la trova (in Gestione dispositivi è la «IC-705 Serial Port A (CI-V)» o la «IC-905 Serial Port A (CI-V)»). | Automatica |
+| **Tipo di radio** | **Icom IC-705 (USB)**, **Icom IC-905 (USB)** oppure **Icom IC-9700 (USB)**. | Icom IC-705 |
+| **Porta USB** | **Automatica (la trovo io)**: CWK prova le porte COM e usa quella dove risponde la radio. Scegli la COM a mano solo se l'automatica non la trova (in Gestione dispositivi è la «IC-705 Serial Port A (CI-V)» o la «IC-905 / IC-9700 Serial Port A (CI-V)»). |
+| **Transverter** | L'elenco dei transverter, una riga ciascuno: nome = oscillatore locale in MHz. Ce ne sono già 12 pronti (capitolo {{c:xvtr}}). | 12 preimpostati | Automatica |
 | **Scheda audio** | **Automatica**: la «USB Audio CODEC» della radio. Scegline un'altra solo se l'automatica sbaglia (per esempio con due radio Icom collegate). | Automatica |
-| **Ritardo PTT → CW (ms)** | Con IC-705 e IC-905 il ritardo si regola nella radio (BK-IN Delay). | 30 |
+| **Ritardo PTT → CW (ms)** | Con IC-705, IC-905 e IC-9700 il ritardo si regola nella radio (BK-IN Delay). | 30 |
 
 ### Stazione
 
@@ -258,7 +332,7 @@ Intensità della cascata, bianco dei segnali forti, **zoom** di tutta la finestr
 
 ### Skimmer e spot
 
-Con IC-705 e IC-905 lo skimmer usa l'audio del filtro: **Larghezza di banda**, **Spettro rovesciato** e i colori degli spot sul panorama della radio **non hanno effetto** (la radio non mostra spot). Valgono invece:
+Con IC-705, IC-905 e IC-9700 lo skimmer usa l'audio del filtro: **Larghezza di banda**, **Spettro rovesciato** e i colori degli spot sul panorama della radio **non hanno effetto** (la radio non mostra spot). Valgono invece:
 
 | Impostazione | Cosa fa | Di serie |
 |---|---|---|
@@ -283,95 +357,99 @@ Numero progressivo (`{{NR}}`), **Riporta a 001**, numeri tagliati (0 → T, 9 �
     problems=("Problemi comuni", f"""
 - **Pallino grigio, «IC-705 non trovato»**: il **USB Driver** di Icom è installato? Il cavo è un cavo **dati** (non solo di ricarica) ed è nella presa **[micro USB]**? La radio è accesa? Nessun altro programma (logger, WSJT-X, RS-BA1…) deve tenere aperta la porta COM. Prova a scegliere a mano la COM della «IC-705 Serial Port A (CI-V)» in **⚙ › Connessione**.
 - **IC-905 non trovato**: il cavo **USB-C** va nel **controller** (RC-905), con il **USB Driver** dell'IC-905 installato; in **⚙ › Connessione** deve essere scelto **Icom IC-905 (USB)**.
+- **IC-9700 non trovato**: cavo nella presa **[USB]** sul retro, **USB Driver** dell'IC-9700 installato, e in **⚙ › Connessione** scelto **Icom IC-9700 (USB)**.
+- **Col transverter la frequenza è sbagliata di poco**: correggi l'oscillatore del tuo transverter in **⚙ › Connessione › Transverter** (capitolo {{c:xvtr}}).
 - **La radio non si trova dopo aver cambiato l'indirizzo CI-V**: CWK la cerca anche con altri indirizzi; se non basta rimetti nella radio **CI-V Address = A4h** (IC-705) o **ACh** (IC-905).
 - **Frequenza giusta ma niente decodifica**: nella radio **MENU › SET › Connectors › USB AF/IF Output** (IC-905: **USB/AV-OUT AF/IF Output**) **› Output Select = AF**. In Windows controlla **Impostazioni › Privacy › Microfono › Consenti alle app desktop di accedere al microfono = Attivato**. In **⚙ › Connessione › Scheda audio** prova a scegliere a mano la «USB Audio CODEC».
 - **Il pallino è arancione**: la radio non è in CW. CWK la mette in CW al collegamento; se la cambi a mano, rimettila in CW.
 - **Il panorama dello skimmer è vuoto**: aspetta qualche secondo dopo il collegamento; se resta vuoto, scollega e ricollega con **Scollega / Collega**.
-- **Lo skimmer non trova le stazioni che sento più in là**: è normale con IC-705 e IC-905, decodifica solo dentro il filtro (capitolo {{c:what}}). Gira la manopola per portarle nel filtro.
+- **Lo skimmer non trova le stazioni che sento più in là**: è normale con IC-705, IC-905 e IC-9700, decodifica solo dentro il filtro (capitolo {{c:what}}). Gira la manopola per portarle nel filtro.
 - **Le macro non trasmettono**: metti **BK-IN** su SEMI o FULL e controlla che la radio sia in CW.
 - **La trasmissione taglia il primo punto**: aumenta il **BK-IN Delay** nella radio.
 - **Il testo decodificato è pieno di lettere a caso**: la stazione è troppo debole o c'è QRM; stringi il filtro della radio, oppure lascia acceso **Trust** nello skimmer.
 """),
     fix={
         11: [(r"Con un SunSDR o una MB1 l'XIT è uno \*\*split vero\*\*:.*?\*\*XIT della slice\*\*\.",
-              "Con IC-705 e IC-905 l'XIT è uno **split vero**: CWK mette il **VFO B** a pochi Hz dal VFO A e accende lo **SPLIT** della radio. Ascolti su A, la tua chiamata esce da B.")],
+              "Con IC-705, IC-905 e IC-9700 l'XIT è uno **split vero**: CWK mette il **VFO B** a pochi Hz dal VFO A e accende lo **SPLIT** della radio. Ascolti su A, la tua chiamata esce da B.")],
         13: [(r" Scegli una larghezza che comprenda anche lo split \(48 kHz basta quasi sempre\)\.", ""),
              (r"\*\*Con un Flex\*\* il Pile Up acceso.*?come con la SunSDR\.",
-              "**Con IC-705 e IC-905** lo skimmer decodifica solo dentro il filtro (circa 3 kHz): Pile Up trova i 599 dei chiamanti solo se sono nel filtro. Usa il filtro CW più largo e tieni il DX sul bordo basso del filtro, così entrano anche le chiamate qualche kHz più su. Lo split usa il VFO B e il tasto SPLIT della radio."),
+              "**Con IC-705, IC-905 e IC-9700** lo skimmer decodifica solo dentro il filtro (circa 3 kHz): Pile Up trova i 599 dei chiamanti solo se sono nel filtro. Usa il filtro CW più largo e tieni il DX sul bordo basso del filtro, così entrano anche le chiamate qualche kHz più su. Lo split usa il VFO B e il tasto SPLIT della radio."),
              (r"\n!\[Tasto SPLIT acceso e riga TX\]\([^)]*\)\n", "\n")],
         15: [(r", o nello skimmer accanto a 48/96/192 kHz\)", ", o nello skimmer)"), (r"\*\*ovunque nel panorama\*\* dello skimmer", "**ovunque nello skimmer**"),
              (r"Assicurati che lo skimmer sia acceso \(\*\*Skimmer ON\*\*\): è lui che cerca il DX in tutta la banda\.",
-              "Assicurati che lo skimmer sia acceso (**ON**): è lui che cerca il DX. Con IC-705 e IC-905 il DX deve passare **dentro il filtro** della radio."),
+              "Assicurati che lo skimmer sia acceso (**ON**): è lui che cerca il DX. Con IC-705, IC-905 e IC-9700 il DX deve passare **dentro il filtro** della radio."),
              (r"in qualunque punto del panorama", "nello skimmer")],
         17: [(r" \(con un Flex solo AR e BT\)", "")],
-        26: [(r"\(SunSDR2 DX, MB1, FLEX-8600, IC-7610, IC-7760…\)", "(IC-705 o IC-905, con la versione del firmware)"),
+        26: [(r"\(SunSDR2 DX, MB1, FLEX-8600, IC-7610, IC-7760…\)", "(IC-705, IC-905 o IC-9700, con la versione del firmware)"),
              (r" Ogni copia di CWK \(capitolo \d+\) scrive il suo file, con il nome della sessione nel nome del file\.", ""),
              (r"`cwkey-log_IZ0JNY_Icom_", "`cwkey-log_IZ0JNY_IC-705_"),
              (r", i cambi di stato della radio e l'IQ ricevuto ogni minuto", " e i cambi di stato della radio")],
     },
-    foot="CWK è fornito senza garanzie. Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM (parti da IP-TRX-CTRL). DeepCW è di e04 (licenza MIT, <https://github.com/e04/web-deep-cw-decoder>). cty.dat è di AD1C (<https://www.country-files.com>). Le schermate di CWK for IC-705 / IC-905 sono fatte con una radio simulata; alcuni ritagli vengono dalle altre versioni di CWK e possono avere piccole differenze. Per domande e problemi contattaci: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · gruppo Telegram <https://t.me/CWKeySupport>",
+    foot="CWK è fornito senza garanzie. Sviluppato da Ivan IZ0JNY e Yasu JI0VIF, con IC8TEM (parti da IP-TRX-CTRL). DeepCW è di e04 (licenza MIT, <https://github.com/e04/web-deep-cw-decoder>). cty.dat è di AD1C (<https://www.country-files.com>). Le schermate di CWK for IC-705 / IC-905 / IC-9700 sono fatte con una radio simulata; alcuni ritagli vengono dalle altre versioni di CWK e possono avere piccole differenze. Per domande e problemi contattaci: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · gruppo Telegram <https://t.me/CWKeySupport>",
 )
 
 # ------------------------------------------------------------------------------------------------ English
 L = 'en'
 TXT['en'] = dict(
-    head=f"""# CWK for IC-705 / IC-905 1.5 — User manual
+    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.6 — User manual
 
-**CW decoder, skimmer and keyer for the Icom IC-705 and IC-905, with a single USB cable.**
+**CW decoder, skimmer and keyer for the Icom IC-705, IC-905 and IC-9700, with a single USB cable.**
 
-Version 1.5 · Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
+Version 1.6 · Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
 
-{_img(L, 'ic705-skimmer', "CWK for IC-705 / IC-905 in Skimmer mode")}""",
+{_img(L, 'ic705-skimmer', "CWK for IC-705 / IC-905 / IC-9700 in Skimmer mode")}""",
     index='Contents',
     part1='Part 1 — Getting started',
     part2='Part 2 — Using CWK',
     part3='Part 3 — Settings and help',
     titles={11: 'Decode: listen to and decode one station', 13: 'Pile Up: working a DX in split',
             14: 'Contest: Enter, contest macros and serial numbers', 26: 'Reporting a problem and sending the log'},
-    what=("CWK for IC-705 / IC-905: what it does", f"""
-**CWK for IC-705 / IC-905** is the CWK version made **only for the Icom IC-705 and IC-905**. The first time you open it you choose which of the two you have. It connects to the radio with **a single USB cable** and does three things:
+    what=("CWK for IC-705 / IC-905 / IC-9700: what it does", f"""
+**CWK for IC-705 / IC-905 / IC-9700** is the CWK version made **only for the Icom IC-705, IC-905 and IC-9700**. The first time you open it you choose which of the three you have. It connects to the radio with **a single USB cable** and does three things:
 
 - it **decodes** the CW of the station you are listening to, letter by letter, with the **DeepCW** neural network and the **enhanced engine** that reads whole callsigns even when they are weak;
 - with the **skimmer** it lists all the stations it hears, with callsign, country, speed and text;
 - it **transmits** CW with the F1–F8 macros and the text line, using the radio's keyer.
 
-### One thing to know: the IC-705 and IC-905 send only audio to the PC
+### One thing to know: the IC-705, IC-905 and IC-9700 send only audio to the PC
 
-The IC-705 and IC-905 have no **IQ** output (the one radios like the IC-7610 or the SunSDRs have). On the USB cable they send only the receive **audio**. So:
+The IC-705, IC-905 and IC-9700 have no **IQ** output (the one radios like the IC-7610 or the SunSDRs have). On the USB cable they send only the receive **audio**. So:
 
 - decoding and the skimmer see **only the stations inside the radio filter**, about **3 kHz** around the frequency;
 - the **panorama** at the top of the skimmer shows **only this range** (about 3.5 kHz): what you see is what CWK decodes. For other stations turn the knob or change frequency.
+
+Are you a **microwave operator**? With the **XVTR** list CWK works with transverters up to 76 GHz and shows the real frequency (chapter {{c:xvtr}}).
 
 To make the decoded range as wide as possible, use the widest CW filter in the radio (FIL1).
 
 ### What you need
 
 - A PC with **Windows 10 or 11, 64-bit**.
-- The **IC-705** with a **USB data cable** (micro USB on the radio side), or the **IC-905** with a **USB-C** data cable on the controller. Some cables only charge: with those the PC does not see the radio.
-- Icom's **USB Driver** for your radio (chapters {{c:radio}} and {{c:radio905}}).
+- The **IC-705** with a **USB data cable** (micro USB on the radio side), the **IC-905** with a **USB-C** data cable on the controller, or the **IC-9700** with a USB A-B cable (the printer kind). Some cables only charge: with those the PC does not see the radio.
+- Icom's **USB Driver** for your radio (chapters {{c:radio}}, {{c:radio905}} and {{c:radio9700}}).
 """),
     install=("Installation", f"""
 ### With the installer (recommended)
 
-1. Download **CWK-IC705-905-Setup.exe**.
+1. Download **CWK-IC705-905-9700-Setup.exe**.
 2. Double-click the file. If Windows shows "Windows protected your PC", press **More info › Run anyway**.
 3. Choose the setup language and accept the licence.
 4. If you like, tick **Desktop icon**. Press **Install**.
-5. At the end leave **Start CWK for IC-705 / IC-905** ticked and press **Finish**.
+5. At the end leave **Start CWK for IC-705 / IC-905 / IC-9700** ticked and press **Finish**.
 
-The installer always puts the program **in the same folder**, **C:\\Program Files\\CWK IC705-905**, and creates the **CWK for IC-705 - IC-905** icon in the Start menu. To update, just install the new version over the old one: **settings, macros and log are kept**. If the program is open, the installer closes it by itself.
+The installer always puts the program **in the same folder**, **C:\\Program Files\\CWK IC705-905-9700**, and creates the **CWK for IC-705 - IC-905 - IC-9700** icon in the Start menu. To update, just install the new version over the old one: **settings, macros and log are kept**. If the program is open, the installer closes it by itself.
 
 Since the folder never changes, you can make CWK start with Windows: copy the Start menu icon into the **Startup** folder (**Windows + R**, type `shell:startup`, Enter).
 
 ### Without installing (zip)
 
-1. Download **CWK-IC705-905.zip**.
-2. Open the zip and extract **CWK-IC705-905.exe** to a folder of your choice.
-3. Double-click **CWK-IC705-905.exe**.
+1. Download **CWK-IC705-905-9700.zip**.
+2. Open the zip and extract **CWK-IC705-905-9700.exe** to a folder of your choice.
+3. Double-click **CWK-IC705-905-9700.exe**.
 
 ### Uninstalling
 
-**Windows Settings › Apps › CWK for IC-705 / IC-905 › Uninstall**. Settings and log stay on the PC: if you reinstall you find them again.
+**Windows Settings › Apps › CWK for IC-705 / IC-905 / IC-9700 › Uninstall**. Settings and log stay on the PC: if you reinstall you find them again.
 """),
     radio=("Connecting the IC-705", f"""
 ### 1. The Icom driver
@@ -449,16 +527,86 @@ With the IC-905 the **RX BAND** row shows only its bands, at the start of the CW
 
 On 10 GHz the radio uses a longer number for the frequency (6 bytes instead of 5): CWK knows it and handles it by itself.
 """),
+    radio9700=("Connecting the IC-9700", f"""
+The IC-9700 works on **2 m, 70 cm and 23 cm**. The USB cable goes into the **[USB]** socket on the back of the radio (A-B cable, the printer kind).
+
+### 1. Icom's driver
+
+1. On the Icom website look for **IC-9700 › Support › Downloads** and download the **USB Driver**.
+2. Install it **before** connecting the cable.
+3. Connect the USB cable to the **[USB]** socket on the back and switch the radio on.
+
+Windows sees two COM ports, **IC-9700 Serial Port A (CI-V)** and **IC-9700 Serial Port B**, and a **USB Audio CODEC** sound card. CWK uses port **A** and the sound card: it finds them by itself.
+
+### 2. In the radio
+
+| Where | Item | Value |
+|---|---|---|
+| MENU › SET › Connectors › USB AF/IF Output | **Output Select** | **AF** |
+| MENU › SET › Connectors › CI-V | **CI-V Address** | **A2h** (factory) |
+| MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (factory) |
+| The radio **BK-IN** key | break-in | **SEMI** or **FULL** (for the macros) |
+
+CWK follows the **Main** band (the selected one). It finds the USB port speed by itself.
+
+### 3. In CWK
+
+1. The first time, type your callsign and choose **Icom IC-9700 (USB)** as the radio (chapter {{c:first}}). If you had another radio: **⚙ › Connection › Radio type › Icom IC-9700 (USB)** and **Save**.
+2. At the top left the **"Connected" LED** turns green and **IC-9700** appears under it.
+3. CWK puts the radio in **CW** and reads the keyer speed and pitch.
+
+### The IC-9700 band buttons
+
+With the IC-9700 the **RX BAND** row shows **2m** (144.050), **70cm** (432.050) and **23cm** (1296.050). Next to them is the **XVTR** list for transverters (chapter {{c:xvtr}}).
+
+{_img(L, 'ic9700-banda-23cm', "The band buttons with the IC-9700, on 23 cm")}
+"""),
+    xvtr=("CWK for microwave operators: transverters", f"""
+If you use the radio as the **intermediate frequency (IF)** of a transverter, CWK can show the **real frequency**. For example, with the 10 GHz transverter and the radio on 144.050 MHz, CWK shows **10368.050 MHz**.
+
+If you use no transverter, leave **XVTR off** and do nothing: CWK works as with any IC-705, IC-905 or IC-9700. **Whoever turns the transverter on is a microwave operator**, and CWK becomes their microwave CWK.
+
+### Turning it on
+
+1. In the **RX BAND** row open the **XVTR** list (by default it says **XVTR off**).
+2. Choose your transverter, for example **10 GHz (IF 144)**. The list turns **orange**.
+3. From then on the frequency is the real one **everywhere in CWK**: at the top, in the skimmer, in spots, in the log and in the cluster. On the radio you still see the IF frequency (for example 144.050).
+4. When you click a station, a spot or the frequency, CWK **subtracts the oscillator by itself** and sends the IF frequency to the radio. You always see and click the real frequency.
+5. To turn it off: **XVTR off**. A band button (2m, 70cm…) also turns the transverter off, because it takes the radio to that band.
+
+{_img(L, 'ic9700-xvtr-elenco', "The XVTR list with the preset transverters")}
+
+### The ready-made transverters
+
+CWK has **12 transverters** ready, for the two most used IFs, **144** and **432 MHz**. The number is the **local oscillator** in MHz: real frequency = radio frequency + oscillator.
+
+| Band | IF 144 MHz | IF 432 MHz |
+|---|---|---|
+| 1.2 GHz (1296) | 1152 | 864 |
+| 5.7 GHz (5760) | 5616 | 5328 |
+| 10 GHz (10368) | 10224 | 9936 |
+| 24 GHz (24048) | 23904 | 23616 |
+| 47 GHz (47088) | 46944 | 46656 |
+| 76 GHz (76032) | 75888 | 75600 |
+
+### Changing or adding a transverter
+
+In **⚙ › Connection › Transverters** there is the list, **one line per transverter**: `name = oscillator in MHz`. Correct the number if your oscillator is different (decimals too, for example `10 GHz = 10223.995`), delete the lines you do not need or add new ones. Press **Save**: the XVTR list updates at once.
+
+{_img(L, 'ic9700-xvtr-impostazioni', "The transverter list in ⚙ › Connection")}
+
+With the IC-905, which reaches 10 GHz by itself, a transverter is usually for **24, 47 and 76 GHz**.
+"""),
     first=("First start: callsign, radio, language, contribution", f"""
 {_img(L, 'ic705-prima-apertura', "Welcome window")}
 
 The first time you open CWK the welcome window appears. It asks only two things:
 
 1. **Your callsign**. While you type it, the country and your **CQ and ITU zones** appear below, recognised from the prefix.
-2. **Your radio**: choose **Icom IC-705 (USB)** or **Icom IC-905 (USB)**. Below you read briefly how to connect it and the audio limit (chapter {{c:what}}).
+2. **Your radio**: choose **Icom IC-705 (USB)**, **Icom IC-905 (USB)** or **Icom IC-9700 (USB)**. Below you read briefly how to connect it and the audio limit (chapter {{c:what}}).
 3. Press **Start**.
 
-If you change radio later (for example from the 705 to the 905), choose the other one in **⚙ › Connection › Radio type** and press **Save**: CWK reconnects and shows the band buttons of the new radio.
+If you change radio later (for example from the 705 to the 9700), choose the other one in **⚙ › Connection › Radio type** and press **Save**: CWK reconnects and shows the band buttons of the new radio.
 
 {_img(L, 'ic705-elenco-radio', "Choosing the radio")}
 
@@ -473,7 +621,7 @@ CWK speaks **Italian, English, Spanish, French, Russian and German**. In **⚙ �
 After you have used it for a while, the **voluntary contribution** window appears once: if you like CWK you can send a small contribution with the **Contribute with PayPal (as you like)** button, or just close it. With **Don't show again** it does not come back. It blocks nothing: the program works fully in any case (chapter {{c:27}}).
 """),
     window=("The CWK window at a glance", f"""
-{_img(L, 'ic705-decodifica', "The CWK for IC-705 / IC-905 window")}
+{_img(L, 'ic705-decodifica', "The CWK for IC-705 / IC-905 / IC-9700 window")}
 
 **At the top, from the left:**
 
@@ -486,14 +634,15 @@ After you have used it for a while, the **voluntary contribution** window appear
 | **WPM, ratio, S/N** | Speed of the received station, dash/dot ratio and signal/noise. |
 | **Decode / Skimmer / Macro** | The three tabs of the program. |
 | **◐ 📌 © ⚙** | ◐ background transparency; 📌 always on top; © credits; ⚙ settings. |
-| **RX BAND** | One click takes the radio to that band. IC-705: 160m … 6m, 2m, 70cm. IC-905: 2m, 70cm, 23cm, 13cm, 6cm, 3cm. |
+| **RX BAND** | One click takes the radio to that band. IC-705: 160m … 6m, 2m, 70cm. IC-905: 2m, 70cm, 23cm, 13cm, 6cm, 3cm. IC-9700: 2m, 70cm, 23cm. |
+| **XVTR** | The transverter list: **XVTR off** or one of the transverters. When on it turns orange and the frequency shown is the real one (chapter {{c:xvtr}}). |
 
 **In the middle** is the **waterfall** with the letters under the signals (Decode tab) or the **panorama** and the list of stations (Skimmer tab). Under the waterfall: **DX Alert**, **Pile Up**, **Contest**, **599**, the **☀** slider, **Cluster**, **AFC**, **● Rec** and **✕ Clear**.
 
 **At the bottom**: the macro keys **F1 … F8**, the **text line** to transmit (Enter), the **Callsign** box, your speed **WPM**, **Log QSO** and **Stop** (Esc).
 """),
     skimmer=("Skimmer: all the stations inside the filter", f"""
-The skimmer decodes **all** the CW signals arriving with the radio audio and lists them, while you keep working. With the IC-705 and IC-905 it sees the stations **inside the filter** (about 3 kHz), and the **panorama** above the list shows exactly that range: each peak is a station in the list.
+The skimmer decodes **all** the CW signals arriving with the radio audio and lists them, while you keep working. With the IC-705, IC-905 and IC-9700 it sees the stations **inside the filter** (about 3 kHz), and the **panorama** above the list shows exactly that range: each peak is a station in the list.
 
 {_img(L, 'ic705-skimmer', "The skimmer")}
 
@@ -532,10 +681,11 @@ The **⚙** button opens the settings, split into tabs. **Save** keeps the chang
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Radio type** | **Icom IC-705 (USB)** or **Icom IC-905 (USB)**. | Icom IC-705 |
-| **USB port** | **Automatic (I'll find it)**: CWK tries the COM ports and uses the one where the radio answers. Choose the COM port by hand only if automatic does not find it (in Device Manager it is "IC-705 Serial Port A (CI-V)"). | Automatic |
+| **Radio type** | **Icom IC-705 (USB)**, **Icom IC-905 (USB)** or **Icom IC-9700 (USB)**. | Icom IC-705 |
+| **USB port** | **Automatic (I'll find it)**: CWK tries the COM ports and uses the one where the radio answers. Choose the COM port by hand only if automatic does not find it (in Device Manager it is "IC-705 Serial Port A (CI-V)", or "IC-905 / IC-9700 Serial Port A (CI-V)"). | Automatic |
+| **Transverters** | The transverter list, one line each: name = local oscillator in MHz. 12 are ready (chapter {{c:xvtr}}). | 12 preset |
 | **Sound card** | **Automatic**: the radio's "USB Audio CODEC". Choose another only if automatic picks the wrong one (for example with two Icom radios connected). | Automatic |
-| **PTT → CW delay (ms)** | With the IC-705 and IC-905 the delay is set in the radio (BK-IN Delay). | 30 |
+| **PTT → CW delay (ms)** | With the IC-705, IC-905 and IC-9700 the delay is set in the radio (BK-IN Delay). | 30 |
 
 ### Station
 
@@ -564,7 +714,7 @@ Waterfall intensity, white of strong signals, **zoom** of the whole window (also
 
 ### Skimmer & spots
 
-With the IC-705 and IC-905 the skimmer uses the filter audio: **Bandwidth**, **Inverted spectrum** and the spot colours on the radio panorama **have no effect** (the radio shows no spots). These do apply:
+With the IC-705, IC-905 and IC-9700 the skimmer uses the filter audio: **Bandwidth**, **Inverted spectrum** and the spot colours on the radio panorama **have no effect** (the radio shows no spots). These do apply:
 
 | Setting | What it does | Default |
 |---|---|---|
@@ -589,31 +739,33 @@ Serial number (`{{NR}}`), **Reset to 001**, cut numbers (0 → T, 9 → N) and t
     problems=("Common problems", f"""
 - **Grey dot, "IC-705 not found"**: is Icom's **USB Driver** installed? Is the cable a **data** cable (not charge-only) in the **[micro USB]** socket? Is the radio on? No other program (logger, WSJT-X, RS-BA1…) may hold the COM port open. Try choosing the "IC-705 Serial Port A (CI-V)" COM port by hand in **⚙ › Connection**.
 - **IC-905 not found**: the **USB-C** cable goes into the **controller** (RC-905), with the IC-905 **USB Driver** installed; in **⚙ › Connection** **Icom IC-905 (USB)** must be chosen.
+- **IC-9700 not found**: cable in the **[USB]** socket on the back, IC-9700 **USB Driver** installed, and **Icom IC-9700 (USB)** chosen in **⚙ › Connection**.
+- **With the transverter the frequency is slightly off**: correct your transverter oscillator in **⚙ › Connection › Transverters** (chapter {{c:xvtr}}).
 - **The radio is not found after changing the CI-V address**: CWK looks for it with other addresses too; if that is not enough set **CI-V Address = A4h** (IC-705) or **ACh** (IC-905) in the radio.
 - **Right frequency but no decoding**: in the radio **MENU › SET › Connectors › USB AF/IF Output** (IC-905: **USB/AV-OUT AF/IF Output**) **› Output Select = AF**. In Windows check **Settings › Privacy › Microphone › Let desktop apps access your microphone = On**. In **⚙ › Connection › Sound card** try choosing "USB Audio CODEC" by hand.
 - **The dot is orange**: the radio is not in CW. CWK puts it in CW when it connects; if you change it by hand, put it back in CW.
 - **The skimmer panorama is empty**: wait a few seconds after connecting; if it stays empty, disconnect and reconnect with **Disconnect / Connect**.
-- **The skimmer does not find stations I hear further away**: that is normal with the IC-705 and IC-905, it decodes only inside the filter (chapter {{c:what}}). Turn the knob to bring them into the filter.
+- **The skimmer does not find stations I hear further away**: that is normal with the IC-705, IC-905 and IC-9700, it decodes only inside the filter (chapter {{c:what}}). Turn the knob to bring them into the filter.
 - **Macros do not transmit**: set **BK-IN** to SEMI or FULL and check the radio is in CW.
 - **The first dot is cut when transmitting**: increase **BK-IN Delay** in the radio.
 - **The decoded text is full of random letters**: the station is too weak or there is QRM; narrow the radio filter, or keep **Trust** on in the skimmer.
 """),
     fix={
         11: [(r"With a SunSDR or an MB1 the XIT is a \*\*real split\*\*:.*?\*\*slice XIT\*\*\.",
-              "With the IC-705 and IC-905 the XIT is a **real split**: CWK puts **VFO B** a few Hz away from VFO A and turns on the radio's **SPLIT**. You listen on A, your call goes out on B.")],
+              "With the IC-705, IC-905 and IC-9700 the XIT is a **real split**: CWK puts **VFO B** a few Hz away from VFO A and turns on the radio's **SPLIT**. You listen on A, your call goes out on B.")],
         13: [(r" Pick a width that also covers the split \(48 kHz is almost always enough\)\.", ""),
              (r"\*\*With a Flex\*\* switching Pile Up on.*?as with the SunSDR\.",
-              "**With the IC-705 and IC-905** the skimmer decodes only inside the filter (about 3 kHz): Pile Up finds the callers' 599s only if they are in the filter. Use the widest CW filter and keep the DX at the low edge of the filter, so calls a few kHz up get in too. Split uses VFO B and the radio's SPLIT."),
+              "**With the IC-705, IC-905 and IC-9700** the skimmer decodes only inside the filter (about 3 kHz): Pile Up finds the callers' 599s only if they are in the filter. Use the widest CW filter and keep the DX at the low edge of the filter, so calls a few kHz up get in too. Split uses VFO B and the radio's SPLIT."),
              (r"\n!\[SPLIT button on and TX line\]\([^)]*\)\n", "\n")],
         15: [(r", or in the skimmer next to 48/96/192 kHz\)", ", or in the skimmer)"), (r"\*\*anywhere in the skimmer panorama\*\*", "**anywhere in the skimmer**"),
              (r"Make sure the skimmer is on \(\*\*Skimmer ON\*\*\): it is the skimmer that looks for the DX across the band\.",
-              "Make sure the skimmer is on (**ON**): it is the skimmer that looks for the DX. With the IC-705 and IC-905 the DX must pass **inside the radio filter**."),
+              "Make sure the skimmer is on (**ON**): it is the skimmer that looks for the DX. With the IC-705, IC-905 and IC-9700 the DX must pass **inside the radio filter**."),
              (r"anywhere on the panorama", "in the skimmer")],
         17: [(r" \(with a Flex only AR and BT\)", "")],
-        26: [(r"\(SunSDR2 DX, MB1, FLEX-8600, IC-7610, IC-7760…\)", "(IC-705 or IC-905, with its firmware version)"),
+        26: [(r"\(SunSDR2 DX, MB1, FLEX-8600, IC-7610, IC-7760…\)", "(IC-705, IC-905 or IC-9700, with its firmware version)"),
              (r" Each copy of CWK \(chapter \d+\) writes its own file, with the session name in the file name\.", ""),
              (r"`cwkey-log_IZ0JNY_Icom_", "`cwkey-log_IZ0JNY_IC-705_"),
              (r", radio state changes and the IQ received each minute", " and radio state changes")],
     },
-    foot="CWK comes with no warranty. Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM (parts from IP-TRX-CTRL). DeepCW is by e04 (MIT licence, <https://github.com/e04/web-deep-cw-decoder>). cty.dat is by AD1C (<https://www.country-files.com>). The CWK for IC-705 / IC-905 screenshots are made with a simulated radio; some crops come from the other CWK versions and may differ slightly. For questions and problems contact us: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · Telegram group <https://t.me/CWKeySupport>",
+    foot="CWK comes with no warranty. Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM (parts from IP-TRX-CTRL). DeepCW is by e04 (MIT licence, <https://github.com/e04/web-deep-cw-decoder>). cty.dat is by AD1C (<https://www.country-files.com>). The CWK for IC-705 / IC-905 / IC-9700 screenshots are made with a simulated radio; some crops come from the other CWK versions and may differ slightly. For questions and problems contact us: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · Telegram group <https://t.me/CWKeySupport>",
 )
