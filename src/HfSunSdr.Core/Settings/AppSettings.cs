@@ -32,9 +32,11 @@ namespace HfSunSdr.Settings
         public bool IsIcom => string.Equals(Radio, "icom", StringComparison.OrdinalIgnoreCase) || IsIc7300;
         /// <summary>Icom IC-7300: CI-V e audio dallo stesso cavo USB, nessuna uscita I/Q.</summary>
         /// <summary>Anche l'IC-705 (CWK for IC-705) va per la stessa via dell'IC-7300.</summary>
-        public bool IsIc7300 => string.Equals(Radio, "ic7300", StringComparison.OrdinalIgnoreCase) || IsIc705;
+        public bool IsIc7300 => string.Equals(Radio, "ic7300", StringComparison.OrdinalIgnoreCase) || IsIc705 || IsIc905;
         /// <summary>Icom IC-705 (solo in CWK for IC-705): come l'IC-7300, con l'indirizzo CI-V A4h.</summary>
         public bool IsIc705 => string.Equals(Radio, "ic705", StringComparison.OrdinalIgnoreCase);
+        /// <summary>Icom IC-905 (CWK for IC-705 / IC-905): CI-V ACh, solo VHF/UHF/SHF.</summary>
+        public bool IsIc905 => string.Equals(Radio, "ic905", StringComparison.OrdinalIgnoreCase);
         /// <summary>Thetis (TCI): Hermes Lite 2, ANAN, Red Pitaya. Serve Thetis 2.10.3.13 o più recente per audio, IQ e macro CW via TCI.</summary>
         public bool IsThetis => string.Equals(Radio, "thetis", StringComparison.OrdinalIgnoreCase);
         /// <summary>Un altro programma con server TCI (deskHPSDR, piHPSDR, Quisk, AetherSDR…).</summary>
@@ -66,8 +68,8 @@ namespace HfSunSdr.Settings
         /// <summary>La porta CAT per l'amplificatore lavora solo con la radio MB1 scelta e la porta accesa.</summary>
         public bool CatActive => IsMb1 && CatEnabled;
         /// <summary>Le radio nell'ordine dei menu (prima apertura e ⚙ › Connessione).</summary>
-        public static readonly string[] RadioKeys = Brand.OnlyIc705 ? new[] { "ic705" } : Brand.OnlyIcom ? new[] { "icom", "ic7300" } : Brand.OnlyFlex ? new[] { "flex" } : new[] { "sunsdr", "mb1", "flex", "icom", "ic7300", "ftdx10", "thetis", "tci" };
-        public static string[] RadioNames => Brand.OnlyIc705 ? new[] { "Icom IC-705 (USB)" } : new[] { Lang.T("SunSDR con ExpertSDR3 (TCI)", "SunSDR with ExpertSDR3 (TCI)", "SunSDR con ExpertSDR3 (TCI)", "SunSDR avec ExpertSDR3 (TCI)", "SunSDR с ExpertSDR3 (TCI)", "SunSDR mit ExpertSDR3 (TCI)"), Lang.T("SunSDR MB1 (TCI + CAT per l'amplificatore)", "SunSDR MB1 (TCI + CAT for the amplifier)", "SunSDR MB1 (TCI + CAT para el amplificador)", "SunSDR MB1 (TCI + CAT pour l'amplificateur)", "SunSDR MB1 (TCI + CAT для усилителя)", "SunSDR MB1 (TCI + CAT für die Endstufe)"), "FlexRadio (SmartSDR)", "Icom IC-7610 / IC-7760 (USB)", "Icom IC-7300 (USB)", "Yaesu FTDX10 (USB, CAT)", "Hermes Lite 2 / ANAN / Red Pitaya (Thetis, TCI)", Lang.T("Altro programma con server TCI", "Other program with a TCI server", "Otro programa con servidor TCI", "Autre programme avec serveur TCI", "Другая программа с сервером TCI", "Anderes Programm mit TCI-Server") }.Skip(Brand.OnlyIcom ? 3 : Brand.OnlyFlex ? 2 : 0).Take(Brand.OnlyIcom ? 2 : Brand.OnlyFlex ? 1 : Brand.OnlyExpertSdr ? 2 : RadioKeys.Length).ToArray();
+        public static readonly string[] RadioKeys = Brand.OnlyIc705 ? new[] { "ic705", "ic905" } : Brand.OnlyIcom ? new[] { "icom", "ic7300" } : Brand.OnlyFlex ? new[] { "flex" } : new[] { "sunsdr", "mb1", "flex", "icom", "ic7300", "ftdx10", "thetis", "tci" };
+        public static string[] RadioNames => Brand.OnlyIc705 ? new[] { "Icom IC-705 (USB)", "Icom IC-905 (USB)" } : new[] { Lang.T("SunSDR con ExpertSDR3 (TCI)", "SunSDR with ExpertSDR3 (TCI)", "SunSDR con ExpertSDR3 (TCI)", "SunSDR avec ExpertSDR3 (TCI)", "SunSDR с ExpertSDR3 (TCI)", "SunSDR mit ExpertSDR3 (TCI)"), Lang.T("SunSDR MB1 (TCI + CAT per l'amplificatore)", "SunSDR MB1 (TCI + CAT for the amplifier)", "SunSDR MB1 (TCI + CAT para el amplificador)", "SunSDR MB1 (TCI + CAT pour l'amplificateur)", "SunSDR MB1 (TCI + CAT для усилителя)", "SunSDR MB1 (TCI + CAT für die Endstufe)"), "FlexRadio (SmartSDR)", "Icom IC-7610 / IC-7760 (USB)", "Icom IC-7300 (USB)", "Yaesu FTDX10 (USB, CAT)", "Hermes Lite 2 / ANAN / Red Pitaya (Thetis, TCI)", Lang.T("Altro programma con server TCI", "Other program with a TCI server", "Otro programa con servidor TCI", "Autre programme avec serveur TCI", "Другая программа с сервером TCI", "Anderes Programm mit TCI-Server") }.Skip(Brand.OnlyIcom ? 3 : Brand.OnlyFlex ? 2 : 0).Take(Brand.OnlyIcom ? 2 : Brand.OnlyFlex ? 1 : Brand.OnlyExpertSdr ? 2 : RadioKeys.Length).ToArray();
         public int RadioIndex => Math.Max(0, Array.IndexOf(RadioKeys, (Radio ?? "").ToLowerInvariant()));
 
         public string TciHost { get; set; } = "127.0.0.1";

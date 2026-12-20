@@ -706,6 +706,24 @@ public static class Manual
         Run(2);
         Info("tasto 40m");
         Save(w, dir, radio + "-banda-40m");
+        foreach (var bt in System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))
+            if (bt.Content as string == "2m") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Run(2);
+        Info("tasto 2m");
+        Save(w, dir, radio + "-banda-2m");
+        foreach (var bt in System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))
+            if (bt.Content as string == "70cm") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Run(2);
+        Info("tasto 70cm");
+        Save(w, dir, radio + "-banda-70cm");
+        foreach (var lb in new[] { "23cm", "3cm" })
+        {
+            foreach (var bt in System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))
+                if (bt.Content as string == lb) bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Run(2);
+            Info("tasto " + lb);
+            Save(w, dir, radio + "-banda-" + lb);
+        }
         Console.WriteLine($"ok {radio}sim");
         Environment.Exit(0);
     }

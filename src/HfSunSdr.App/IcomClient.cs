@@ -44,14 +44,17 @@ namespace HfSunSdr.App
         /// <summary>IC-705 (CWK for IC-705): stessa via dell'IC-7300 (<see cref="Ic7300"/> vero), indirizzo A4h; la sua porta USB è virtuale, quindi lo scope va sempre.</summary>
         public bool Ic705 { get; }
         /// <summary>Indirizzo CI-V di fabbrica della radio senza I/Q: 94h IC-7300, A4h IC-705.</summary>
-        private byte NoIqAddr => Ic705 ? CiV.Ic705 : CiV.Ic7300;
+        /// <summary>IC-905 (CI-V ACh): come il 705 (niente scope, solo la fascia del filtro), frequenze di 6 byte sui 10 GHz.</summary>
+        public bool Ic905 { get; }
+        private byte NoIqAddr => Ic905 ? CiV.Ic905 : Ic705 ? CiV.Ic705 : CiV.Ic7300;
 
-        public IcomClient(string port, bool ic7300 = false, bool ic705 = false)
+        public IcomClient(string port, bool ic7300 = false, bool ic705 = false, bool ic905 = false)
         {
             _portChoice = (port ?? "").Trim();
-            Ic705 = ic705;
-            Ic7300 = ic7300 || ic705;
-            if (Ic7300) { Device = ic705 ? "IC-705" : "IC-7300"; _addr = NoIqAddr; _scope.Row += OnScopeRow; }
+            Ic905 = ic905;
+            Ic705 = ic705 || ic905;
+            Ic7300 = ic7300 || Ic705;
+            if (Ic7300) { Device = Ic905 ? "IC-905" : Ic705 ? "IC-705" : "IC-7300"; _addr = NoIqAddr; _scope.Row += OnScopeRow; }
             Status = Lang.T($"{M}: cerco la radio sulle porte USB", $"{M}: looking for the radio on the USB ports", $"{M}: buscando la radio en los puertos USB", $"{M} : recherche de la radio sur les ports USB", $"{M}: поиск трансивера на USB-портах", $"{M}: suche das Funkgerät an den USB-Ports");
         }
 
@@ -75,7 +78,7 @@ namespace HfSunSdr.App
         public string Device { get; private set; } = "IC-7610/IC-7760";
         private string M => Device;
         /// <summary>Presa del cavo CI-V: [USB 1] sull'IC-7610, [USB B] sul controller dell'IC-7760.</summary>
-        private string CatSocket => Ic705 ? "[micro USB]" : Ic7300 ? "[USB]" : Device switch { "IC-7610" => "[USB 1]", "IC-7760" => "[USB B]", _ => "[USB 1]/[USB B]" };
+        private string CatSocket => Ic905 ? "[USB-C]" : Ic705 ? "[micro USB]" : Ic7300 ? "[USB]" : Device switch { "IC-7610" => "[USB 1]", "IC-7760" => "[USB B]", _ => "[USB 1]/[USB B]" };
         /// <summary>Presa IQ (USB 3.0): [USB 2] sull'IC-7610, [USB] del deck RF sull'IC-7760.</summary>
         private string IqSocket => Device switch { "IC-7610" => "[USB 2]", "IC-7760" => "[USB] RF deck", _ => "[USB 2]/[USB] RF deck" };
         /// <summary>Indirizzo CI-V per i comandi sulla presa IQ (fisso: 98h IC-7610, B2h IC-7760).</summary>
@@ -369,7 +372,7 @@ namespace HfSunSdr.App
                 case 0x03:
                     // la frequenza «di lavoro» è quella della banda selezionata: con il Sub selezionato non è il VFO A (Main)
                     if (_subSel || Is7760 && _mainKnown) break;
-                    if (f.Data.Length >= 5) { long hz = CiV.BcdFreq(f.Data.AsSpan(0, 5)); if (hz > 0 && hz != FreqA) { _aBefore = FreqA; _aChangedAt = DateTime.UtcNow; FreqA = hz; changed = true; } }
+                    if (f.Data.Length >= 5) { long hz = CiV.BcdFreq(f.Data.AsSpan(0, Ic905 && f.Data.Length >= 6 ? 6 : 5)); if (hz > 0 && hz != FreqA) { _aBefore = FreqA; _aChangedAt = DateTime.UtcNow; FreqA = hz; changed = true; } }
                     break;
                 case 0x01:
                 case 0x04:
@@ -392,7 +395,7 @@ namespace HfSunSdr.App
                     else if (f.Sub == 0x03 && f.Data.Length >= 6)
                     {
                         // frequenza di trasmissione: in split è la riga rossa, qualunque sia la banda o il VFO che la radio usa per trasmettere
-                        long hz = CiV.BcdFreq(f.Data.AsSpan(1, 5));
+                        long hz = CiV.BcdFreq(f.Data.AsSpan(1, Ic905 && f.Data.Length >= 7 ? 6 : 5));
                         if (hz > 0)
                         {
                             if (!_txKnown || hz != _txHz) Trace?.Invoke($"{M}: split, TX su {hz} Hz (1C 03); banda Sub (25 01) {_subHz} Hz");
@@ -414,7 +417,7 @@ namespace HfSunSdr.App
                 case 0x25:
                     if (f.Data.Length >= 6)
                     {
-                        long hz = CiV.BcdFreq(f.Data.AsSpan(1, 5));
+                        long hz = CiV.BcdFreq(f.Data.AsSpan(1, Ic905 && f.Data.Length >= 7 ? 6 : 5));
                         if (hz > 0)
                         {
                             if (f.Data[0] == 0x01)
@@ -450,7 +453,7 @@ namespace HfSunSdr.App
         {
             if (hz <= 0) return Task.FromResult(false);
             if (Is7760) { var d = new byte[6]; d[0] = 0x00; Array.Copy(CiV.FreqBcd(hz), 0, d, 1, 5); Send(0x25, d); }   // banda Main
-            else Send(0x05, CiV.FreqBcd(hz));
+            else Send(0x05, CiV.FreqBcd(hz, Ic905 && hz > 5_850_000_000L ? 6 : 5));
             FreqA = hz;
             return Task.FromResult(_port != null);
         }
@@ -459,7 +462,8 @@ namespace HfSunSdr.App
         public Task<bool> SetFreqBAsync(long hz)
         {
             if (hz <= 0) return Task.FromResult(false);
-            var d = new byte[6]; d[0] = 0x01; Array.Copy(CiV.FreqBcd(hz), 0, d, 1, 5);
+            int fl = Ic905 && hz > 5_850_000_000L ? 6 : 5;
+            var d = new byte[1 + fl]; d[0] = 0x01; Array.Copy(CiV.FreqBcd(hz, fl), 0, d, 1, fl);
             Send(0x25, d);
             FreqB = hz;
             return Task.FromResult(_port != null);

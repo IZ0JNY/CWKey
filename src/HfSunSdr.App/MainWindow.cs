@@ -862,6 +862,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     ("12m", 24900000),
                     ("10m", 28025000), ("6m", 50095000)
                 };
+                // IC-705 / IC-905: 2 m e 70 cm per tutte e due; 23 cm … 3 cm solo per l'IC-905, che non ha le HF (inizio del segmento CW)
+                if (HfSunSdr.Brand.OnlyIc705)
+                    bands = [.. bands, ("2m", 144050000), ("70cm", 432050000), ("23cm", 1296050000), ("13cm", 2320050000), ("6cm", 5760050000), ("3cm", 10368050000)];
+                static bool ForIc905(long hz) => hz >= 144000000;
+                static bool ForIc705(long hz) => hz < 1000000000;
 
                 foreach (var band in bands)
                 {
@@ -885,6 +890,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                             || SubIqGuard)
                             return;
 
+                        if (HfSunSdr.Brand.OnlyIc705 && !(_s.IsIc905 ? ForIc905(hz) : ForIc705(hz))) return;
                         _afcHold = DateTime.UtcNow.AddSeconds(3);
                         SelfQsy();
                         await icom.SetFreqAAsync(hz);
@@ -906,6 +912,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     new DispatcherTimer(TimeSpan.FromMilliseconds(250),
                         DispatcherPriority.Background, (_, _) =>
                     {
+                        if (HfSunSdr.Brand.OnlyIc705) button.IsVisible = _s.IsIc905 ? ForIc905(hz) : ForIc705(hz);
                         button.Background = _engine.Tci?.Ready == true
                             && string.Equals(CurrentBand(), bandName, StringComparison.OrdinalIgnoreCase)
                             ? activeBrush : normalBrush;
@@ -953,7 +960,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     Margin = new Thickness(6, 0, 6, 3)
                 };
 
-                bandRow.Width = 480;
+                bandRow.Width = HfSunSdr.Brand.OnlyIc705 ? 620 : 480;
                 controlRow.Children.Add(bandRow);
                 spanRow.Margin = new Thickness(16, 0, 0, 0);
                 controlRow.Children.Add(spanRow);
@@ -2533,6 +2540,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         private string ConnectionHelp(bool connected)
         {
             if (_s.IsFtdx10) return Ftdx10Text.Steps;
+            if (_s.IsIc905) return Ic7300Text.Ic905Steps + Ic7300Text.Limit;
             if (_s.IsIc705) return Ic7300Text.Ic705Steps + Ic7300Text.Limit;
             if (_s.IsIc7300)
                 return Lang.T($"1. Accendi la radio e collega il cavo USB alla presa [USB] sul retro (driver «USB Driver» di Icom installato).\n2. Nella radio: MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} trova da solo la porta COM e la scheda audio «USB Audio CODEC».\n4. Per le macro CW metti il break-in (BK-IN) su SEMI o FULL.\n\n", $"1. Switch on the radio and connect the USB cable to the [USB] socket on the back (Icom \"USB Driver\" installed).\n2. In the radio: MENU › SET › Connectors › CI-V › \"CI-V USB Port\" = Unlink from [REMOTE], \"CI-V USB Baud Rate\" = 115200; \"ACC/USB Output Select\" = AF.\n3. {HfSunSdr.Brand.Name} finds the COM port and the \"USB Audio CODEC\" sound card by itself.\n4. For CW macros set break-in (BK-IN) to SEMI or FULL.\n\n", $"1. Enciende la radio y conecta el cable USB a la toma [USB] de detrás (controlador «USB Driver» de Icom instalado).\n2. En la radio: MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} encuentra por sí solo el puerto COM y la tarjeta de sonido «USB Audio CODEC».\n4. Para las macros CW pon el break-in (BK-IN) en SEMI o FULL.\n\n", $"1. Allumez la radio et branchez le câble USB sur la prise [USB] à l'arrière (pilote Icom «USB Driver» installé).\n2. Dans la radio : MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200 ; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} trouve tout seul le port COM et la carte son «USB Audio CODEC».\n4. Pour les macros CW mettez le break-in (BK-IN) sur SEMI ou FULL.\n\n", $"1. Включите трансивер и подключите USB-кабель к разъёму [USB] на задней панели (установлен драйвер Icom «USB Driver»).\n2. В трансивере: MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} сам найдёт COM-порт и звуковую карту «USB Audio CODEC».\n4. Для CW-макросов установите break-in (BK-IN) в SEMI или FULL.\n\n", $"1. Schalte das Funkgerät ein und verbinde das USB-Kabel mit der Buchse [USB] auf der Rückseite (Icom-Treiber «USB Driver» installiert).\n2. Im Funkgerät: MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} findet den COM-Port und die Soundkarte «USB Audio CODEC» selbst.\n4. Für CW-Makros stelle Break-in (BK-IN) auf SEMI oder FULL.\n\n") + Ic7300Text.Limit;
