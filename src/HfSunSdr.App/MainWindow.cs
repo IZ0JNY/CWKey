@@ -1019,6 +1019,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 2, 0) };
             clear.Margin = new Thickness(0);
             var whiteLabel = new TextBlock { Text = "☀", FontSize = 11, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center };
+            if (HfSunSdr.Brand.OnlyIcom)
+                _cluster.IsVisible = false;
+
             tools.Children.AddRange(new Control[] { whiteLabel, _white, _cluster, _afc, rec, clear });
             // DX Alert, Pile Up e Contest stanno nella riga sotto la barra (a sinistra), sia in Decodifica sia in Skimmer
             foreach (var mb in new TemplatedControl[] { _hunt, _pileBtn, _contest, _b599 }) mb.FontSize = 10;
@@ -1932,6 +1935,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 Grid.SetColumn(_modeHostSkim, 1);
                 upperTools.Children.Add(_modeHostSkim);
 
+                var modeGrid = EqualRow(_modeBox);
+                _modeBox.Children.Add(modeGrid);
+
                 var skimmerTools = new StackPanel();
                 skimmerTools.Children.Add(new TextBlock
                 {
@@ -1949,7 +1955,24 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     skimmerTools.Children.Add(b);
                 }
 
-                var skimmerGrid = EqualRow(skimmerTools);
+                var skimmerLabel = skimmerTools.Children[0];
+                skimmerTools.Children.RemoveAt(0);
+
+                var lowerModeGrid = EqualRow(skimmerTools);
+
+                var skimmerGrid = new Grid
+                {
+                    ColumnDefinitions = new ColumnDefinitions("76,*"),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+
+                skimmerLabel.Margin = new Thickness(0, 0, 3, 0);
+
+                Grid.SetColumn(skimmerLabel, 0);
+                Grid.SetColumn(lowerModeGrid, 1);
+
+                skimmerGrid.Children.Add(skimmerLabel);
+                skimmerGrid.Children.Add(lowerModeGrid);
 
                 var controlRow = new Grid
                 {
@@ -1977,17 +2000,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                 upperTools.SizeChanged += (_, _) =>
                 {
-                    double width = Math.Max(0,
-                        (upperTools.Bounds.Width - 79 - 9) / 4);
+                    modeGrid.Width = Math.Max(0,
+                        upperTools.Bounds.Width - 76);
 
-                    foreach (var b in new Button[] { _hunt, _pileBtn, _contest, _b599 })
-                    {
-                        b.Width = Math.Max(0, width);
-                        b.MinWidth = 0;
-                        b.Margin = new Thickness(0);
-                        b.Padding = new Thickness(2, 1);
-                        b.HorizontalContentAlignment = HorizontalAlignment.Center;
-                    }
+                    lowerModeGrid.Width = modeGrid.Width;
                 };
 
                 skBar.Children.Remove(skimInfo);
@@ -1999,7 +2015,16 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 };
 
                 toolPanel.Margin = new Thickness(0, 0, 0, 2);
-                toolPanel.Children.Add(toolRow);
+                toolRow.Margin = new Thickness(6, 0, 6, 2);
+
+                toolRow.Bind(IsVisibleProperty,
+                    new Binding("IsVisible")
+                    {
+                        Source = _skimPanel
+                    });
+
+                DockPanel.SetDock(toolRow, Dock.Top);
+                root.Children.Add(toolRow);
                 skimInfo.HorizontalAlignment = HorizontalAlignment.Left;
                 skimInfo.Margin = new Thickness(0);
                 toolPanel.Children.Add(skimInfo);
