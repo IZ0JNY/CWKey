@@ -1,0 +1,19 @@
+name: Cancella tutte le release IC-705 (Ivan)
+on:
+  push:
+    branches: [claude/project-thread-wlh7yg]
+    paths: ['.github/workflows/delete-ic705.yml']
+permissions:
+  contents: write
+jobs:
+  del:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancella ic705-v1.4, v1.5, v1.6, v1.6.1 con i tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for t in ic705-v1.4 ic705-v1.5 ic705-v1.6 ic705-v1.6.1; do
+            gh release delete "$t" --repo "$GITHUB_REPOSITORY" --cleanup-tag -y && echo "cancellata $t" || echo "::warning::$t non cancellata"
+          done
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | .tag_name + "  " + .name'
