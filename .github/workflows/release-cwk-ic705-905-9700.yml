@@ -23,7 +23,7 @@ jobs:
           gh release create ic705-v1.6 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CWK 705 / 905 / 9700 1.6" --notes-file .github/release/cwk-ic705-905-9700-1.6.md --latest \
             test/CWK-IC705-905-9700-Setup.exe test/CWK-IC705-905-9700.zip docs/CWK-IC705-905-9700-Manuale.pdf docs/CWK-IC705-905-9700-Manual.pdf
           gh api repos/$GITHUB_REPOSITORY/releases/latest --jq '.tag_name, (.assets[] | .name + " " + (.size|tostring))'
-      - name: Cancella la 1.5 (Ivan: una sola release IC-705)
+      - name: "Cancella la 1.5 (Ivan, una sola release IC-705)"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
