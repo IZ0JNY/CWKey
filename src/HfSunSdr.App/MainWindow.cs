@@ -76,6 +76,7 @@ namespace HfSunSdr.App
         private readonly Engine _engine;
         private readonly HWaterfall _wf = new();
         private readonly Slider _white = new() { Minimum = 0, Maximum = 100, Width = 70, MinHeight = 0, Height = 20, Padding = new Thickness(0), Margin = new Thickness(0, -6, 0, -6), VerticalAlignment = VerticalAlignment.Center };
+        private readonly Slider _white2 = new() { Minimum = 0, Maximum = 100, Width = 70, MinHeight = 0, Height = 20, Padding = new Thickness(0), Margin = new Thickness(0, -6, 0, -6), VerticalAlignment = VerticalAlignment.Center };
         private LayoutTransformControl? _zoomHost;
         private readonly TextBox _tx, _call;
         private readonly SelectableTextBlock _rx;
@@ -506,13 +507,22 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _wf.Seconds = s.WaterfallSeconds;
             _wf.White = s.WaterfallWhite;
             _white.Value = s.WaterfallWhite;
-            _wf.ViewChanged += () => { _s.WaterfallSeconds = _wf.Seconds; _s.Intensity = _wf.Intensity; _s.WaterfallWhite = _wf.White; _white.Value = _wf.White; _dirty = true; };
-            _white.PropertyChanged += (_, e) =>
+            _white2.Value = s.WaterfallWhite; _strip.Brightness = s.WaterfallWhite;
+            _wf.ViewChanged += () => { _s.WaterfallSeconds = _wf.Seconds; _s.Intensity = _wf.Intensity; _s.WaterfallWhite = _wf.White; _white.Value = _wf.White; _white2.Value = _wf.White; _strip.Brightness = _wf.White; _strip.InvalidateVisual(); _dirty = true; };
+            // ☀ luminosità: lo stesso valore per la cascata della decodifica e per il panorama dello skimmer (due cursori legati)
+            void SetLum(double v)
             {
-                if (e.Property != RangeBase.ValueProperty || Math.Abs(_white.Value - _wf.White) < 0.5) return;
-                _wf.White = Math.Round(_white.Value); _s.WaterfallWhite = _wf.White; _dirty = true; _wf.InvalidateVisual();
-            };
-            ToolTip.SetTip(_white, Lang.T("Bianco dei segnali forti nella cascata: a sinistra i picchi restano verdi e non abbagliano, a destra arrivano al bianco (anche Maiusc + rotella sulla cascata)", "White of strong signals in the waterfall: to the left peaks stay green and do not dazzle, to the right they reach white (also Shift + wheel on the waterfall)", "Blanco de las señales fuertes en la cascada: hacia la izquierda los picos se quedan verdes y no deslumbran, hacia la derecha llegan al blanco (también Mayús + rueda sobre la cascada)", "Blanc des signaux forts dans la cascade : vers la gauche les pics restent verts et n'éblouissent pas, vers la droite ils atteignent le blanc (aussi Maj + molette sur la cascade)", "Белый у сильных сигналов на водопаде: влево пики остаются зелёными и не слепят, вправо доходят до белого (также Shift + колесо на водопаде)", "Weiß starker Signale im Wasserfall: nach links bleiben Spitzen grün und blenden nicht, nach rechts werden sie weiß (auch Umschalt + Mausrad auf dem Wasserfall)"));
+                v = Math.Round(v);
+                if (Math.Abs(v - _wf.White) < 0.5 && Math.Abs(v - _strip.Brightness) < 0.5) return;
+                _wf.White = v; _strip.Brightness = v; _s.WaterfallWhite = v; _dirty = true;
+                if (Math.Abs(_white.Value - v) >= 0.5) _white.Value = v;
+                if (Math.Abs(_white2.Value - v) >= 0.5) _white2.Value = v;
+                _wf.InvalidateVisual(); _strip.InvalidateVisual();
+            }
+            _white.PropertyChanged += (_, e) => { if (e.Property == RangeBase.ValueProperty) SetLum(_white.Value); };
+            _white2.PropertyChanged += (_, e) => { if (e.Property == RangeBase.ValueProperty) SetLum(_white2.Value); };
+            ToolTip.SetTip(_white, Lang.T("Luminosità: a sinistra più scuro, a destra più acceso (vale per la cascata e per il panorama dello skimmer; anche Maiusc + rotella sulla cascata)", "Brightness: darker to the left, brighter to the right (for the waterfall and the skimmer panorama; also Shift + wheel on the waterfall)", "Brillo: a la izquierda más oscuro, a la derecha más luminoso (para la cascada y el panorama del skimmer; también Mayús + rueda sobre la cascada)", "Luminosité : à gauche plus sombre, à droite plus lumineux (pour la cascade et le panorama du skimmer ; aussi Maj + molette sur la cascade)", "Яркость: влево темнее, вправо ярче (для водопада и панорамы скиммера; также Shift + колесо на водопаде)", "Helligkeit: nach links dunkler, nach rechts heller (für Wasserfall und Skimmer-Panorama; auch Umschalt + Mausrad auf dem Wasserfall)"));
+            ToolTip.SetTip(_white2, Lang.T("Luminosità: a sinistra più scuro, a destra più acceso (vale per la cascata e per il panorama dello skimmer; anche Maiusc + rotella sulla cascata)", "Brightness: darker to the left, brighter to the right (for the waterfall and the skimmer panorama; also Shift + wheel on the waterfall)", "Brillo: a la izquierda más oscuro, a la derecha más luminoso (para la cascada y el panorama del skimmer; también Mayús + rueda sobre la cascada)", "Luminosité : à gauche plus sombre, à droite plus lumineux (pour la cascade et le panorama du skimmer ; aussi Maj + molette sur la cascade)", "Яркость: влево темнее, вправо ярче (для водопада и панорамы скиммера; также Shift + колесо на водопаде)", "Helligkeit: nach links dunkler, nach rechts heller (für Wasserfall und Skimmer-Panorama; auch Umschalt + Mausrad auf dem Wasserfall)"));
             _wf.FrequencyClicked += async hz =>
             {
                 if (SubIqGuard) return;
@@ -616,6 +626,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _skimOn.Click += (_, _) => SetSkimmerOn(_skimOn.IsChecked == true);
             DockPanel.SetDock(_skimOn, Dock.Right);
             skBar.Children.Add(_skimOn);
+            var lumSk = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            lumSk.Children.Add(new TextBlock { Text = "☀", FontSize = 11, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center });
+            lumSk.Children.Add(_white2);
+            DockPanel.SetDock(lumSk, Dock.Right);
+            skBar.Children.Add(lumSk);
             _onlyNew = new ToggleButton { Content = "New only", IsChecked = s.SkimOnlyNew, FontSize = 10, Padding = new Thickness(6, 1), Margin = new Thickness(0, 0, 3, 0) };
             ToolTip.SetTip(_onlyNew, Lang.T("Mostra solo i nominativi mai collegati e quelli collegati su un'altra banda (niente doppi), secondo il tuo log", "Shows only callsigns never worked and those worked on another band (no dupes), from your log", "Muestra solo los indicativos nunca trabajados y los trabajados en otra banda (sin duplicados), según tu log", "N'affiche que les indicatifs jamais contactés et ceux contactés sur une autre bande (sans doublons), d'après votre log", "Показывает только ещё не сработанные позывные и сработанные на другом диапазоне (без повторов), по вашему журналу", "Zeigt nur nie gearbeitete Rufzeichen und auf anderem Band gearbeitete (keine Dupes), laut deinem Log"));
             _onlyNew.Click += (_, _) => { _s.SkimOnlyNew = _onlyNew.IsChecked == true; _dirty = true; UpdateSkimmer(); };
@@ -1446,7 +1461,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             rx.Decoder.FixedWpm = _s.FixedRxWpm;
             _wf.PitchHz = _s.PitchHz;
             _wf.Intensity = _s.Intensity;
-            _wf.White = _s.WaterfallWhite; _white.Value = _s.WaterfallWhite;
+            _wf.White = _s.WaterfallWhite; _white.Value = _s.WaterfallWhite; _white2.Value = _s.WaterfallWhite; _strip.Brightness = _s.WaterfallWhite;
             _wf.InvalidateVisual();
             ApplyZoom();
             _afc.IsChecked = _s.AutoCenter;

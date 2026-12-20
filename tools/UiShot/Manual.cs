@@ -682,6 +682,29 @@ public static class Manual
         Run(25);
         Info("28 s");
         Save(w, dir, radio + "-decodifica");
+        if (Environment.GetEnvironmentVariable("CWK_LUM") == "1")
+        {
+            // prova luminosità della cascata: intensità (Ctrl + rotella) e bianco (☀ / Maiusc + rotella)
+            var wf = F<HfSunSdr.App.HWaterfall>(w, "_wf");
+            var w1s = F<Avalonia.Controls.Slider>(w, "_white");
+            foreach (var (ii, ww, tag) in new[] { (50.0, 0.0, "lum0"), (50.0, 100.0, "lum100"), (50.0, 40.0, "normale") })
+            {
+                wf.Intensity = ii; w1s.Value = ww; wf.InvalidateVisual(); Run(1.5);
+                Save(w, dir, radio + "-lum-" + tag);
+            }
+            wf.White = 40;
+            foreach (var bt in System.Linq.Enumerable.OfType<Avalonia.Controls.Primitives.ToggleButton>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))
+                if (bt.Content as string == "Skimmer") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Run(1.5);
+            var w2 = F<Avalonia.Controls.Slider>(w, "_white2");
+            foreach (var (v, tag) in new[] { (0.0, "sk-lum0"), (100.0, "sk-lum100"), (40.0, "sk-lum40") })
+            {
+                w2.Value = v; Run(1.5);
+                Save(w, dir, radio + "-" + tag);
+            }
+            var w1 = F<Avalonia.Controls.Slider>(w, "_white");
+            Console.WriteLine($"cursori legati: _white={w1.Value} _white2={w2.Value} wf={wf.White}");
+        }
         typeof(MainWindow).GetMethod("ShowTab", Bf)!.Invoke(w, new object[] { 1 });
         Run(30);
         Info("58 s");

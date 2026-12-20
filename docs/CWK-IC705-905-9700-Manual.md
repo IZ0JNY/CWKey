@@ -300,6 +300,8 @@ After you have used it for a while, the **voluntary contribution** window appear
 
 **In the middle** is the **waterfall** with the letters under the signals (Decode tab) or the **panorama** and the list of stations (Skimmer tab). Under the waterfall: **DX Alert**, **Pile Up**, **Contest**, **599**, the **☀** slider, **Cluster**, **AFC**, **● Rec** and **✕ Clear**.
 
+The **☀** slider is the **brightness**: darker to the left, brighter to the right. It is also in the **SKIMMER** row and works for both the waterfall and the panorama: move one and the other follows. On the waterfall, **Shift + wheel** does the same, **Ctrl + wheel** changes the intensity and the **wheel** the speed.
+
 **At the bottom**: the macro keys **F1 … F8**, the **text line** to transmit (Enter), the **Callsign** box, your speed **WPM**, **Log QSO** and **Stop** (Esc).
 
 ## 9. Decode: listen to and decode one station
@@ -667,7 +669,7 @@ The **⚙** button opens the settings, split into tabs. **Save** keeps the chang
 
 ### Display
 
-Waterfall intensity, white of strong signals, **zoom** of the whole window (also Ctrl + "+" / "−" / 0), font and size of decoded text, skimmer and macro keys, **text colour**, **background colour**, **Large text** (one tick for those who see poorly) and **colours from your log** (new green, other band yellow, dupe grey). Colours show at once in the main window.
+Waterfall intensity, **brightness** (☀), **zoom** of the whole window (also Ctrl + "+" / "−" / 0), font and size of decoded text, skimmer and macro keys, **text colour**, **background colour**, **Large text** (one tick for those who see poorly) and **colours from your log** (new green, other band yellow, dupe grey). Colours show at once in the main window.
 
 ### Decoding
 

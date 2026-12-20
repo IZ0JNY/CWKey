@@ -300,6 +300,8 @@ Dopo un po' che lo usi compare una volta la finestra del **contributo volontario
 
 **Al centro** c'è la **cascata** con le lettere sotto i segni (scheda Decodifica) oppure il **panorama** e la lista delle stazioni (scheda Skimmer). Sotto la cascata: **DX Alert**, **Pile Up**, **Contest**, **599**, il cursore **☀**, **Cluster**, **AFC**, **● Rec** e **✕ Pulisci**.
 
+Il cursore **☀** è la **luminosità**: a sinistra più scuro, a destra più acceso. C'è anche nella riga **SKIMMER** e vale per la cascata e per il panorama: muovi l'uno e si muove anche l'altro. Sulla cascata, **Maiusc + rotella** fa lo stesso, **Ctrl + rotella** cambia l'intensità e la **rotella** la velocità.
+
 **In basso**: i tasti delle macro **F1 … F8**, la **riga di testo** da trasmettere (Invio), la casella **Nominativo**, la tua velocità **WPM**, **Log QSO** e **Stop** (Esc).
 
 ## 9. Decodifica: ascoltare e decodificare una stazione
@@ -667,7 +669,7 @@ Il tasto **⚙** apre le impostazioni, divise in schede. **Salva** tiene le modi
 
 ### Visualizzazione
 
-Intensità della cascata, bianco dei segnali forti, **zoom** di tutta la finestra (anche Ctrl + «+» / «−» / 0), carattere e grandezza del testo decodificato, dello skimmer e dei tasti macro, **colore del testo**, **colore dello sfondo**, **Testo grande** (una spunta sola per chi vede poco) e i **colori dal tuo log** (nuovo verde, altra banda giallo, doppio grigio). I colori si vedono subito nella finestra principale.
+Intensità della cascata, **luminosità** (☀), **zoom** di tutta la finestra (anche Ctrl + «+» / «−» / 0), carattere e grandezza del testo decodificato, dello skimmer e dei tasti macro, **colore del testo**, **colore dello sfondo**, **Testo grande** (una spunta sola per chi vede poco) e i **colori dal tuo log** (nuovo verde, altra banda giallo, doppio grigio). I colori si vedono subito nella finestra principale.
 
 ### Decodifica
 
