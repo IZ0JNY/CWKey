@@ -17,27 +17,28 @@ Versione 1.6 · Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL, con IC8T
 3\. Collegare l'IC-705  
 4\. Collegare l'IC-905  
 5\. Collegare l'IC-9700  
-6\. CWK per microondisti: i transverter  
-7\. La prima apertura: nominativo, radio, lingua, contributo  
+6\. Senza cavo: Wi-Fi e rete (LAN)  
+7\. CWK per microondisti: i transverter  
+8\. La prima apertura: nominativo, radio, lingua, contributo  
 
 **Parte 2 — Usare CWK**
 
-8\. La finestra di CWK in un colpo d'occhio  
-9\. Decodifica: ascoltare e decodificare una stazione  
-10\. Skimmer: tutte le stazioni dentro il filtro  
-11\. Pile Up: lavorare un DX in split  
-12\. Contest: Invio, macro del contest e numeri progressivi  
-13\. DX Alert: farsi avvisare quando passa un DX  
-14\. Trasmissione e macro  
-15\. Log QSO, Log4OM e DX cluster  
+9\. La finestra di CWK in un colpo d'occhio  
+10\. Decodifica: ascoltare e decodificare una stazione  
+11\. Skimmer: tutte le stazioni dentro il filtro  
+12\. Pile Up: lavorare un DX in split  
+13\. Contest: Invio, macro del contest e numeri progressivi  
+14\. DX Alert: farsi avvisare quando passa un DX  
+15\. Trasmissione e macro  
+16\. Log QSO, Log4OM e DX cluster  
 
 **Parte 3 — Impostazioni e aiuto**
 
-16\. Le impostazioni (⚙)  
-17\. Tasti rapidi e uso del mouse  
-18\. Problemi comuni  
-19\. Segnalare un problema e mandare il registro  
-20\. Sostenere CWK  
+17\. Le impostazioni (⚙)  
+18\. Tasti rapidi e uso del mouse  
+19\. Problemi comuni  
+20\. Segnalare un problema e mandare il registro  
+21\. Sostenere CWK  
 
 </div>
 
@@ -60,7 +61,7 @@ IC-705, IC-905 e IC-9700 non hanno l'uscita **IQ** (quella che hanno per esempio
 - la decodifica e lo skimmer vedono **solo le stazioni dentro il filtro della radio**, circa **3 kHz** attorno alla frequenza;
 - il **panorama** in alto nello skimmer mostra **solo questa fascia** (circa 3,5 kHz): quello che vedi è quello che CWK decodifica. Per le altre stazioni giri la manopola o cambi frequenza.
 
-Sei un **microondista**? Questa è anche la versione **per microondisti**: con il tasto **XVTR** e gli offset dei transverter CWK lavora fino a 241 GHz e mostra la frequenza vera (capitolo 6).
+Sei un **microondista**? Questa è anche la versione **per microondisti**: con il tasto **XVTR** e gli offset dei transverter CWK lavora fino a 241 GHz e mostra la frequenza vera (capitolo 7).
 
 Per allargare il più possibile la zona decodificata, nella radio usa il filtro CW più largo (FIL1).
 
@@ -119,7 +120,7 @@ Se hai cambiato l'indirizzo CI-V non serve rimetterlo: CWK trova la radio anche 
 
 ### 3. In CWK
 
-1. Apri CWK. Alla prima apertura scrivi il nominativo e come radio scegli **Icom IC-705 (USB)** (capitolo 7).
+1. Apri CWK. Alla prima apertura scrivi il nominativo e come radio scegli **Icom IC-705 (USB)** (capitolo 8).
 2. CWK cerca la radio da solo: in alto a sinistra il **LED «Collegato»** diventa verde e sotto compare **IC-705**. Accanto c'è la frequenza in grande.
 3. Al collegamento CWK mette la radio in **CW** e legge velocità del keyer e pitch.
 
@@ -131,11 +132,11 @@ Sotto la frequenza, la riga **RX BAND** cambia banda con un clic: **160m, 80m, 4
 
 ![I tasti delle bande con l'IC-705, sui 70 cm](manual/ic705/it/ic705-banda-70cm.png)
 
-Se il pallino resta grigio, passa sopra con il mouse: compare cosa controllare passo per passo (vedi anche il capitolo 18).
+Se il pallino resta grigio, passa sopra con il mouse: compare cosa controllare passo per passo (vedi anche il capitolo 19).
 
 ### Usare l'IC-705 anche con un altro programma
 
-Una porta COM la può tenere aperta **un programma alla volta**. Se usi anche un logger o WSJT-X sulla stessa porta, chiudilo prima di aprire CWK (oppure collega il logger a CWK con l'UDP, capitolo 15).
+Una porta COM la può tenere aperta **un programma alla volta**. Se usi anche un logger o WSJT-X sulla stessa porta, chiudilo prima di aprire CWK (oppure collega il logger a CWK con l'UDP, capitolo 16).
 
 ## 4. Collegare l'IC-905
 
@@ -160,7 +161,7 @@ Windows vede due porte COM, **IC-905 Serial Port A (CI-V)** e **IC-905 Serial Po
 
 ### 3. In CWK
 
-1. Apri CWK. Alla prima apertura scrivi il nominativo e come radio scegli **Icom IC-905 (USB)** (capitolo 7). Se avevi scelto il 705: **⚙ › Connessione › Tipo di radio › Icom IC-905 (USB)** e **Salva**.
+1. Apri CWK. Alla prima apertura scrivi il nominativo e come radio scegli **Icom IC-905 (USB)** (capitolo 8). Se avevi scelto il 705: **⚙ › Connessione › Tipo di radio › Icom IC-905 (USB)** e **Salva**.
 2. In alto a sinistra il **LED «Collegato»** diventa verde e sotto compare **IC-905**.
 3. CWK mette la radio in **CW** e legge velocità del keyer e pitch.
 
@@ -197,17 +198,38 @@ CWK segue la banda **Main** (quella selezionata). La velocità della porta USB l
 
 ### 3. In CWK
 
-1. Alla prima apertura scrivi il nominativo e come radio scegli **Icom IC-9700 (USB)** (capitolo 7). Se avevi un'altra radio: **⚙ › Connessione › Tipo di radio › Icom IC-9700 (USB)** e **Salva**.
+1. Alla prima apertura scrivi il nominativo e come radio scegli **Icom IC-9700 (USB)** (capitolo 8). Se avevi un'altra radio: **⚙ › Connessione › Tipo di radio › Icom IC-9700 (USB)** e **Salva**.
 2. In alto a sinistra il **LED «Collegato»** diventa verde e sotto compare **IC-9700**.
 3. CWK mette la radio in **CW** e legge velocità del keyer e pitch.
 
 ### I tasti delle bande dell'IC-9700
 
-Con l'IC-9700 la riga **RX BAND** mostra **2m**, **70cm** e **23cm** (la prima volta 144.000, 432.000, 1296.000, poi l'ultima frequenza usata). Accanto c'è il tasto **XVTR** per i transverter (capitolo 6).
+Con l'IC-9700 la riga **RX BAND** mostra **2m**, **70cm** e **23cm** (la prima volta 144.000, 432.000, 1296.000, poi l'ultima frequenza usata). Accanto c'è il tasto **XVTR** per i transverter (capitolo 7).
 
 ![I tasti delle bande con l'IC-9700, sui 23 cm](manual/ic705/it/ic9700-banda-23cm.png)
 
-## 6. CWK per microondisti: i transverter
+## 6. Senza cavo: Wi-Fi e rete (LAN)
+
+CWK può collegarsi alla radio **anche senza cavo USB**, attraverso la rete di casa: l'**IC-705** con il suo **Wi-Fi**, l'**IC-905** e l'**IC-9700** con la presa **LAN**. Passano in rete sia i comandi (CI-V: frequenza, bande, trasmissione CW) sia l'audio di ricezione che CWK decodifica. Il PC e la radio devono essere nella **stessa rete**.
+
+### Nella radio
+
+1. **IC-705**: MENU › SET › **WLAN Set**: collega la radio alla tua rete Wi-Fi, poi **Remote Settings**. **IC-905 / IC-9700**: MENU › SET › **Network** (cavo LAN collegato).
+2. **Network Control** = **ON**. Vale dopo aver **spento e riacceso** la radio.
+3. **Network User1 ID** e **Network User1 Password**: scegli un utente e una password. Sono quelli che scriverai in CWK.
+4. Leggi l'**indirizzo IP** della radio (nel menu della rete, Connection Status), per esempio 192.168.1.50.
+
+### In CWK
+
+In **⚙ › Connessione**, alla voce **Collegamento**, scegli **Rete (Wi-Fi / LAN)** e scrivi l'indirizzo IP, l'utente e la password della radio. Premi **Salva**: CWK si collega e in alto compare «collegato in rete».
+
+![Collegamento in rete: indirizzo IP, utente e password della radio](manual/ic705/it/ic705-rete-impostazioni.png)
+
+Se l'utente o la password sono sbagliati, CWK lo scrive in alto e nel registro. Se la radio è già usata da un altro programma in rete (per esempio RS-BA1 o wfview), chiudilo prima.
+
+Il collegamento in rete segue il protocollo Icom aperto e documentato da **wfview** (Elliott Liggett W6EL e Phil Taylor M0VSE, licenza GPL-3.0, <https://gitlab.com/eliggett/wfview>). Grazie!
+
+## 7. CWK per microondisti: i transverter
 
 Questa è anche la versione di CWK **per microondisti**, con gli **offset dei transverter**. Se usi la radio come **frequenza intermedia (IF)** di un transverter, CWK mostra la **frequenza vera**. Per esempio, con il transverter dei 10 GHz e la radio su 144,000 MHz, CWK mostra **10368,000 MHz**.
 
@@ -253,7 +275,7 @@ All'inizio ogni riga è già compilata con l'offset più comune. Se cambi l'IF e
 
 Con l'IC-905, che arriva da solo fino ai 10 GHz, il transverter serve di solito per **24, 47 e 76 GHz**.
 
-## 7. La prima apertura: nominativo, radio, lingua, contributo
+## 8. La prima apertura: nominativo, radio, lingua, contributo
 
 ![Finestra di benvenuto](manual/ic705/it/ic705-prima-apertura.png)
 
@@ -275,13 +297,13 @@ CWK parla **italiano, inglese, spagnolo, francese, russo e tedesco**. In **⚙ �
 
 ### La finestra del contributo
 
-Dopo un po' che lo usi compare una volta la finestra del **contributo volontario**: se ti piace puoi mandare un piccolo contributo con il pulsante **Contributo con PayPal (a piacere)**, oppure chiuderla. Con **Non mostrare più** non torna. Non blocca niente: il programma funziona tutto in ogni caso (capitolo 20).
+Dopo un po' che lo usi compare una volta la finestra del **contributo volontario**: se ti piace puoi mandare un piccolo contributo con il pulsante **Contributo con PayPal (a piacere)**, oppure chiuderla. Con **Non mostrare più** non torna. Non blocca niente: il programma funziona tutto in ogni caso (capitolo 21).
 
 <div class="pb"></div>
 
 # Parte 2 — Usare CWK
 
-## 8. La finestra di CWK in un colpo d'occhio
+## 9. La finestra di CWK in un colpo d'occhio
 
 ![La finestra di CWK for IC-705 / IC-905 / IC-9700](manual/ic705/it/ic705-decodifica.png)
 
@@ -291,13 +313,13 @@ Dopo un po' che lo usi compare una volta la finestra del **contributo volontario
 |---|---|
 | **Scollega / Collega** | Chiude o riapre il collegamento con la radio senza chiudere CWK. Sotto, il **LED «Collegato»** e il modello (**IC-705** o **IC-905**). |
 | **Pallino e frequenza** | Verde = collegato e in CW, arancione = la radio non è in CW, grigio = radio non trovata (passa sopra con il mouse per l'aiuto). **RX 14025.00 / CW** è la frequenza di ricezione. Con lo split compare sotto, in rosso, la riga **TX** con la frequenza di trasmissione. |
-| **XIT** con freccette | Piccolo split di trasmissione per i pileup (capitolo 9). |
-| **SPLIT** | Split acceso o spento (capitolo 11). |
+| **XIT** con freccette | Piccolo split di trasmissione per i pileup (capitolo 10). |
+| **SPLIT** | Split acceso o spento (capitolo 12). |
 | **WPM, rapporto, S/N** | Velocità della stazione ricevuta, rapporto linea/punto e segnale/rumore. |
 | **Decodifica / Skimmer / Macro** | Le tre schede del programma. |
 | **◐ 📌 © ⚙** | ◐ trasparenza dello sfondo; 📌 sempre in primo piano; © crediti; ⚙ impostazioni. |
 | **RX BAND** | Un clic porta la radio su quella banda. IC-705: 160m … 6m, 2m, 70cm. IC-905: 2m, 70cm, 23cm, 13cm, 6cm, 3cm. IC-9700: 2m, 70cm, 23cm. |
-| **XVTR** | Accende o spegne il transverter. Acceso, accanto compaiono i tasti delle bande spuntate (1,2G … 241G): quello in uso è arancione e la frequenza mostrata è quella vera; rosso se la radio non è sull'IF (capitolo 6). |
+| **XVTR** | Accende o spegne il transverter. Acceso, accanto compaiono i tasti delle bande spuntate (1,2G … 241G): quello in uso è arancione e la frequenza mostrata è quella vera; rosso se la radio non è sull'IF (capitolo 7). |
 
 **Al centro** c'è la **cascata** con le lettere sotto i segni (scheda Decodifica) oppure il **panorama** e la lista delle stazioni (scheda Skimmer). Sotto la cascata: **DX Alert**, **Pile Up**, **Contest**, **599**, il cursore **☀**, **Cluster**, **AFC**, **● Rec** e **✕ Pulisci**.
 
@@ -305,7 +327,7 @@ Il cursore **☀** è la **luminosità**: a sinistra più scuro, a destra più a
 
 **In basso**: i tasti delle macro **F1 … F8**, la **riga di testo** da trasmettere (Invio), la casella **Nominativo**, la tua velocità **WPM**, **Log QSO** e **Stop** (Esc).
 
-## 9. Decodifica: ascoltare e decodificare una stazione
+## 10. Decodifica: ascoltare e decodificare una stazione
 
 È la schermata di tutti i giorni: ascolti una stazione, la leggi e le rispondi.
 
@@ -316,7 +338,7 @@ Il cursore **☀** è la **luminosità**: a sinistra più scuro, a destra più a
 3. Dopo circa 2 secondi il testo compare sotto la cascata e nella zona del testo. Le lettere grigie diventano bianche quando DeepCW è sicuro.
 4. In alto leggi la **velocità** (WPM) della stazione, il rapporto linea/punto e il segnale/rumore.
 5. Il **nominativo** della stazione è arancione se è nel database: **un clic** e va nella casella Nominativo in basso.
-6. Rispondi con le macro (capitolo 14) e registra con **Log QSO** (capitolo 15).
+6. Rispondi con le macro (capitolo 15) e registra con **Log QSO** (capitolo 16).
 
 ### La cascata
 
@@ -371,7 +393,7 @@ Con IC-705, IC-905 e IC-9700 l'XIT è uno **split vero**: CWK mette il **VFO B**
 
 Quando giri la manopola o cambi banda (almeno 300 Hz, a manopola ferma) lo schermo si pulisce da solo. Se vai su un segnale che lo skimmer stava già seguendo, lo schermo riparte con il testo che lo skimmer aveva decodificato. I clic sulla cascata non puliscono. Si spegne in ⚙ › Decodifica › Cambio di frequenza.
 
-## 10. Skimmer: tutte le stazioni dentro il filtro
+## 11. Skimmer: tutte le stazioni dentro il filtro
 
 Lo skimmer decodifica **tutti** i segnali CW che arrivano con l'audio della radio e li mette in una lista, mentre tu continui a lavorare. Con IC-705, IC-905 e IC-9700 vede le stazioni **dentro il filtro** (circa 3 kHz), e il **panorama** sopra la lista mostra proprio quella fascia: ogni picco è una stazione della lista.
 
@@ -403,9 +425,9 @@ Il tasto **Trust**, a destra sopra la lista, è **acceso di serie**: lo skimmer 
 
 Lo skimmer **nasconde da solo** le righe che sono quasi certamente rumore: lettere sparse, solo segni brevissimi, una portante («ESIESIESI») o un beacon che ripete sempre lo stesso blocco senza nominativo.
 
-## 11. Pile Up: lavorare un DX in split
+## 12. Pile Up: lavorare un DX in split
 
-Nei pileup DX il DX trasmette su una frequenza e ascolta i chiamanti un po' più su («UP»), ogni volta su una frequenza diversa. CWK ti aiuta in due modi: con l'**XIT** per lo split stretto (pochi Hz, capitolo 9) e con la modalità **Pile Up** per lo split largo.
+Nei pileup DX il DX trasmette su una frequenza e ascolta i chiamanti un po' più su («UP»), ogni volta su una frequenza diversa. CWK ti aiuta in due modi: con l'**XIT** per lo split stretto (pochi Hz, capitolo 10) e con la modalità **Pile Up** per lo split largo.
 
 ### Come funziona
 
@@ -445,14 +467,14 @@ CWK riconosce anche gli schemi più comuni del DX: **fisso**, **sale**, **scende
 
 ![Il DX va avanti e indietro](manual/it/v07-599-pattern.png)
 
-## 12. Contest: Invio, macro del contest e numeri progressivi
+## 13. Contest: Invio, macro del contest e numeri progressivi
 
 In contest conta la velocità. Con il tasto **Contest** acceso basta il tasto **Invio** nella casella del nominativo per fare quasi tutto.
 
 ### Cosa cambia con Contest acceso
 
 - Il tasto **Contest** è blu.
-- I tasti **F1–F8** e **Maiusc + F1–F8** diventano le **macro del contest**, che scrivi in **⚙ › Contest** (capitolo 16). Le macro normali restano salve e tornano quando spegni Contest.
+- I tasti **F1–F8** e **Maiusc + F1–F8** diventano le **macro del contest**, che scrivi in **⚙ › Contest** (capitolo 17). Le macro normali restano salve e tornano quando spegni Contest.
 - **Invio** nella casella del nominativo manda la macro giusta.
 - `{NR}`, il **numero progressivo**, si manda a tre cifre (001, 002…) e sale **solo dopo il log**.
 - Se lo vuoi, i **numeri tagliati**: 0 → T e 9 → N (007 → TT7).
@@ -468,7 +490,7 @@ In contest conta la velocità. Con il tasto **Contest** acceso basta il tasto **
 ### Passo passo per un contest
 
 1. In **⚙ › Contest** premi **Riporta a 001** per ripartire da 001, e scegli se usare i **numeri tagliati**.
-2. Controlla le **macro del contest** (si possono cambiare, capitolo 16). Premi **Salva**.
+2. Controlla le **macro del contest** (si possono cambiare, capitolo 17). Premi **Salva**.
 3. Premi **Contest** sotto la cascata: diventa blu.
 4. Clic nella casella **Nominativo** e premi **Invio**: parte il CQ.
 5. Quando qualcuno risponde, scrivi il suo nominativo. Mentre scrivi, accanto alla casella compare un **suggerimento** preso dal tuo log e dal database (in grigio), e un avviso **DOPPIO** in rosso se l'hai già collegato su questa banda.
@@ -515,7 +537,7 @@ I conti vengono dal log (cwkey.adi). Il tasto **↺** comincia un contest nuovo 
 
 Con Contest acceso i nominativi hanno i colori dei moltiplicatori: **verde** paese nuovo, **giallo** solo zona CQ nuova, **bianco** nessun moltiplicatore, **grigio** doppio.
 
-## 13. DX Alert: farsi avvisare quando passa un DX
+## 14. DX Alert: farsi avvisare quando passa un DX
 
 Aspetti una DXpedition o una stazione rara? Scrivi il suo nominativo in **DX Alert** e CWK ti avvisa appena lo decodifica, **ovunque nello skimmer**.
 
@@ -540,7 +562,7 @@ Il lampeggio continua finché il DX si sente; se non lo decodifica più per due 
 
 Quando scrivi un DX in **DX Alert**, a destra compare il riquadro **⚠ DX ALERT** con il nominativo grande. Quando lo skimmer sente il DX il riquadro lampeggia; **un clic** sul riquadro porta la radio sulla sua frequenza.
 
-## 14. Trasmissione e macro
+## 15. Trasmissione e macro
 
 In basso ci sono i tasti **F1–F8**, la riga per scrivere, la casella **Nominativo**, la velocità **WPM**, **Log QSO** e **Stop**.
 
@@ -583,7 +605,7 @@ In basso ci sono i tasti **F1–F8**, la riga per scrivere, la casella **Nominat
 
 4. Premi **Salva** per tenere le modifiche, oppure **Annulla** per lasciare tutto com'era. In tutti e due i casi torni alla schermata di prima.
 
-Le macro del contest si cambiano invece in **⚙ › Contest** (capitolo 16).
+Le macro del contest si cambiano invece in **⚙ › Contest** (capitolo 17).
 
 ### Cosa puoi scrivere nelle macro
 
@@ -611,7 +633,7 @@ Con `>` e `<` acceleri o rallenti un pezzo della macro; alla fine la velocità t
 5. **Registra** con **Ctrl + Invio** (Log QSO) e premi **Log**.
 6. **Saluta** con **F4** (TU 73 SK).
 
-## 15. Log QSO, Log4OM e DX cluster
+## 16. Log QSO, Log4OM e DX cluster
 
 ### Log QSO
 
@@ -642,7 +664,7 @@ Il tasto **Cluster** sotto la cascata accende e spegne gli spot, che restano val
 
 # Parte 3 — Impostazioni e aiuto
 
-## 16. Le impostazioni (⚙)
+## 17. Le impostazioni (⚙)
 
 Il tasto **⚙** apre le impostazioni, divise in schede. **Salva** tiene le modifiche, **Annulla** le scarta.
 
@@ -654,7 +676,7 @@ Il tasto **⚙** apre le impostazioni, divise in schede. **Salva** tiene le modi
 |---|---|---|
 | **Tipo di radio** | **Icom IC-705 (USB)**, **Icom IC-905 (USB)** oppure **Icom IC-9700 (USB)**. | Icom IC-705 |
 | **Porta USB** | **Automatica (la trovo io)**: CWK prova le porte COM e usa quella dove risponde la radio. Scegli la COM a mano solo se l'automatica non la trova (in Gestione dispositivi è la «IC-705 Serial Port A (CI-V)» o la «IC-905 / IC-9700 Serial Port A (CI-V)»). | Automatica |
-| **Offset XVTR 1,2 … 241 GHz** | Una riga per banda: la spunta (la banda compare accanto a XVTR), l'offset del tuo transverter in MHz (libero, anche coi decimali) e l'IF, 144 o 432 MHz (capitolo 6). | Offset comuni con IF 144 |
+| **Offset XVTR 1,2 … 241 GHz** | Una riga per banda: la spunta (la banda compare accanto a XVTR), l'offset del tuo transverter in MHz (libero, anche coi decimali) e l'IF, 144 o 432 MHz (capitolo 7). | Offset comuni con IF 144 |
 | **Scheda audio** | **Automatica**: la «USB Audio CODEC» della radio. Scegline un'altra solo se l'automatica sbaglia (per esempio con due radio Icom collegate). | Automatica |
 | **Ritardo PTT → CW (ms)** | Con IC-705, IC-905 e IC-9700 il ritardo si regola nella radio (BK-IN Delay). | 30 |
 
@@ -696,7 +718,7 @@ Con IC-705, IC-905 e IC-9700 lo skimmer usa l'audio del filtro: **Larghezza di b
 
 ### Contest
 
-Numero progressivo (`{NR}`), **Riporta a 001**, numeri tagliati (0 → T, 9 → N) e le **macro del contest** F1–F8 e Maiusc + F1–F8 (capitolo 12).
+Numero progressivo (`{NR}`), **Riporta a 001**, numeri tagliati (0 → T, 9 → N) e le **macro del contest** F1–F8 e Maiusc + F1–F8 (capitolo 13).
 
 ### Log e aggiornamenti
 
@@ -704,10 +726,10 @@ Numero progressivo (`{NR}`), **Riporta a 001**, numeri tagliati (0 → T, 9 → 
 |---|---|---|
 | **Invio UDP** / **Formato** / **Indirizzo** / **Porta** | Manda il QSO al programma di log (Log4OM, come WSJT-X/JTDX) su `127.0.0.1:2237`. | acceso |
 | **File ADIF** | Dove si aggiunge ogni QSO. Vuoto = Documenti › CWKey › cwkey.adi. | vuoto |
-| **Registro per lo sviluppatore** | **Apri la cartella del registro** e **Copia rapporto** (capitolo 19). | — |
+| **Registro per lo sviluppatore** | **Apri la cartella del registro** e **Copia rapporto** (capitolo 20). | — |
 | **Rivedi le finestre** | **Configurazione iniziale…** e **Finestra contributo…** | — |
 
-## 17. Tasti rapidi e uso del mouse
+## 18. Tasti rapidi e uso del mouse
 
 | Tasto o gesto | Cosa fa |
 |---|---|
@@ -735,12 +757,12 @@ Numero progressivo (`{NR}`), **Riporta a 001**, numeri tagliati (0 → T, 9 → 
 | Clic destro sulla riga arancione del TX | cancella lo storico trasmesso |
 | Rotella o clic su ◐ | trasparenza dello sfondo |
 
-## 18. Problemi comuni
+## 19. Problemi comuni
 
 - **Pallino grigio, «IC-705 non trovato»**: il **USB Driver** di Icom è installato? Il cavo è un cavo **dati** (non solo di ricarica) ed è nella presa **[micro USB]**? La radio è accesa? Nessun altro programma (logger, WSJT-X, RS-BA1…) deve tenere aperta la porta COM. Prova a scegliere a mano la COM della «IC-705 Serial Port A (CI-V)» in **⚙ › Connessione**.
 - **IC-905 non trovato**: il cavo **USB-C** va nel **controller** (RC-905), con il **USB Driver** dell'IC-905 installato; in **⚙ › Connessione** deve essere scelto **Icom IC-905 (USB)**.
 - **IC-9700 non trovato**: cavo nella presa **[USB]** sul retro, **USB Driver** dell'IC-9700 installato, e in **⚙ › Connessione** scelto **Icom IC-9700 (USB)**.
-- **Col transverter la frequenza è sbagliata di poco**: correggi l'offset della banda in **⚙ › Connessione** (Offset XVTR) (capitolo 6).
+- **Col transverter la frequenza è sbagliata di poco**: correggi l'offset della banda in **⚙ › Connessione** (Offset XVTR) (capitolo 7).
 - **La radio non si trova dopo aver cambiato l'indirizzo CI-V**: CWK la cerca anche con altri indirizzi; se non basta rimetti nella radio **CI-V Address = A4h** (IC-705) o **ACh** (IC-905).
 - **Frequenza giusta ma niente decodifica**: nella radio **MENU › SET › Connectors › USB AF/IF Output** (IC-905: **USB/AV-OUT AF/IF Output**) **› Output Select = AF**. In Windows controlla **Impostazioni › Privacy › Microfono › Consenti alle app desktop di accedere al microfono = Attivato**. In **⚙ › Connessione › Scheda audio** prova a scegliere a mano la «USB Audio CODEC».
 - **Il pallino è arancione**: la radio non è in CW. CWK la mette in CW al collegamento; se la cambi a mano, rimettila in CW.
@@ -750,7 +772,7 @@ Numero progressivo (`{NR}`), **Riporta a 001**, numeri tagliati (0 → T, 9 → 
 - **La trasmissione taglia il primo punto**: aumenta il **BK-IN Delay** nella radio.
 - **Il testo decodificato è pieno di lettere a caso**: la stazione è troppo debole o c'è QRM; stringi il filtro della radio, oppure lascia acceso **Trust** nello skimmer.
 
-## 19. Segnalare un problema e mandare il registro
+## 20. Segnalare un problema e mandare il registro
 
 Il modo più veloce per far sistemare un problema è mandare allo sviluppatore il **registro** di CWK, un file di testo in cui CWK scrive tutto quello che succede con la radio.
 
@@ -772,7 +794,7 @@ Non devi cercarlo: in **⚙ › Log e aggiornamenti** premi **Apri la cartella d
 
 In **⚙ › Log e aggiornamenti** c'è la casella **Registro dettagliato**. Accesa, nel registro finiscono anche ogni nominativo letto dallo skimmer (frequenza, dB, WPM e testo), ogni spot mandato sulla porta Telnet, i programmi che si collegano alla porta spot e i cambi di stato della radio. Serve solo per le prove: accendila quando lo sviluppatore te lo chiede e spegnila dopo.
 
-## 20. Sostenere CWK
+## 21. Sostenere CWK
 
 CWK nasce dalla passione per il CW. Se ti è utile, un contributo aiuta Ivan IZ0JNY e Yasu JI0VIF a continuare a svilupparlo.
 
@@ -787,4 +809,4 @@ Grazie! 73 de IZ0JNY.
 
 ---
 
-CWK è fornito senza garanzie. Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL, con IC8TEM (parti da IP-TRX-CTRL). DeepCW è di e04 (licenza MIT, <https://github.com/e04/web-deep-cw-decoder>). cty.dat è di AD1C (<https://www.country-files.com>). Le schermate di CWK for IC-705 / IC-905 / IC-9700 sono fatte con una radio simulata; alcuni ritagli vengono dalle altre versioni di CWK e possono avere piccole differenze. Per domande e problemi contattaci: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · gruppo Telegram <https://t.me/CWKeySupport>
+CWK è fornito senza garanzie. Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL, con IC8TEM (parti da IP-TRX-CTRL). DeepCW è di e04 (licenza MIT, <https://github.com/e04/web-deep-cw-decoder>). Il collegamento in rete segue il protocollo Icom documentato da wfview (W6EL e M0VSE, GPL-3.0, <https://gitlab.com/eliggett/wfview>). cty.dat è di AD1C (<https://www.country-files.com>). Le schermate di CWK for IC-705 / IC-905 / IC-9700 sono fatte con una radio simulata; alcuni ritagli vengono dalle altre versioni di CWK e possono avere piccole differenze. Per domande e problemi contattaci: <https://github.com/IZ0JNY/CWKey/issues> · ivan@iz0jny.it · gruppo Telegram <https://t.me/CWKeySupport>
