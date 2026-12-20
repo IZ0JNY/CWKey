@@ -1,5 +1,5 @@
 name: CWK for IC-705 - zip, installer, prova su Windows (temporaneo)
-# avvio: push di questo file sul ramo
+# avvio: push di questo file sul ramo (2: panorama 3 kHz)
 on:
   push:
     branches: [claude/project-thread-wlh7yg]
