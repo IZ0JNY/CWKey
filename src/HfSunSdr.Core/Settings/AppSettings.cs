@@ -571,7 +571,13 @@ namespace HfSunSdr.Settings
         public void Save(string? path = null)
         {
             path ??= SettingsFile;
-            try { File.WriteAllText(path, JsonSerializer.Serialize(this, Json)); } catch { }
+            try
+            {
+                string text = JsonSerializer.Serialize(this, Json);
+                if (Brand.OnlyIc705) text = Ic705Extra.KeepShared(path, text);
+                File.WriteAllText(path, text);
+            }
+            catch { }
             if (Brand.OnlyIc705) Ic705Extra.Save(path, this);
         }
 
@@ -589,13 +595,34 @@ namespace HfSunSdr.Settings
             public int XvtrBand { get; set; } = 2;
             public bool XvtrOn { get; set; }
             public System.Collections.Generic.Dictionary<string, long>? BandLast { get; set; }
+            // collegamento della radio (porta COM, scheda audio, modello): proprio di questa edizione, così
+            // CWK for ICOM (per esempio con un IC-7300) e CWK for IC-705/905/9700 sullo stesso PC non si rubano la porta
+            public string? Radio { get; set; }
+            public string? IcomPort { get; set; }
+            public string? AudioDevice { get; set; }
+
+            /// <summary>Le impostazioni di collegamento che questa edizione non scrive in settings.json (le altre edizioni le leggono da lì).</summary>
+            private static readonly string[] SharedKeys = { nameof(AppSettings.Radio), nameof(AppSettings.IcomPort), nameof(AppSettings.AudioDevice) };
+
+            /// <summary>Rimette in settings.json il collegamento che c'era (di un'altra edizione), al posto del nostro.</summary>
+            public static string KeepShared(string settingsPath, string text)
+            {
+                if (!File.Exists(settingsPath)) return text;
+                var old = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(settingsPath)) as System.Text.Json.Nodes.JsonObject;
+                var now = System.Text.Json.Nodes.JsonNode.Parse(text) as System.Text.Json.Nodes.JsonObject;
+                if (old == null || now == null) return text;
+                foreach (string k in SharedKeys)
+                    if (old.TryGetPropertyValue(k, out var v)) now[k] = v?.DeepClone();
+                return now.ToJsonString(Json);
+            }
 
             private static string FileFor(string settingsPath) => Path.Combine(Path.GetDirectoryName(settingsPath) ?? "", "settings-ic705.json");
 
             public static void Save(string settingsPath, AppSettings s)
             {
                 var x = new Ic705Extra { IcomNet = s.IcomNet, IcomHost = s.IcomHost, IcomNetPort = s.IcomNetPort, IcomUser = s.IcomUser, IcomPass = s.IcomPass,
-                    XvtrLo = s.XvtrLo, XvtrIf = s.XvtrIf, XvtrUse = s.XvtrUse, XvtrBand = s.XvtrBand, XvtrOn = s.XvtrOn, BandLast = s.BandLast };
+                    XvtrLo = s.XvtrLo, XvtrIf = s.XvtrIf, XvtrUse = s.XvtrUse, XvtrBand = s.XvtrBand, XvtrOn = s.XvtrOn, BandLast = s.BandLast,
+                    Radio = s.Radio, IcomPort = s.IcomPort, AudioDevice = s.AudioDevice };
                 try { File.WriteAllText(FileFor(settingsPath), JsonSerializer.Serialize(x, Json)); } catch { }
             }
 
@@ -604,6 +631,9 @@ namespace HfSunSdr.Settings
                 string f = FileFor(settingsPath);
                 Ic705Extra? x = null;
                 try { if (File.Exists(f)) x = JsonSerializer.Deserialize<Ic705Extra>(File.ReadAllText(f), Json); } catch { }
+                // porta mai salvata da noi e settings.json di un'altra edizione (per esempio IC-7300 di CWK for ICOM):
+                // quella porta non è della nostra radio, meglio cercarla da soli
+                if (x?.IcomPort == null && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) < 0) s.IcomPort = "";
                 if (x == null) return;
                 s.IcomNet = x.IcomNet; s.IcomHost = x.IcomHost ?? ""; s.IcomNetPort = x.IcomNetPort > 0 ? x.IcomNetPort : 50001;
                 s.IcomUser = x.IcomUser ?? ""; s.IcomPass = x.IcomPass ?? "";
@@ -612,6 +642,9 @@ namespace HfSunSdr.Settings
                 if (x.XvtrUse is { Length: > 0 }) s.XvtrUse = x.XvtrUse;
                 s.XvtrBand = x.XvtrBand; s.XvtrOn = x.XvtrOn;
                 if (x.BandLast != null) s.BandLast = x.BandLast;
+                if (x.Radio != null) s.Radio = x.Radio;
+                if (x.IcomPort != null) s.IcomPort = x.IcomPort;
+                if (x.AudioDevice != null) s.AudioDevice = x.AudioDevice;
             }
         }
     }
