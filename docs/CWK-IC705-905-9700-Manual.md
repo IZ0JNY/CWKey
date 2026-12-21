@@ -1,8 +1,8 @@
-# CWK for IC-705 / IC-905 / IC-9700 1.7 — User manual
+# CWK for IC-705 / IC-905 / IC-9700 1.8 — User manual
 
 **CW decoder, skimmer and keyer for the Icom IC-705, IC-905 and IC-9700, with a single USB cable.**
 
-Version 1.7 · Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
+Version 1.8 · Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
 
 ![CWK for IC-705 / IC-905 / IC-9700 in Skimmer mode](manual/ic705/en/ic705-skimmer.png)
 
