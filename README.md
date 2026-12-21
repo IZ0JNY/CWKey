@@ -18,6 +18,8 @@ Scegli la tua radio. I pulsanti portano sempre all'ultima versione. · *Pick you
 
 > Le versioni vecchie restano scaricabili in [Releases](https://github.com/IZ0JNY/CWKey/releases) · *Older versions stay available under [Releases](https://github.com/IZ0JNY/CWKey/releases).*
 
+> 📚 [Riepilogo dei manuali per lingua](MANUALI.md) · *[Manuals by language](MANUALI.md)*
+
 <!-- cwk-download: end -->
 
 
