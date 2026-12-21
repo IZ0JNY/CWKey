@@ -1,0 +1,19 @@
+name: Manuale italiano CWK for Yaesu
+on:
+  push:
+    branches: [claude/project-thread-wrq720]
+    paths: ['.github/workflows/yaesu-manuale-it.yml']
+permissions:
+  contents: write
+jobs:
+  u:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for t in yaesu-v1.4.1 yaesu-v1.4; do
+            gh release upload "$t" docs/CWK-Yaesu-Manuale.pdf --clobber --repo "$GITHUB_REPOSITORY"
+            gh release view "$t" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | .name + " " + (.size|tostring)'
+          done
