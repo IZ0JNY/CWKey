@@ -213,6 +213,12 @@ namespace HfSunSdr.Icom
                         Changed();
                     }
                     else if (busy == 0) SendRequestStream();
+                    else
+                    {
+                        // occupata da noi stessi: è la sessione di prima di CWK (chiusa male o appena ricollegato), la si riprende
+                        Say(L("rete: la radio ha ancora la sessione di prima di CWK, la riprendo", "network: the radio still holds CWK's previous session, taking it back", "Netzwerk: das Funkgerät hält noch die vorige CWK-Sitzung, übernehme sie"));
+                        SendRequestStream();
+                    }
                     return;
                 }
             }
