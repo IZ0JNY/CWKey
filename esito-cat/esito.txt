@@ -1,3 +1,6 @@
 installato: True; versione 1.4.0.0
 porte COM: COM2
 titolo «CWK for EESDR 1.4 · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», vivo: True
+installato: True; versione 1.4.0.0
+porte COM: COM2
+titolo «CWK for EESDR 1.4 · limited edition for IK0AGU · sviluppato da Ivan IZ0JNY e Yasu JI0VIF», vivo: True
