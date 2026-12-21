@@ -93,6 +93,12 @@ namespace HfSunSdr.Icom
                 {
                     await Task.Delay(100, ct);
                     if (LoggedIn && (DateTime.UtcNow - _lastToken).TotalMilliseconds >= 60000) SendToken(0x05);
+                    // la prima richiesta di login dopo l'avvio a volte resta senza risposta (IC-705 di IZ0JNY): la si ripete
+                    if (!LoggedIn && Error.Length == 0 && _loginSent != DateTime.MinValue && (DateTime.UtcNow - _loginSent).TotalMilliseconds >= 1500 && _loginTries < 6)
+                    {
+                        Say(L("rete: nessuna risposta al login, riprovo", "network: no answer to the login, trying again", "Netzwerk: keine Antwort auf den Login, neuer Versuch"));
+                        SendLogin();
+                    }
                 }
             }
             catch (OperationCanceledException) { }
@@ -283,7 +289,7 @@ namespace HfSunSdr.Icom
 
         private void SendLogin()
         {
-            _tokRequest = (ushort)Random.Shared.Next(1, 65535);
+            if (_loginTries == 0) _tokRequest = (ushort)Random.Shared.Next(1, 65535);
             var p = Header(0x80);
             p[0x14] = 0x01; p[0x15] = 0x00;
             BinaryPrimitives.WriteUInt16BigEndian(p.AsSpan(0x16), _authSeq++);
@@ -292,9 +298,13 @@ namespace HfSunSdr.Icom
             Passcode(Pass).CopyTo(p, 0x50);
             var name = Encoding.ASCII.GetBytes(ClientName);
             Array.Copy(name, 0, p, 0x60, Math.Min(16, name.Length));
-            Say(L($"rete: la radio risponde, login come «{User}»", $"network: the radio answers, login as \"{User}\"", $"Netzwerk: das Funkgerät antwortet, Login als «{User}»"));
+            if (_loginTries == 0) Say(L($"rete: la radio risponde, login come «{User}»", $"network: the radio answers, login as \"{User}\"", $"Netzwerk: das Funkgerät antwortet, Login als «{User}»"));
+            _loginSent = DateTime.UtcNow; _loginTries++;
             _ctl!.SendTracked(p);
         }
+
+        private DateTime _loginSent = DateTime.MinValue;
+        private int _loginTries;
 
         private void SendToken(byte magic)
         {
