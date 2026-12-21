@@ -12,6 +12,7 @@ public static class Shot
 {
     public static void Main(string[] args)
     {
+        if (args.Length >= 3 && args[0] == "procontest") { Manual.ProContest(args[1], args[2]); return; }
         if (args.Length >= 3 && args[0] == "manual") { Manual.Make(args[1], args[2]); return; }
         if (args.Length >= 3 && args[0] == "icomsim") { Manual.SimIcom(args[1], args[2]); return; }
         if (args.Length >= 3 && args[0] == "ic7300sim") { Manual.SimIc7300(args[1], args[2]); return; }

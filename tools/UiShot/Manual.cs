@@ -155,6 +155,44 @@ public static class Manual
     }
 
     /// <summary>Anteprima delle novità 0.6.6: colori dei lavorati, CQ e paese nello skimmer, schema dei 599, contest, testo grande, prima apertura.</summary>
+    /// <summary>Ritaglio «riquadro Contest» del manuale CWK PRO in ogni lingua (edizione EESDR): UiShot procontest cartella lingua</summary>
+    public static void ProContest(string dir, string lang)
+    {
+        Directory.CreateDirectory(dir);
+        Lang.Code = lang;
+        int port = 40781;
+        using var sim = new TciSimulator(port) { Text = "CQ TEST DE OH2BH OH2BH", Wpm = 26, PitchHz = 640, SnrDb = 16 };
+        sim.IqStations.Clear();
+        var st = new[] { "JA1XYZ", "K3ZO", "OK1XX", "SP9ZZ", "G4ABC", "VP8DX", "UA3ABC", "HB9XYZ", "IK0ABC", "EA4ZZ", "YO7AB", "S57AA", "F5XX", "LZ1QQ" };
+        for (int i = 0; i < st.Length; i++)
+            sim.IqStations.Add((-21000 + i * 2400, 20 + (i * 7) % 18, i % 3 == 2 ? $"{st[i]} 5NN 14 TU {st[i]} 5NN 14 TU" : $"CQ TEST {st[i]} {st[i]} TEST"));
+        sim.Start();
+        AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+        string adi = Path.Combine(Path.GetTempPath(), "cwk-procontest.adi");
+        var sb = new System.Text.StringBuilder(HfSunSdr.Logging.Adif.Header);
+        string[] calls = { "DL1AAA","F6BBB","G3CCC","EA3DDD","I2EEE","OH1FFF","SM5GGG","LA1HHH","OZ1III","PA3JJJ","ON4KKK","HB9LLL","OE1MMM","OK2NNN","SP3OOO","HA5PPP","YU1QQQ","9A2RRR","S51SSS","LZ2TTT","YO3UUU","SV1VVV","CT1WWW","EI2XXX","GM4YYY","UA1ZZZ","UR5AAB","ES1BBC","YL2CCD","LY1DDE","K1EEF","W3FFG","VE3GGH","JA3HHI","VK2IIJ","ZS6JJK","PY2KKL","LU1LLM","4X1MMN","UA9NNO" };
+        for (int i = 0; i < calls.Length; i++)
+        {
+            var t = DateTime.UtcNow.AddMinutes(-(calls.Length - i) * (i < 28 ? 6 : 4));
+            sb.Append(HfSunSdr.Logging.Adif.Record(new HfSunSdr.Logging.Qso { Call = calls[i], FrequencyHz = (i % 2 == 0 ? 7_010_000 : 14_020_000) + i * 100, StartUtc = t, EndUtc = t })).Append('\n');
+        }
+        File.WriteAllText(adi, sb.ToString());
+        var s = new AppSettings
+        {
+            TciPort = port, MyCall = "IZ0JNY", FirstRunDone = true, Name = "IVAN", IqRate = 48000, ClusterOn = false,
+            ScpPath = WriteScp(), WinW = 1020, WinH = 740, WaterfallHeight = 150, CheckUpdates = false, UiScale = 1,
+            LogFile = adi, ContestMode = true, ContestStartUtc = DateTime.UtcNow.AddHours(-5),
+        };
+        s.LocalizeMacroNames();
+        var w = new MainWindow(s);
+        w.Show();
+        Run(4);
+        typeof(MainWindow).GetMethod("ShowTab", Bf)!.Invoke(w, new object[] { 1 });
+        Run(40);
+        Save(w, dir, "pro-contest");
+        Console.WriteLine("ok procontest");
+        Environment.Exit(0);
+    }
     public static void Preview(string dir, string lang = "it")
     {
         Directory.CreateDirectory(dir);

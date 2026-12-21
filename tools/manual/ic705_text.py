@@ -87,7 +87,7 @@ Con le impostazioni di fabbrica dell'IC-705 c'è **una sola cosa da controllare*
 | MENU › SET › Connectors › USB AF/IF Output | **Output Select** | **AF** |
 | MENU › SET › Connectors › CI-V | **CI-V Address** | **A4h** (di fabbrica) |
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (di fabbrica) |
-| Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL** (per le macro) |
+| Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL**. Se è spento, CWK accende da solo il SEMI prima di trasmettere |
 
 Se hai cambiato l'indirizzo CI-V non serve rimetterlo: CWK trova la radio anche con un altro indirizzo. All'IC-705, a differenza dell'IC-7300, **non serve** «CI-V USB Port» né «CI-V USB Baud Rate»: la porta USB è sempre veloce.
 
@@ -129,7 +129,7 @@ Windows vede due porte COM, **IC-905 Serial Port A (CI-V)** e **IC-905 Serial Po
 | MENU › SET › Connectors › USB/AV-OUT AF/IF Output | **Output Select** | **AF** |
 | MENU › SET › Connectors › CI-V | **CI-V Address** | **ACh** (di fabbrica) |
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (di fabbrica) |
-| Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL** (per le macro) |
+| Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL**. Se è spento, CWK accende da solo il SEMI prima di trasmettere |
 
 ### 3. In CWK
 
@@ -163,7 +163,7 @@ Windows vede due porte COM, **IC-9700 Serial Port A (CI-V)** e **IC-9700 Serial 
 | MENU › SET › Connectors › USB AF/IF Output | **Output Select** | **AF** |
 | MENU › SET › Connectors › CI-V | **CI-V Address** | **A2h** (di fabbrica) |
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (di fabbrica) |
-| Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL** (per le macro) |
+| Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL**. Se è spento, CWK accende da solo il SEMI prima di trasmettere |
 
 CWK segue la banda **Main** (quella selezionata). La velocità della porta USB la trova da solo.
 
@@ -276,7 +276,7 @@ Dopo un po' che lo usi compare una volta la finestra del **contributo volontario
 
 | Pulsante o zona | A cosa serve |
 |---|---|
-| **Scollega / Collega** | Chiude o riapre il collegamento con la radio senza chiudere CWK. Sotto, il **LED «Collegato»** e il modello (**IC-705** o **IC-905**). |
+| **Scollega / Collega** | Chiude o riapre il collegamento con la radio senza chiudere CWK. Sotto, il **LED «Collegato»** e il modello (**IC-705**, **IC-905** o **IC-9700**). |
 | **Pallino e frequenza** | Verde = collegato e in CW, arancione = la radio non è in CW, grigio = radio non trovata (passa sopra con il mouse per l'aiuto). **RX 14025.00 / CW** è la frequenza di ricezione. Con lo split compare sotto, in rosso, la riga **TX** con la frequenza di trasmissione. |
 | **XIT** con freccette | Piccolo split di trasmissione per i pileup (capitolo {{c:11}}). |
 | **SPLIT** | Split acceso o spento (capitolo {{c:13}}). |
@@ -392,22 +392,24 @@ Numero progressivo (`{{NR}}`), **Riporta a 001**, numeri tagliati (0 → T, 9 �
 - **IC-905 non trovato**: il cavo **USB-C** va nel **controller** (RC-905), con il **USB Driver** dell'IC-905 installato; in **⚙ › Connessione** deve essere scelto **Icom IC-905**.
 - **IC-9700 non trovato**: cavo nella presa **[USB]** sul retro, **USB Driver** dell'IC-9700 installato, e in **⚙ › Connessione** scelto **Icom IC-9700**.
 - **Col transverter la frequenza è sbagliata di poco**: correggi l'offset della banda in **⚙ › Connessione** (Offset XVTR) (capitolo {{c:xvtr}}).
-- **La radio non si trova dopo aver cambiato l'indirizzo CI-V**: CWK la cerca anche con altri indirizzi; se non basta rimetti nella radio **CI-V Address = A4h** (IC-705) o **ACh** (IC-905).
+- **La radio non si trova dopo aver cambiato l'indirizzo CI-V**: CWK la cerca anche con altri indirizzi; se non basta rimetti nella radio **CI-V Address = A4h** (IC-705), **ACh** (IC-905) o **A2h** (IC-9700).
 - **Frequenza giusta ma niente decodifica**: nella radio **MENU › SET › Connectors › USB AF/IF Output** (IC-905: **USB/AV-OUT AF/IF Output**) **› Output Select = AF**. In Windows controlla **Impostazioni › Privacy › Microfono › Consenti alle app desktop di accedere al microfono = Attivato**. In **⚙ › Connessione › Scheda audio** prova a scegliere a mano la «USB Audio CODEC».
 - **Il pallino è arancione**: la radio non è in CW. CWK la mette in CW al collegamento; se la cambi a mano, rimettila in CW.
 - **Il panorama dello skimmer è vuoto**: aspetta qualche secondo dopo il collegamento; se resta vuoto, scollega e ricollega con **Scollega / Collega**.
 - **Lo skimmer non trova le stazioni che sento più in là**: è normale con IC-705, IC-905 e IC-9700, decodifica solo dentro il filtro (capitolo {{c:what}}). Gira la manopola per portarle nel filtro.
-- **Le macro non trasmettono**: metti **BK-IN** su SEMI o FULL e controlla che la radio sia in CW.
+- **Le macro non trasmettono**: controlla che la radio sia in CW. Se il break-in è spento CWK accende da solo il SEMI (lo scrive in alto); se non trasmette ancora, metti **BK-IN** su SEMI o FULL a mano.
 - **La trasmissione taglia il primo punto**: aumenta il **BK-IN Delay** nella radio.
 - **Il testo decodificato è pieno di lettere a caso**: la stazione è troppo debole o c'è QRM; stringi il filtro della radio, oppure lascia acceso **Trust** nello skimmer.
 """),
     fix={
         11: [(r"Con un SunSDR o una MB1 l'XIT è uno \*\*split vero\*\*:.*?\*\*XIT della slice\*\*\.",
-              "Con IC-705, IC-905 e IC-9700 l'XIT è uno **split vero**: CWK mette il **VFO B** a pochi Hz dal VFO A e accende lo **SPLIT** della radio. Ascolti su A, la tua chiamata esce da B.")],
+              "Con IC-705, IC-905 e IC-9700 l'XIT è uno **split vero**: CWK mette il **VFO B** a pochi Hz dal VFO A e accende lo **SPLIT** della radio. Ascolti su A, la tua chiamata esce da B."),
+             (r" Nella 0\.7 il fondo è più pulito e i segnali più netti; è solo grafica e non cambia la decodifica\.", "")],
         13: [(r" Scegli una larghezza che comprenda anche lo split \(48 kHz basta quasi sempre\)\.", ""),
              (r"\*\*Con un Flex\*\* il Pile Up acceso.*?come con la SunSDR\.",
               "**Con IC-705, IC-905 e IC-9700** lo skimmer decodifica solo dentro il filtro (circa 3 kHz): Pile Up trova i 599 dei chiamanti solo se sono nel filtro. Usa il filtro CW più largo e tieni il DX sul bordo basso del filtro, così entrano anche le chiamate qualche kHz più su. Lo split usa il VFO B e il tasto SPLIT della radio."),
-             (r"\n!\[Tasto SPLIT acceso e riga TX\]\([^)]*\)\n", "\n")],
+             (r"\n!\[Tasto SPLIT acceso e riga TX\]\([^)]*\)\n", "\n"),
+             (r"Dalla 0\.7 Pile Up si accende", "Pile Up si accende")],
         15: [(r", o nello skimmer accanto a 48/96/192 kHz\)", ", o nello skimmer)"), (r"\*\*ovunque nel panorama\*\* dello skimmer", "**ovunque nello skimmer**"),
              (r"Assicurati che lo skimmer sia acceso \(\*\*Skimmer ON\*\*\): è lui che cerca il DX in tutta la banda\.",
               "Assicurati che lo skimmer sia acceso (**ON**): è lui che cerca il DX. Con IC-705, IC-905 e IC-9700 il DX deve passare **dentro il filtro** della radio."),
@@ -502,7 +504,7 @@ With the IC-705 factory settings there is **only one thing to check**:
 | MENU › SET › Connectors › USB AF/IF Output | **Output Select** | **AF** |
 | MENU › SET › Connectors › CI-V | **CI-V Address** | **A4h** (factory) |
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (factory) |
-| Radio **BK-IN** key | break-in | **SEMI** or **FULL** (for macros) |
+| Radio **BK-IN** key | break-in | **SEMI** or **FULL**. If it is off, CWK turns SEMI on by itself before transmitting |
 
 If you changed the CI-V address you do not need to set it back: CWK finds the radio with another address too. Unlike the IC-7300, the IC-705 **does not need** "CI-V USB Port" or "CI-V USB Baud Rate": its USB port is always fast.
 
@@ -544,7 +546,7 @@ Windows sees two COM ports, **IC-905 Serial Port A (CI-V)** and **IC-905 Serial 
 | MENU › SET › Connectors › USB/AV-OUT AF/IF Output | **Output Select** | **AF** |
 | MENU › SET › Connectors › CI-V | **CI-V Address** | **ACh** (factory) |
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (factory) |
-| The radio **BK-IN** key | break-in | **SEMI** or **FULL** (for the macros) |
+| Radio **BK-IN** key | break-in | **SEMI** or **FULL**. If it is off, CWK turns SEMI on by itself before transmitting |
 
 ### 3. In CWK
 
@@ -578,7 +580,7 @@ Windows sees two COM ports, **IC-9700 Serial Port A (CI-V)** and **IC-9700 Seria
 | MENU › SET › Connectors › USB AF/IF Output | **Output Select** | **AF** |
 | MENU › SET › Connectors › CI-V | **CI-V Address** | **A2h** (factory) |
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (factory) |
-| The radio **BK-IN** key | break-in | **SEMI** or **FULL** (for the macros) |
+| Radio **BK-IN** key | break-in | **SEMI** or **FULL**. If it is off, CWK turns SEMI on by itself before transmitting |
 
 CWK follows the **Main** band (the selected one). It finds the USB port speed by itself.
 
@@ -691,7 +693,7 @@ After you have used it for a while, the **voluntary contribution** window appear
 
 | Button or area | What it is for |
 |---|---|
-| **Disconnect / Connect** | Closes or reopens the link with the radio without closing CWK. Below it, the **"Connected" LED** and the model (**IC-705** or **IC-905**). |
+| **Disconnect / Connect** | Closes or reopens the link with the radio without closing CWK. Below it, the **"Connected" LED** and the model (**IC-705**, **IC-905** or **IC-9700**). |
 | **Dot and frequency** | Green = connected and in CW, orange = the radio is not in CW, grey = radio not found (hover for help). **RX 14025.00 / CW** is the receive frequency. With split, a red **TX** line with the transmit frequency appears below. |
 | **XIT** with arrows | Small transmit split for pile-ups (chapter {{c:11}}). |
 | **SPLIT** | Split on or off (chapter {{c:13}}). |
@@ -807,22 +809,24 @@ Serial number (`{{NR}}`), **Reset to 001**, cut numbers (0 → T, 9 → N) and t
 - **IC-905 not found**: the **USB-C** cable goes into the **controller** (RC-905), with the IC-905 **USB Driver** installed; in **⚙ › Connection** **Icom IC-905** must be chosen.
 - **IC-9700 not found**: cable in the **[USB]** socket on the back, IC-9700 **USB Driver** installed, and **Icom IC-9700** chosen in **⚙ › Connection**.
 - **With the transverter the frequency is slightly off**: correct that band's offset in **⚙ › Connection** (XVTR offset) (chapter {{c:xvtr}}).
-- **The radio is not found after changing the CI-V address**: CWK looks for it with other addresses too; if that is not enough set **CI-V Address = A4h** (IC-705) or **ACh** (IC-905) in the radio.
+- **The radio is not found after changing the CI-V address**: CWK looks for it with other addresses too; if that is not enough set **CI-V Address = A4h** (IC-705), **ACh** (IC-905) or **A2h** (IC-9700) in the radio.
 - **Right frequency but no decoding**: in the radio **MENU › SET › Connectors › USB AF/IF Output** (IC-905: **USB/AV-OUT AF/IF Output**) **› Output Select = AF**. In Windows check **Settings › Privacy › Microphone › Let desktop apps access your microphone = On**. In **⚙ › Connection › Sound card** try choosing "USB Audio CODEC" by hand.
 - **The dot is orange**: the radio is not in CW. CWK puts it in CW when it connects; if you change it by hand, put it back in CW.
 - **The skimmer panorama is empty**: wait a few seconds after connecting; if it stays empty, disconnect and reconnect with **Disconnect / Connect**.
 - **The skimmer does not find stations I hear further away**: that is normal with the IC-705, IC-905 and IC-9700, it decodes only inside the filter (chapter {{c:what}}). Turn the knob to bring them into the filter.
-- **Macros do not transmit**: set **BK-IN** to SEMI or FULL and check the radio is in CW.
+- **Macros do not transmit**: check that the radio is in CW. If break-in is off CWK turns SEMI on by itself (it says so at the top); if it still does not transmit, set **BK-IN** to SEMI or FULL by hand.
 - **The first dot is cut when transmitting**: increase **BK-IN Delay** in the radio.
 - **The decoded text is full of random letters**: the station is too weak or there is QRM; narrow the radio filter, or keep **Trust** on in the skimmer.
 """),
     fix={
         11: [(r"With a SunSDR or an MB1 the XIT is a \*\*real split\*\*:.*?\*\*slice XIT\*\*\.",
-              "With the IC-705, IC-905 and IC-9700 the XIT is a **real split**: CWK puts **VFO B** a few Hz away from VFO A and turns on the radio's **SPLIT**. You listen on A, your call goes out on B.")],
+              "With the IC-705, IC-905 and IC-9700 the XIT is a **real split**: CWK puts **VFO B** a few Hz away from VFO A and turns on the radio's **SPLIT**. You listen on A, your call goes out on B."),
+             (r" In 0\.7 the background is cleaner and the signals sharper; it is graphics only and does not change decoding\.", "")],
         13: [(r" Pick a width that also covers the split \(48 kHz is almost always enough\)\.", ""),
              (r"\*\*With a Flex\*\* switching Pile Up on.*?as with the SunSDR\.",
               "**With the IC-705, IC-905 and IC-9700** the skimmer decodes only inside the filter (about 3 kHz): Pile Up finds the callers' 599s only if they are in the filter. Use the widest CW filter and keep the DX at the low edge of the filter, so calls a few kHz up get in too. Split uses VFO B and the radio's SPLIT."),
-             (r"\n!\[SPLIT button on and TX line\]\([^)]*\)\n", "\n")],
+             (r"\n!\[SPLIT button on and TX line\]\([^)]*\)\n", "\n"),
+             (r"From 0\.7 Pile Up is switched on", "Pile Up is switched on")],
         15: [(r", or in the skimmer next to 48/96/192 kHz\)", ", or in the skimmer)"), (r"\*\*anywhere in the skimmer panorama\*\*", "**anywhere in the skimmer**"),
              (r"Make sure the skimmer is on \(\*\*Skimmer ON\*\*\): it is the skimmer that looks for the DX across the band\.",
               "Make sure the skimmer is on (**ON**): it is the skimmer that looks for the DX. With the IC-705, IC-905 and IC-9700 the DX must pass **inside the radio filter**."),

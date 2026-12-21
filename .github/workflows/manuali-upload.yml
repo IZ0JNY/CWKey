@@ -1,0 +1,24 @@
+name: Manuali nelle release
+on:
+  push:
+    branches: [claude/project-thread-1ygeis]
+    paths: ['.github/manuali-upload.txt']
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Aggiunge i manuali alle release (non cancella nulla)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          while read -r tag file; do
+            [ -z "$tag" ] && continue
+            test -s "$file" || { echo "::error::manca $file"; exit 1; }
+            gh release upload "$tag" "$file" --repo "$GITHUB_REPOSITORY" --clobber
+          done < .github/manuali-upload.txt
+          for t in $(cut -d' ' -f1 .github/manuali-upload.txt | sort -u); do
+            gh release view "$t" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | .name + " " + (.size|tostring)'
+          done

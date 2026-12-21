@@ -114,7 +114,7 @@ With the IC-705 factory settings there is **only one thing to check**:
 | MENU › SET › Connectors › USB AF/IF Output | **Output Select** | **AF** |
 | MENU › SET › Connectors › CI-V | **CI-V Address** | **A4h** (factory) |
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (factory) |
-| Radio **BK-IN** key | break-in | **SEMI** or **FULL** (for macros) |
+| Radio **BK-IN** key | break-in | **SEMI** or **FULL**. If it is off, CWK turns SEMI on by itself before transmitting |
 
 If you changed the CI-V address you do not need to set it back: CWK finds the radio with another address too. Unlike the IC-7300, the IC-705 **does not need** "CI-V USB Port" or "CI-V USB Baud Rate": its USB port is always fast.
 
@@ -157,7 +157,7 @@ Windows sees two COM ports, **IC-905 Serial Port A (CI-V)** and **IC-905 Serial 
 | MENU › SET › Connectors › USB/AV-OUT AF/IF Output | **Output Select** | **AF** |
 | MENU › SET › Connectors › CI-V | **CI-V Address** | **ACh** (factory) |
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (factory) |
-| The radio **BK-IN** key | break-in | **SEMI** or **FULL** (for the macros) |
+| Radio **BK-IN** key | break-in | **SEMI** or **FULL**. If it is off, CWK turns SEMI on by itself before transmitting |
 
 ### 3. In CWK
 
@@ -192,7 +192,7 @@ Windows sees two COM ports, **IC-9700 Serial Port A (CI-V)** and **IC-9700 Seria
 | MENU › SET › Connectors › USB AF/IF Output | **Output Select** | **AF** |
 | MENU › SET › Connectors › CI-V | **CI-V Address** | **A2h** (factory) |
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (factory) |
-| The radio **BK-IN** key | break-in | **SEMI** or **FULL** (for the macros) |
+| Radio **BK-IN** key | break-in | **SEMI** or **FULL**. If it is off, CWK turns SEMI on by itself before transmitting |
 
 CWK follows the **Main** band (the selected one). It finds the USB port speed by itself.
 
@@ -313,7 +313,7 @@ After you have used it for a while, the **voluntary contribution** window appear
 
 | Button or area | What it is for |
 |---|---|
-| **Disconnect / Connect** | Closes or reopens the link with the radio without closing CWK. Below it, the **"Connected" LED** and the model (**IC-705** or **IC-905**). |
+| **Disconnect / Connect** | Closes or reopens the link with the radio without closing CWK. Below it, the **"Connected" LED** and the model (**IC-705**, **IC-905** or **IC-9700**). |
 | **Dot and frequency** | Green = connected and in CW, orange = the radio is not in CW, grey = radio not found (hover for help). **RX 14025.00 / CW** is the receive frequency. With split, a red **TX** line with the transmit frequency appears below. |
 | **XIT** with arrows | Small transmit split for pile-ups (chapter 10). |
 | **SPLIT** | Split on or off (chapter 12). |
@@ -346,7 +346,7 @@ This is the everyday screen: you listen to a station, read it and answer.
 
 ![The waterfall explained](manual/en/ill-cascata.png)
 
-The waterfall is **horizontal**: time runs from left to right and audio frequency is vertical. So the letters sit right under the dots and dashes that produced them. In 0.7 the background is cleaner and the signals sharper; it is graphics only and does not change decoding.
+The waterfall is **horizontal**: time runs from left to right and audio frequency is vertical. So the letters sit right under the dots and dashes that produced them.
 
 | What you do | What happens |
 |---|---|
@@ -435,7 +435,7 @@ In DX pile-ups the DX transmits on one frequency and listens to the callers a li
 
 The skimmer also decodes the callers. The station sending "599" or "5NN" is the one the DX **has just worked**: so that is where the DX was listening. With the last two frequencies CWK works out where the DX is going.
 
-From 0.7 Pile Up is switched on **by hand only**: CWK works for you when you ask, with no false alarms.
+Pile Up is switched on **by hand only**: CWK works for you when you ask, with no false alarms.
 
 ### Step by step
 
@@ -765,12 +765,12 @@ Serial number (`{NR}`), **Reset to 001**, cut numbers (0 → T, 9 → N) and the
 - **IC-905 not found**: the **USB-C** cable goes into the **controller** (RC-905), with the IC-905 **USB Driver** installed; in **⚙ › Connection** **Icom IC-905** must be chosen.
 - **IC-9700 not found**: cable in the **[USB]** socket on the back, IC-9700 **USB Driver** installed, and **Icom IC-9700** chosen in **⚙ › Connection**.
 - **With the transverter the frequency is slightly off**: correct that band's offset in **⚙ › Connection** (XVTR offset) (chapter 7).
-- **The radio is not found after changing the CI-V address**: CWK looks for it with other addresses too; if that is not enough set **CI-V Address = A4h** (IC-705) or **ACh** (IC-905) in the radio.
+- **The radio is not found after changing the CI-V address**: CWK looks for it with other addresses too; if that is not enough set **CI-V Address = A4h** (IC-705), **ACh** (IC-905) or **A2h** (IC-9700) in the radio.
 - **Right frequency but no decoding**: in the radio **MENU › SET › Connectors › USB AF/IF Output** (IC-905: **USB/AV-OUT AF/IF Output**) **› Output Select = AF**. In Windows check **Settings › Privacy › Microphone › Let desktop apps access your microphone = On**. In **⚙ › Connection › Sound card** try choosing "USB Audio CODEC" by hand.
 - **The dot is orange**: the radio is not in CW. CWK puts it in CW when it connects; if you change it by hand, put it back in CW.
 - **The skimmer panorama is empty**: wait a few seconds after connecting; if it stays empty, disconnect and reconnect with **Disconnect / Connect**.
 - **The skimmer does not find stations I hear further away**: that is normal with the IC-705, IC-905 and IC-9700, it decodes only inside the filter (chapter 1). Turn the knob to bring them into the filter.
-- **Macros do not transmit**: set **BK-IN** to SEMI or FULL and check the radio is in CW.
+- **Macros do not transmit**: check that the radio is in CW. If break-in is off CWK turns SEMI on by itself (it says so at the top); if it still does not transmit, set **BK-IN** to SEMI or FULL by hand.
 - **The first dot is cut when transmitting**: increase **BK-IN Delay** in the radio.
 - **The decoded text is full of random letters**: the station is too weak or there is QRM; narrow the radio filter, or keep **Trust** on in the skimmer.
 

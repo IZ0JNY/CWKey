@@ -1,0 +1,4 @@
+ic705-v1.9 docs/CWK-IC705-905-9700-Manual-DE.pdf
+ic705-v1.9 docs/CWK-IC705-905-9700-Manual-FR.pdf
+ic705-v1.9 docs/CWK-IC705-905-9700-Manual-ES.pdf
+ic705-v1.9 docs/CWK-IC705-905-9700-Manual-RU.pdf

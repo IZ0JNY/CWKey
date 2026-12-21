@@ -114,7 +114,7 @@ Con le impostazioni di fabbrica dell'IC-705 c'è **una sola cosa da controllare*
 | MENU › SET › Connectors › USB AF/IF Output | **Output Select** | **AF** |
 | MENU › SET › Connectors › CI-V | **CI-V Address** | **A4h** (di fabbrica) |
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (di fabbrica) |
-| Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL** (per le macro) |
+| Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL**. Se è spento, CWK accende da solo il SEMI prima di trasmettere |
 
 Se hai cambiato l'indirizzo CI-V non serve rimetterlo: CWK trova la radio anche con un altro indirizzo. All'IC-705, a differenza dell'IC-7300, **non serve** «CI-V USB Port» né «CI-V USB Baud Rate»: la porta USB è sempre veloce.
 
@@ -157,7 +157,7 @@ Windows vede due porte COM, **IC-905 Serial Port A (CI-V)** e **IC-905 Serial Po
 | MENU › SET › Connectors › USB/AV-OUT AF/IF Output | **Output Select** | **AF** |
 | MENU › SET › Connectors › CI-V | **CI-V Address** | **ACh** (di fabbrica) |
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (di fabbrica) |
-| Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL** (per le macro) |
+| Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL**. Se è spento, CWK accende da solo il SEMI prima di trasmettere |
 
 ### 3. In CWK
 
@@ -192,7 +192,7 @@ Windows vede due porte COM, **IC-9700 Serial Port A (CI-V)** e **IC-9700 Serial 
 | MENU › SET › Connectors › USB AF/IF Output | **Output Select** | **AF** |
 | MENU › SET › Connectors › CI-V | **CI-V Address** | **A2h** (di fabbrica) |
 | MENU › SET › Connectors › CI-V | **CI-V Transceive** | **ON** (di fabbrica) |
-| Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL** (per le macro) |
+| Tasto **BK-IN** della radio | break-in | **SEMI** o **FULL**. Se è spento, CWK accende da solo il SEMI prima di trasmettere |
 
 CWK segue la banda **Main** (quella selezionata). La velocità della porta USB la trova da solo.
 
@@ -313,7 +313,7 @@ Dopo un po' che lo usi compare una volta la finestra del **contributo volontario
 
 | Pulsante o zona | A cosa serve |
 |---|---|
-| **Scollega / Collega** | Chiude o riapre il collegamento con la radio senza chiudere CWK. Sotto, il **LED «Collegato»** e il modello (**IC-705** o **IC-905**). |
+| **Scollega / Collega** | Chiude o riapre il collegamento con la radio senza chiudere CWK. Sotto, il **LED «Collegato»** e il modello (**IC-705**, **IC-905** o **IC-9700**). |
 | **Pallino e frequenza** | Verde = collegato e in CW, arancione = la radio non è in CW, grigio = radio non trovata (passa sopra con il mouse per l'aiuto). **RX 14025.00 / CW** è la frequenza di ricezione. Con lo split compare sotto, in rosso, la riga **TX** con la frequenza di trasmissione. |
 | **XIT** con freccette | Piccolo split di trasmissione per i pileup (capitolo 10). |
 | **SPLIT** | Split acceso o spento (capitolo 12). |
@@ -346,7 +346,7 @@ Il cursore **☀** è la **luminosità**: a sinistra più scuro, a destra più a
 
 ![La cascata spiegata](manual/it/ill-cascata.png)
 
-La cascata è **orizzontale**: il tempo scorre da sinistra a destra e la frequenza audio è in verticale. Così le lettere stanno proprio sotto i punti e le linee che le hanno prodotte. Nella 0.7 il fondo è più pulito e i segnali più netti; è solo grafica e non cambia la decodifica.
+La cascata è **orizzontale**: il tempo scorre da sinistra a destra e la frequenza audio è in verticale. Così le lettere stanno proprio sotto i punti e le linee che le hanno prodotte.
 
 | Cosa fai | Cosa succede |
 |---|---|
@@ -435,7 +435,7 @@ Nei pileup DX il DX trasmette su una frequenza e ascolta i chiamanti un po' più
 
 Lo skimmer decodifica anche i chiamanti. Chi manda «599» o «5NN» è la stazione che il DX **ha appena collegato**: quindi il DX in quel momento ascoltava lì. Con le ultime due frequenze CWK capisce dove sta andando il DX.
 
-Dalla 0.7 Pile Up si accende **solo a mano**: è CWK che lavora per te quando glielo chiedi, senza falsi allarmi.
+Pile Up si accende **solo a mano**: è CWK che lavora per te quando glielo chiedi, senza falsi allarmi.
 
 ### Passo passo
 
@@ -765,12 +765,12 @@ Numero progressivo (`{NR}`), **Riporta a 001**, numeri tagliati (0 → T, 9 → 
 - **IC-905 non trovato**: il cavo **USB-C** va nel **controller** (RC-905), con il **USB Driver** dell'IC-905 installato; in **⚙ › Connessione** deve essere scelto **Icom IC-905**.
 - **IC-9700 non trovato**: cavo nella presa **[USB]** sul retro, **USB Driver** dell'IC-9700 installato, e in **⚙ › Connessione** scelto **Icom IC-9700**.
 - **Col transverter la frequenza è sbagliata di poco**: correggi l'offset della banda in **⚙ › Connessione** (Offset XVTR) (capitolo 7).
-- **La radio non si trova dopo aver cambiato l'indirizzo CI-V**: CWK la cerca anche con altri indirizzi; se non basta rimetti nella radio **CI-V Address = A4h** (IC-705) o **ACh** (IC-905).
+- **La radio non si trova dopo aver cambiato l'indirizzo CI-V**: CWK la cerca anche con altri indirizzi; se non basta rimetti nella radio **CI-V Address = A4h** (IC-705), **ACh** (IC-905) o **A2h** (IC-9700).
 - **Frequenza giusta ma niente decodifica**: nella radio **MENU › SET › Connectors › USB AF/IF Output** (IC-905: **USB/AV-OUT AF/IF Output**) **› Output Select = AF**. In Windows controlla **Impostazioni › Privacy › Microfono › Consenti alle app desktop di accedere al microfono = Attivato**. In **⚙ › Connessione › Scheda audio** prova a scegliere a mano la «USB Audio CODEC».
 - **Il pallino è arancione**: la radio non è in CW. CWK la mette in CW al collegamento; se la cambi a mano, rimettila in CW.
 - **Il panorama dello skimmer è vuoto**: aspetta qualche secondo dopo il collegamento; se resta vuoto, scollega e ricollega con **Scollega / Collega**.
 - **Lo skimmer non trova le stazioni che sento più in là**: è normale con IC-705, IC-905 e IC-9700, decodifica solo dentro il filtro (capitolo 1). Gira la manopola per portarle nel filtro.
-- **Le macro non trasmettono**: metti **BK-IN** su SEMI o FULL e controlla che la radio sia in CW.
+- **Le macro non trasmettono**: controlla che la radio sia in CW. Se il break-in è spento CWK accende da solo il SEMI (lo scrive in alto); se non trasmette ancora, metti **BK-IN** su SEMI o FULL a mano.
 - **La trasmissione taglia il primo punto**: aumenta il **BK-IN Delay** nella radio.
 - **Il testo decodificato è pieno di lettere a caso**: la stazione è troppo debole o c'è QRM; stringi il filtro della radio, oppure lascia acceso **Trust** nello skimmer.
 
