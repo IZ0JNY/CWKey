@@ -3217,6 +3217,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             }
             _txSeq?.Cancel();
             var cts = _txSeq = new System.Threading.CancellationTokenSource();
+
+            _engine.IcomMacroSequenceActive =
+                HfSunSdr.Brand.OnlyIcom && t is IcomClient;
+
             try
             {
                 for (int i = 0; i < parts.Count && !cts.IsCancellationRequested; i++)
@@ -3240,8 +3244,19 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             catch (OperationCanceledException) { }
             finally
             {
-                if (_sentWpm != t.CwMacrosSpeed) await t.SetCwMacrosSpeedAsync(_s.TxWpm);
-                if (ReferenceEquals(_txSeq, cts)) _txSeq = null;
+                try
+                {
+                    if (_sentWpm != t.CwMacrosSpeed)
+                        await t.SetCwMacrosSpeedAsync(_s.TxWpm);
+                }
+                finally
+                {
+                    if (ReferenceEquals(_txSeq, cts))
+                    {
+                        _txSeq = null;
+                        _engine.IcomMacroSequenceActive = false;
+                    }
+                }
             }
         }
         private System.Threading.CancellationTokenSource? _txSeq;

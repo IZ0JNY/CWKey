@@ -1048,6 +1048,15 @@ public Task<bool> SetModulationAsync(string mode)
         private CancellationTokenSource? _cwCts;
         private readonly object _cwLock = new();
         private DateTime _cwEnd = DateTime.MinValue;
+
+        public bool CwRxDecodeBusy
+        {
+            get
+            {
+                lock (_cwLock)
+                    return Trx || _cwEnd > DateTime.UtcNow;
+            }
+        }
         private Task _smartCwTail = Task.CompletedTask;
 
         /// <summary>

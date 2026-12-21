@@ -20,6 +20,11 @@ namespace HfSunSdr.Dsp
         private double _pitch;
         private double _width;
 
+        private volatile bool _decodeSuppressed;
+        private float[] _decodeSilence = Array.Empty<float>();
+
+        public bool DecodeSuppressed => _decodeSuppressed;
+
         public CwDecoder Decoder { get; }
         /// <summary>Decodificatore DeepCW (null se il modello non c'è).</summary>
         public DeepCwStream? Deep { get; }
@@ -96,7 +101,12 @@ namespace HfSunSdr.Dsp
         }
 
         public void Process(float[] x, int count, int rate)
+            => Process(x, count, rate, false);
+
+        public void Process(
+            float[] x, int count, int rate, bool suppressDecode)
         {
+            _decodeSuppressed = suppressDecode;
             float[] y;
             if (rate == Rate) y = count == x.Length ? x : x[..count];
             else
@@ -108,17 +118,41 @@ namespace HfSunSdr.Dsp
             if (!double.IsNaN(pp)) Retune(pp);
             _samples += y.Length;
             lock (_rec) foreach (float v in y) { _rec[_recPos] = v; _recPos = (_recPos + 1) % _rec.Length; }
-            Decoder.Process(y, y.Length);
+            float[] decodeAudio = y;
+
+            if (suppressDecode)
+            {
+                if (_decodeSilence.Length != y.Length)
+                    _decodeSilence = new float[y.Length];
+
+                decodeAudio = _decodeSilence;
+            }
+
+            Decoder.Process(decodeAudio, decodeAudio.Length);
             Spectrum.Process(y, y.Length);
+
             if (Deep != null && UseDeep)
             {
-                var z = _rs3.Process(y, y.Length);
+                var z = _rs3.Process(
+                    decodeAudio, decodeAudio.Length);
+
                 Deep.Process(z);
             }
         }
 
         private void OnRow(float[] row)
         {
+            if (DecodeSuppressed)
+            {
+                try
+                {
+                    SpectrumRow?.Invoke(
+                        row, Spectrum.LastRowSeconds);
+                }
+                catch { }
+
+                return;
+            }
             Passband.Update(row);
             if (AutoWidth)
             {

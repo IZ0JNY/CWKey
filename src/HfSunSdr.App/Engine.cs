@@ -161,6 +161,7 @@ namespace HfSunSdr.App
             catch (Exception ex) { LogToFile($"PORTA SPOT {Settings.SpotServerPort} non aperta: {ex.Message}"); LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} Server degli spot non avviato: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Spot server not started: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Servidor de spots no iniciado: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Serveur de spots non démarré : {ex.Message}", $"{DateTime.Now:HH:mm:ss} Сервер спотов не запущен: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Spot-Server nicht gestartet: {ex.Message}")); }
         }
         public volatile bool TxQueueEmpty = true;
+        public volatile bool IcomMacroSequenceActive;
 
         public Engine(AppSettings s)
         {
@@ -179,12 +180,30 @@ namespace HfSunSdr.App
             Receiver = new CwReceiver(s.PitchHz, s.FilterHz, Model) { AutoTrack = s.AutoTrack, UseDeep = s.UseDeep };
             Receiver.Decoder.ThresholdFactor = s.Threshold;
             Receiver.Decoder.FixedWpm = s.FixedRxWpm;
-            Receiver.Decoder.Text += t => { if (!DeepActive) RxText.Enqueue(t); };
+            Receiver.Decoder.Text += t =>
+            {
+                if (!DeepActive && !Receiver.DecodeSuppressed)
+                    RxText.Enqueue(t);
+            };
             if (Receiver.Deep is { } deep)
             {
-                deep.Text += t => { if (DeepActive) RxText.Enqueue(t); };
-                deep.CharsDecoded += l => DeepChars.Enqueue(l);
-                deep.PendingChanged += (t, l) => { if (DeepActive) Pending = (t, l); };
+                deep.Text += t =>
+                {
+                    if (DeepActive && !Receiver.DecodeSuppressed)
+                        RxText.Enqueue(t);
+                };
+
+                deep.CharsDecoded += l =>
+                {
+                    if (!Receiver.DecodeSuppressed)
+                        DeepChars.Enqueue(l);
+                };
+
+                deep.PendingChanged += (t, l) =>
+                {
+                    if (DeepActive && !Receiver.DecodeSuppressed)
+                        Pending = (t, l);
+                };
             }
             Receiver.SpectrumRow += (r, t) => { if (Rows.Count < 128) Rows.Enqueue(((float[])r.Clone(), t)); };
             _detailTimer = new System.Threading.Timer(_ => DetailTick(), null, 1000, 1000);
@@ -378,7 +397,23 @@ namespace HfSunSdr.App
             t.Log += l => { LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}"); LogToFile(l); };
             if (t is HfSunSdr.Flex.FlexClient fc) fc.Trace += LogToFile;
             if (t is IcomClient ic) { ic.Trace += LogToFile; ic.IqDriverMissing += m => IcomDriverMissing?.Invoke(m); }
-            t.RxAudio += (x, n, r) => Receiver.Process(x, n, r);
+            t.RxAudio += (x, n, r) =>
+            {
+                bool suppress =
+                    HfSunSdr.Brand.OnlyIcom &&
+                    t is IcomClient decodeRadio &&
+                    decodeRadio.CatOnline &&
+                    (decodeRadio.CwRxDecodeBusy ||
+                     IcomMacroSequenceActive);
+
+                if (suppress && !Receiver.DecodeSuppressed)
+                {
+                    Pending = ("",
+                        System.Array.Empty<HfSunSdr.Dsp.DeepCwChar>());
+                }
+
+                Receiver.Process(x, n, r, suppress);
+            };
             t.IqData += OnIq;
             t.CwMonitor += c => TxEcho.Enqueue(c);
             t.CwQueueEmpty += () => TxQueueEmpty = true;
