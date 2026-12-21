@@ -1,0 +1,31 @@
+name: Pubblica CWK for IC-705 / IC-905 / IC-9700 1.9
+on:
+  push:
+    branches: [claude/project-thread-wlh7yg]
+    paths: ['.github/workflows/release-cwk-ic705-905-9700.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controllo dei file
+        run: |
+          for f in test/CWK-IC705-905-9700-Setup.exe test/CWK-IC705-905-9700.zip docs/CWK-IC705-905-9700-Manuale.pdf docs/CWK-IC705-905-9700-Manual.pdf .github/release/cwk-ic705-905-9700-1.9.md; do
+            test -s "$f" || { echo "::error::manca $f"; exit 1; }
+            ls -l "$f"
+          done
+      - name: "Pubblica la 1.9 (Latest)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create ic705-v1.9 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "CWK 705 / 905 / 9700 1.9" --notes-file .github/release/cwk-ic705-905-9700-1.9.md --latest \
+            test/CWK-IC705-905-9700-Setup.exe test/CWK-IC705-905-9700.zip docs/CWK-IC705-905-9700-Manuale.pdf docs/CWK-IC705-905-9700-Manual.pdf
+      - name: Controllo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 30
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq '.tag_name, (.assets[] | .name + " " + (.size|tostring))'
