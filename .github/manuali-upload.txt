@@ -1,4 +1,6 @@
-v1.4 docs/CWK-PRO-Manual-DE.pdf
-v1.4 docs/CWK-PRO-Manual-FR.pdf
-v1.4 docs/CWK-PRO-Manual-ES.pdf
-v1.4 docs/CWK-PRO-Manual-RU.pdf
+yaesu-v1.4.1 docs/yaesu-1.4.1/CWK-Yaesu-Manuale.pdf
+yaesu-v1.4.1 docs/yaesu-1.4.1/CWK-Yaesu-Manual.pdf
+yaesu-v1.4.1 docs/yaesu-1.4.1/CWK-Yaesu-Manual-DE.pdf
+yaesu-v1.4.1 docs/yaesu-1.4.1/CWK-Yaesu-Manual-FR.pdf
+yaesu-v1.4.1 docs/yaesu-1.4.1/CWK-Yaesu-Manual-ES.pdf
+yaesu-v1.4.1 docs/yaesu-1.4.1/CWK-Yaesu-Manual-RU.pdf
