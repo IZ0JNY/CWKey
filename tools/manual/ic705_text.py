@@ -9,11 +9,11 @@ TXT = {}
 # ------------------------------------------------------------------------------------------------ italiano
 L = 'it'
 TXT['it'] = dict(
-    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.6 — Manuale d'uso
+    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.7 — Manuale d'uso
 
 **Decodificatore, skimmer e keyer CW per Icom IC-705, IC-905 e IC-9700, con un solo cavo USB.**
 
-Versione 1.6 · Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
+Versione 1.7 · Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL, con IC8TEM · Decodifica DeepCW di e04 · <https://github.com/IZ0JNY/CWKey>
 
 {_img(L, 'ic705-skimmer', "CWK for IC-705 / IC-905 / IC-9700 nella modalità Skimmer")}""",
     index='Indice',
@@ -93,7 +93,7 @@ Se hai cambiato l'indirizzo CI-V non serve rimetterlo: CWK trova la radio anche 
 
 ### 3. In CWK
 
-1. Apri CWK. Alla prima apertura scrivi il nominativo e come radio scegli **Icom IC-705 (USB)** (capitolo {{c:first}}).
+1. Apri CWK. Alla prima apertura scrivi il nominativo e come radio scegli **Icom IC-705** (capitolo {{c:first}}).
 2. CWK cerca la radio da solo: in alto a sinistra il **LED «Collegato»** diventa verde e sotto compare **IC-705**. Accanto c'è la frequenza in grande.
 3. Al collegamento CWK mette la radio in **CW** e legge velocità del keyer e pitch.
 
@@ -133,7 +133,7 @@ Windows vede due porte COM, **IC-905 Serial Port A (CI-V)** e **IC-905 Serial Po
 
 ### 3. In CWK
 
-1. Apri CWK. Alla prima apertura scrivi il nominativo e come radio scegli **Icom IC-905 (USB)** (capitolo {{c:first}}). Se avevi scelto il 705: **⚙ › Connessione › Tipo di radio › Icom IC-905 (USB)** e **Salva**.
+1. Apri CWK. Alla prima apertura scrivi il nominativo e come radio scegli **Icom IC-905** (capitolo {{c:first}}). Se avevi scelto il 705: **⚙ › Connessione › Tipo di radio › Icom IC-905** e **Salva**.
 2. In alto a sinistra il **LED «Collegato»** diventa verde e sotto compare **IC-905**.
 3. CWK mette la radio in **CW** e legge velocità del keyer e pitch.
 
@@ -169,7 +169,7 @@ CWK segue la banda **Main** (quella selezionata). La velocità della porta USB l
 
 ### 3. In CWK
 
-1. Alla prima apertura scrivi il nominativo e come radio scegli **Icom IC-9700 (USB)** (capitolo {{c:first}}). Se avevi un'altra radio: **⚙ › Connessione › Tipo di radio › Icom IC-9700 (USB)** e **Salva**.
+1. Alla prima apertura scrivi il nominativo e come radio scegli **Icom IC-9700** (capitolo {{c:first}}). Se avevi un'altra radio: **⚙ › Connessione › Tipo di radio › Icom IC-9700** e **Salva**.
 2. In alto a sinistra il **LED «Collegato»** diventa verde e sotto compare **IC-9700**.
 3. CWK mette la radio in **CW** e legge velocità del keyer e pitch.
 
@@ -250,7 +250,7 @@ Con l'IC-905, che arriva da solo fino ai 10 GHz, il transverter serve di solito 
 La prima volta che apri CWK compare la finestra di benvenuto. Chiede solo due cose:
 
 1. **Il tuo nominativo**. Mentre lo scrivi, sotto compaiono il paese e le tue **zone CQ e ITU**, riconosciute dal prefisso.
-2. **La tua radio**: scegli **Icom IC-705 (USB)**, **Icom IC-905 (USB)** oppure **Icom IC-9700 (USB)**. Sotto leggi in breve come collegarla e il limite dell'audio (capitolo {{c:what}}).
+2. **La tua radio**: scegli **Icom IC-705**, **Icom IC-905** oppure **Icom IC-9700**. Sotto leggi in breve come collegarla e il limite dell'audio (capitolo {{c:what}}).
 3. Premi **Comincia**.
 
 Se cambi radio più avanti (per esempio passi dal 705 al 9700), scegli l'altra in **⚙ › Connessione › Tipo di radio** e premi **Salva**: CWK si ricollega e mostra i tasti delle bande della nuova radio.
@@ -330,7 +330,7 @@ Il tasto **⚙** apre le impostazioni, divise in schede. **Salva** tiene le modi
 
 | Impostazione | Cosa fa | Di serie |
 |---|---|---|
-| **Tipo di radio** | **Icom IC-705 (USB)**, **Icom IC-905 (USB)** oppure **Icom IC-9700 (USB)**. | Icom IC-705 |
+| **Tipo di radio** | **Icom IC-705**, **Icom IC-905** oppure **Icom IC-9700**. | Icom IC-705 |
 | **Porta USB** | **Automatica (la trovo io)**: CWK prova le porte COM e usa quella dove risponde la radio. Scegli la COM a mano solo se l'automatica non la trova (in Gestione dispositivi è la «IC-705 Serial Port A (CI-V)» o la «IC-905 / IC-9700 Serial Port A (CI-V)»). | Automatica |
 | **Offset XVTR 1,2 … 241 GHz** | Una riga per banda: la spunta (la banda compare accanto a XVTR), l'offset del tuo transverter in MHz (libero, anche coi decimali) e l'IF, 144 o 432 MHz (capitolo {{c:xvtr}}). | Offset comuni con IF 144 |
 | **Scheda audio** | **Automatica**: la «USB Audio CODEC» della radio. Scegline un'altra solo se l'automatica sbaglia (per esempio con due radio Icom collegate). | Automatica |
@@ -387,8 +387,8 @@ Numero progressivo (`{{NR}}`), **Riporta a 001**, numeri tagliati (0 → T, 9 �
 """),
     problems=("Problemi comuni", f"""
 - **Pallino grigio, «IC-705 non trovato»**: il **USB Driver** di Icom è installato? Il cavo è un cavo **dati** (non solo di ricarica) ed è nella presa **[micro USB]**? La radio è accesa? Nessun altro programma (logger, WSJT-X, RS-BA1…) deve tenere aperta la porta COM. Prova a scegliere a mano la COM della «IC-705 Serial Port A (CI-V)» in **⚙ › Connessione**.
-- **IC-905 non trovato**: il cavo **USB-C** va nel **controller** (RC-905), con il **USB Driver** dell'IC-905 installato; in **⚙ › Connessione** deve essere scelto **Icom IC-905 (USB)**.
-- **IC-9700 non trovato**: cavo nella presa **[USB]** sul retro, **USB Driver** dell'IC-9700 installato, e in **⚙ › Connessione** scelto **Icom IC-9700 (USB)**.
+- **IC-905 non trovato**: il cavo **USB-C** va nel **controller** (RC-905), con il **USB Driver** dell'IC-905 installato; in **⚙ › Connessione** deve essere scelto **Icom IC-905**.
+- **IC-9700 non trovato**: cavo nella presa **[USB]** sul retro, **USB Driver** dell'IC-9700 installato, e in **⚙ › Connessione** scelto **Icom IC-9700**.
 - **Col transverter la frequenza è sbagliata di poco**: correggi l'offset della banda in **⚙ › Connessione** (Offset XVTR) (capitolo {{c:xvtr}}).
 - **La radio non si trova dopo aver cambiato l'indirizzo CI-V**: CWK la cerca anche con altri indirizzi; se non basta rimetti nella radio **CI-V Address = A4h** (IC-705) o **ACh** (IC-905).
 - **Frequenza giusta ma niente decodifica**: nella radio **MENU › SET › Connectors › USB AF/IF Output** (IC-905: **USB/AV-OUT AF/IF Output**) **› Output Select = AF**. In Windows controlla **Impostazioni › Privacy › Microfono › Consenti alle app desktop di accedere al microfono = Attivato**. In **⚙ › Connessione › Scheda audio** prova a scegliere a mano la «USB Audio CODEC».
@@ -422,11 +422,11 @@ Numero progressivo (`{{NR}}`), **Riporta a 001**, numeri tagliati (0 → T, 9 �
 # ------------------------------------------------------------------------------------------------ English
 L = 'en'
 TXT['en'] = dict(
-    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.6 — User manual
+    head=f"""# CWK for IC-705 / IC-905 / IC-9700 1.7 — User manual
 
 **CW decoder, skimmer and keyer for the Icom IC-705, IC-905 and IC-9700, with a single USB cable.**
 
-Version 1.6 · Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
+Version 1.7 · Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
 
 {_img(L, 'ic705-skimmer', "CWK for IC-705 / IC-905 / IC-9700 in Skimmer mode")}""",
     index='Contents',
@@ -506,7 +506,7 @@ If you changed the CI-V address you do not need to set it back: CWK finds the ra
 
 ### 3. In CWK
 
-1. Open CWK. The first time, type your callsign and choose **Icom IC-705 (USB)** as the radio (chapter {{c:first}}).
+1. Open CWK. The first time, type your callsign and choose **Icom IC-705** as the radio (chapter {{c:first}}).
 2. CWK looks for the radio by itself: at the top left the **"Connected" LED** turns green and **IC-705** appears under it. Next to it is the frequency in large digits.
 3. When it connects, CWK puts the radio in **CW** and reads keyer speed and pitch.
 
@@ -546,7 +546,7 @@ Windows sees two COM ports, **IC-905 Serial Port A (CI-V)** and **IC-905 Serial 
 
 ### 3. In CWK
 
-1. Open CWK. The first time, type your callsign and choose **Icom IC-905 (USB)** as the radio (chapter {{c:first}}). If you had chosen the 705: **⚙ › Connection › Radio type › Icom IC-905 (USB)** and **Save**.
+1. Open CWK. The first time, type your callsign and choose **Icom IC-905** as the radio (chapter {{c:first}}). If you had chosen the 705: **⚙ › Connection › Radio type › Icom IC-905** and **Save**.
 2. At the top left the **"Connected" LED** turns green and **IC-905** appears under it.
 3. CWK puts the radio in **CW** and reads the keyer speed and pitch.
 
@@ -582,7 +582,7 @@ CWK follows the **Main** band (the selected one). It finds the USB port speed by
 
 ### 3. In CWK
 
-1. The first time, type your callsign and choose **Icom IC-9700 (USB)** as the radio (chapter {{c:first}}). If you had another radio: **⚙ › Connection › Radio type › Icom IC-9700 (USB)** and **Save**.
+1. The first time, type your callsign and choose **Icom IC-9700** as the radio (chapter {{c:first}}). If you had another radio: **⚙ › Connection › Radio type › Icom IC-9700** and **Save**.
 2. At the top left the **"Connected" LED** turns green and **IC-9700** appears under it.
 3. CWK puts the radio in **CW** and reads the keyer speed and pitch.
 
@@ -663,7 +663,7 @@ With the IC-905, which reaches 10 GHz by itself, the transverter is usually for 
 The first time you open CWK the welcome window appears. It asks only two things:
 
 1. **Your callsign**. While you type it, the country and your **CQ and ITU zones** appear below, recognised from the prefix.
-2. **Your radio**: choose **Icom IC-705 (USB)**, **Icom IC-905 (USB)** or **Icom IC-9700 (USB)**. Below you read briefly how to connect it and the audio limit (chapter {{c:what}}).
+2. **Your radio**: choose **Icom IC-705**, **Icom IC-905** or **Icom IC-9700**. Below you read briefly how to connect it and the audio limit (chapter {{c:what}}).
 3. Press **Start**.
 
 If you change radio later (for example from the 705 to the 9700), choose the other one in **⚙ › Connection › Radio type** and press **Save**: CWK reconnects and shows the band buttons of the new radio.
@@ -743,7 +743,7 @@ The **⚙** button opens the settings, split into tabs. **Save** keeps the chang
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Radio type** | **Icom IC-705 (USB)**, **Icom IC-905 (USB)** or **Icom IC-9700 (USB)**. | Icom IC-705 |
+| **Radio type** | **Icom IC-705**, **Icom IC-905** or **Icom IC-9700**. | Icom IC-705 |
 | **USB port** | **Automatic (I'll find it)**: CWK tries the COM ports and uses the one where the radio answers. Choose the COM port by hand only if automatic does not find it (in Device Manager it is "IC-705 Serial Port A (CI-V)", or "IC-905 / IC-9700 Serial Port A (CI-V)"). | Automatic |
 | **XVTR offset 1.2 … 241 GHz** | One row per band: the tick box (the band appears next to XVTR), your transverter offset in MHz (free, decimals too) and the IF, 144 or 432 MHz (chapter {{c:xvtr}}). | Common offsets with IF 144 |
 | **Sound card** | **Automatic**: the radio's "USB Audio CODEC". Choose another only if automatic picks the wrong one (for example with two Icom radios connected). | Automatic |
@@ -800,8 +800,8 @@ Serial number (`{{NR}}`), **Reset to 001**, cut numbers (0 → T, 9 → N) and t
 """),
     problems=("Common problems", f"""
 - **Grey dot, "IC-705 not found"**: is Icom's **USB Driver** installed? Is the cable a **data** cable (not charge-only) in the **[micro USB]** socket? Is the radio on? No other program (logger, WSJT-X, RS-BA1…) may hold the COM port open. Try choosing the "IC-705 Serial Port A (CI-V)" COM port by hand in **⚙ › Connection**.
-- **IC-905 not found**: the **USB-C** cable goes into the **controller** (RC-905), with the IC-905 **USB Driver** installed; in **⚙ › Connection** **Icom IC-905 (USB)** must be chosen.
-- **IC-9700 not found**: cable in the **[USB]** socket on the back, IC-9700 **USB Driver** installed, and **Icom IC-9700 (USB)** chosen in **⚙ › Connection**.
+- **IC-905 not found**: the **USB-C** cable goes into the **controller** (RC-905), with the IC-905 **USB Driver** installed; in **⚙ › Connection** **Icom IC-905** must be chosen.
+- **IC-9700 not found**: cable in the **[USB]** socket on the back, IC-9700 **USB Driver** installed, and **Icom IC-9700** chosen in **⚙ › Connection**.
 - **With the transverter the frequency is slightly off**: correct that band's offset in **⚙ › Connection** (XVTR offset) (chapter {{c:xvtr}}).
 - **The radio is not found after changing the CI-V address**: CWK looks for it with other addresses too; if that is not enough set **CI-V Address = A4h** (IC-705) or **ACh** (IC-905) in the radio.
 - **Right frequency but no decoding**: in the radio **MENU › SET › Connectors › USB AF/IF Output** (IC-905: **USB/AV-OUT AF/IF Output**) **› Output Select = AF**. In Windows check **Settings › Privacy › Microphone › Let desktop apps access your microphone = On**. In **⚙ › Connection › Sound card** try choosing "USB Audio CODEC" by hand.

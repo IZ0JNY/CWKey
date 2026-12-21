@@ -1,8 +1,8 @@
-# CWK for IC-705 / IC-905 / IC-9700 1.6 — User manual
+# CWK for IC-705 / IC-905 / IC-9700 1.7 — User manual
 
 **CW decoder, skimmer and keyer for the Icom IC-705, IC-905 and IC-9700, with a single USB cable.**
 
-Version 1.6 · Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
+Version 1.7 · Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
 
 ![CWK for IC-705 / IC-905 / IC-9700 in Skimmer mode](manual/ic705/en/ic705-skimmer.png)
 
@@ -120,7 +120,7 @@ If you changed the CI-V address you do not need to set it back: CWK finds the ra
 
 ### 3. In CWK
 
-1. Open CWK. The first time, type your callsign and choose **Icom IC-705 (USB)** as the radio (chapter 8).
+1. Open CWK. The first time, type your callsign and choose **Icom IC-705** as the radio (chapter 8).
 2. CWK looks for the radio by itself: at the top left the **"Connected" LED** turns green and **IC-705** appears under it. Next to it is the frequency in large digits.
 3. When it connects, CWK puts the radio in **CW** and reads keyer speed and pitch.
 
@@ -161,7 +161,7 @@ Windows sees two COM ports, **IC-905 Serial Port A (CI-V)** and **IC-905 Serial 
 
 ### 3. In CWK
 
-1. Open CWK. The first time, type your callsign and choose **Icom IC-905 (USB)** as the radio (chapter 8). If you had chosen the 705: **⚙ › Connection › Radio type › Icom IC-905 (USB)** and **Save**.
+1. Open CWK. The first time, type your callsign and choose **Icom IC-905** as the radio (chapter 8). If you had chosen the 705: **⚙ › Connection › Radio type › Icom IC-905** and **Save**.
 2. At the top left the **"Connected" LED** turns green and **IC-905** appears under it.
 3. CWK puts the radio in **CW** and reads the keyer speed and pitch.
 
@@ -198,7 +198,7 @@ CWK follows the **Main** band (the selected one). It finds the USB port speed by
 
 ### 3. In CWK
 
-1. The first time, type your callsign and choose **Icom IC-9700 (USB)** as the radio (chapter 8). If you had another radio: **⚙ › Connection › Radio type › Icom IC-9700 (USB)** and **Save**.
+1. The first time, type your callsign and choose **Icom IC-9700** as the radio (chapter 8). If you had another radio: **⚙ › Connection › Radio type › Icom IC-9700** and **Save**.
 2. At the top left the **"Connected" LED** turns green and **IC-9700** appears under it.
 3. CWK puts the radio in **CW** and reads the keyer speed and pitch.
 
@@ -282,7 +282,7 @@ With the IC-905, which reaches 10 GHz by itself, the transverter is usually for 
 The first time you open CWK the welcome window appears. It asks only two things:
 
 1. **Your callsign**. While you type it, the country and your **CQ and ITU zones** appear below, recognised from the prefix.
-2. **Your radio**: choose **Icom IC-705 (USB)**, **Icom IC-905 (USB)** or **Icom IC-9700 (USB)**. Below you read briefly how to connect it and the audio limit (chapter 1).
+2. **Your radio**: choose **Icom IC-705**, **Icom IC-905** or **Icom IC-9700**. Below you read briefly how to connect it and the audio limit (chapter 1).
 3. Press **Start**.
 
 If you change radio later (for example from the 705 to the 9700), choose the other one in **⚙ › Connection › Radio type** and press **Save**: CWK reconnects and shows the band buttons of the new radio.
@@ -674,7 +674,7 @@ The **⚙** button opens the settings, split into tabs. **Save** keeps the chang
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Radio type** | **Icom IC-705 (USB)**, **Icom IC-905 (USB)** or **Icom IC-9700 (USB)**. | Icom IC-705 |
+| **Radio type** | **Icom IC-705**, **Icom IC-905** or **Icom IC-9700**. | Icom IC-705 |
 | **USB port** | **Automatic (I'll find it)**: CWK tries the COM ports and uses the one where the radio answers. Choose the COM port by hand only if automatic does not find it (in Device Manager it is "IC-705 Serial Port A (CI-V)", or "IC-905 / IC-9700 Serial Port A (CI-V)"). | Automatic |
 | **XVTR offset 1.2 … 241 GHz** | One row per band: the tick box (the band appears next to XVTR), your transverter offset in MHz (free, decimals too) and the IF, 144 or 432 MHz (chapter 7). | Common offsets with IF 144 |
 | **Sound card** | **Automatic**: the radio's "USB Audio CODEC". Choose another only if automatic picks the wrong one (for example with two Icom radios connected). | Automatic |
@@ -760,8 +760,8 @@ Serial number (`{NR}`), **Reset to 001**, cut numbers (0 → T, 9 → N) and the
 ## 19. Common problems
 
 - **Grey dot, "IC-705 not found"**: is Icom's **USB Driver** installed? Is the cable a **data** cable (not charge-only) in the **[micro USB]** socket? Is the radio on? No other program (logger, WSJT-X, RS-BA1…) may hold the COM port open. Try choosing the "IC-705 Serial Port A (CI-V)" COM port by hand in **⚙ › Connection**.
-- **IC-905 not found**: the **USB-C** cable goes into the **controller** (RC-905), with the IC-905 **USB Driver** installed; in **⚙ › Connection** **Icom IC-905 (USB)** must be chosen.
-- **IC-9700 not found**: cable in the **[USB]** socket on the back, IC-9700 **USB Driver** installed, and **Icom IC-9700 (USB)** chosen in **⚙ › Connection**.
+- **IC-905 not found**: the **USB-C** cable goes into the **controller** (RC-905), with the IC-905 **USB Driver** installed; in **⚙ › Connection** **Icom IC-905** must be chosen.
+- **IC-9700 not found**: cable in the **[USB]** socket on the back, IC-9700 **USB Driver** installed, and **Icom IC-9700** chosen in **⚙ › Connection**.
 - **With the transverter the frequency is slightly off**: correct that band's offset in **⚙ › Connection** (XVTR offset) (chapter 7).
 - **The radio is not found after changing the CI-V address**: CWK looks for it with other addresses too; if that is not enough set **CI-V Address = A4h** (IC-705) or **ACh** (IC-905) in the radio.
 - **Right frequency but no decoding**: in the radio **MENU › SET › Connectors › USB AF/IF Output** (IC-905: **USB/AV-OUT AF/IF Output**) **› Output Select = AF**. In Windows check **Settings › Privacy › Microphone › Let desktop apps access your microphone = On**. In **⚙ › Connection › Sound card** try choosing "USB Audio CODEC" by hand.
