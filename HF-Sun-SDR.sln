@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{06C0D53A-91DA-4D12-95E2-B81223C5BD5C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HfSunSdr.Core", "src\HfSunSdr.Core\HfSunSdr.Core.csproj", "{341656B7-C6CE-443D-838D-86CAF4A124FB}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{DB5CF004-A551-4F46-AF1C-FB8EE2468C43}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HfSunSdr.Tests", "tests\HfSunSdr.Tests\HfSunSdr.Tests.csproj", "{218FBDDB-6504-4BA0-A4C5-76A9DD10EC63}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HfSunSdr.Cli", "src\HfSunSdr.Cli\HfSunSdr.Cli.csproj", "{1508AFFD-7086-44D1-A042-107353DED835}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HfSunSdr.App", "src\HfSunSdr.App\HfSunSdr.App.csproj", "{02251580-4ADE-4C84-9D78-22290F8AB784}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{341656B7-C6CE-443D-838D-86CAF4A124FB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{341656B7-C6CE-443D-838D-86CAF4A124FB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{341656B7-C6CE-443D-838D-86CAF4A124FB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{341656B7-C6CE-443D-838D-86CAF4A124FB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{218FBDDB-6504-4BA0-A4C5-76A9DD10EC63}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{218FBDDB-6504-4BA0-A4C5-76A9DD10EC63}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{218FBDDB-6504-4BA0-A4C5-76A9DD10EC63}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{218FBDDB-6504-4BA0-A4C5-76A9DD10EC63}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1508AFFD-7086-44D1-A042-107353DED835}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1508AFFD-7086-44D1-A042-107353DED835}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1508AFFD-7086-44D1-A042-107353DED835}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1508AFFD-7086-44D1-A042-107353DED835}.Release|Any CPU.Build.0 = Release|Any CPU
+		{02251580-4ADE-4C84-9D78-22290F8AB784}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{02251580-4ADE-4C84-9D78-22290F8AB784}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{02251580-4ADE-4C84-9D78-22290F8AB784}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{02251580-4ADE-4C84-9D78-22290F8AB784}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{341656B7-C6CE-443D-838D-86CAF4A124FB} = {06C0D53A-91DA-4D12-95E2-B81223C5BD5C}
+		{218FBDDB-6504-4BA0-A4C5-76A9DD10EC63} = {DB5CF004-A551-4F46-AF1C-FB8EE2468C43}
+		{1508AFFD-7086-44D1-A042-107353DED835} = {06C0D53A-91DA-4D12-95E2-B81223C5BD5C}
+		{02251580-4ADE-4C84-9D78-22290F8AB784} = {06C0D53A-91DA-4D12-95E2-B81223C5BD5C}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,34 @@
+CWKey per macOS - come aprirlo la prima volta
+===============================================
+
+CWKey non e' firmato da Apple (e' software libero, senza certificato a pagamento),
+quindi macOS lo blocca la prima volta e a volte dice che "e' danneggiato" o
+"il file e' corrotto". Non e' vero: e' solo la quarantena di macOS.
+
+1. Trascina CWKey.app nella cartella Applicazioni.
+2. Apri il Terminale (Applicazioni > Utility > Terminale) e scrivi:
+
+       xattr -cr /Applications/CWKey.app
+
+   poi premi Invio.
+3. Avvia CWKey. Se compare ancora un avviso: Impostazioni di Sistema >
+   Privacy e sicurezza > in fondo "Apri comunque".
+
+Scegli lo zip giusto: AppleSilicon per i Mac M1-M4, Intel per i Mac Intel.
+
+
+CWKey for macOS - opening it the first time
+=============================================
+
+CWKey is not signed by Apple, so macOS blocks it the first time and may say
+it "is damaged". It is only the macOS quarantine.
+
+1. Drag CWKey.app into Applications.
+2. Open Terminal and run:
+
+       xattr -cr /Applications/CWKey.app
+
+3. Start CWKey. If a warning still appears: System Settings >
+   Privacy & Security > "Open Anyway".
+
+Pick the right zip: AppleSilicon for M1-M4 Macs, Intel for Intel Macs.

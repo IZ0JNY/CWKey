@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CWKey
+Comment=Decodificatore, skimmer e keyer CW per SunSDR (TCI) e FlexRadio (SmartSDR)
+Exec=CWKey
+Icon=cwkey
+Categories=HamRadio;AudioVideo;Utility;
+Terminal=false
