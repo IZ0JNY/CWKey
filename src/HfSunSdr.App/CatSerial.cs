@@ -27,6 +27,9 @@ namespace HfSunSdr.App
         private long _lastSent;
         private readonly object _writeLock = new();
         private int _ticking;
+        // per il registro: frequenze mandate, scritture fallite, ultimo riepilogo
+        private long _sent, _failed, _lastReport = Environment.TickCount64, _sentAtReport, _rxAtReport;
+        private bool _wasReady = true;
         /// <summary>Con l'invio automatico la frequenza si ripete almeno ogni 200 ms (Ivan: «il CAT deve mandare frequenza continuamente»;
         /// 2026-12-21: «mandiamogli la frequenza più frequentemente», prima era 500 ms).</summary>
         private const int RepeatMs = 200;
@@ -82,24 +85,32 @@ namespace HfSunSdr.App
             if (Interlocked.Exchange(ref _ticking, 1) == 1) return;
             try
             {
-                if (!_rig.Ready || !(_autoSend || _cat.AutoInfo > 0)) return;
+                long t = Environment.TickCount64;
+                if (t - _lastReport >= 60_000)
+                {
+                    Log?.Invoke($"CAT {_port.PortName}: nell'ultimo minuto {_sent - _sentAtReport} frequenze mandate da sola, {_cat.Received - _rxAtReport} comandi ricevuti, scritture fallite in tutto {_failed}, porta {(_port.IsOpen ? "aperta" : "CHIUSA")}");
+                    _lastReport = t; _sentAtReport = _sent; _rxAtReport = _cat.Received;
+                }
+                bool ready = _rig.Ready;
+                if (ready != _wasReady) { _wasReady = ready; Log?.Invoke($"CAT {_port.PortName}: {(ready ? "radio di nuovo pronta, riprendo a mandare la frequenza" : "radio non pronta (TCI scollegato?): frequenza NON mandata finché non torna")}"); }
+                if (!ready || !(_autoSend || _cat.AutoInfo > 0)) return;
                 string info;
                 lock (_lock) info = _cat.Info();
                 long now = Environment.TickCount64;
                 if (info == _last && now - _lastSent < RepeatMs - 50) return;   // il timer batte ogni 100 ms: margine per non slittare a 300 ms
                 _last = info;
                 _lastSent = now;
-                Write(info);
+                if (Write(info)) _sent++;
             }
             catch (Exception ex) { Log?.Invoke($"CAT {_port.PortName}: {ex.Message}"); }
             finally { Volatile.Write(ref _ticking, 0); }
         }
 
-        private void Write(string s)
+        private bool Write(string s)
         {
             // risposte e invio automatico arrivano da due thread diversi: mai due comandi mescolati sul filo
-            try { lock (_writeLock) if (_port.IsOpen) _port.Write(s); }
-            catch (Exception ex) { Log?.Invoke($"CAT {_port.PortName}: {ex.Message}"); }
+            try { lock (_writeLock) { if (!_port.IsOpen) return false; _port.Write(s); return true; } }
+            catch (Exception ex) { _failed++; Log?.Invoke($"CAT {_port.PortName}: scrittura fallita ({ex.Message})"); return false; }
         }
 
         public void Dispose()

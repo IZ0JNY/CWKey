@@ -21,7 +21,7 @@ jobs:
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
           $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
           New-Item -ItemType Directory -Force test | Out-Null
-          dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish-EESDR "-p:Edition=EESDR"
+          dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish-EESDR "-p:Edition=EESDR" "-p:TestMark=limited edition for IK0AGU"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item LICENSE publish-EESDR/LICENSE.txt
           Copy-Item THIRD-PARTY-NOTICES.txt publish-EESDR/
@@ -45,11 +45,12 @@ jobs:
           "porte COM: $([System.IO.Ports.SerialPort]::GetPortNames() -join ', ')" | Tee-Object -Append $out
           $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001","--stations","20","--snr","6","--scp","data\SCP.DB" -PassThru; Start-Sleep 5
           $p = Start-Process $exe -PassThru
-          Start-Sleep 45
+          Start-Sleep 70
           Shot "1-avviato-mb1"
           $p.Refresh(); "titolo «$($p.MainWindowTitle)», vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           Stop-Process -Id $sim.Id -Force -ErrorAction SilentlyContinue
+          Get-ChildItem "$env:USERPROFILE\Documents\CWKey" -Filter "*.txt" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 | ForEach-Object { Copy-Item $_.FullName "esito-cat/registro.txt" }
       - name: Salva nel ramo
         if: always()
         shell: bash

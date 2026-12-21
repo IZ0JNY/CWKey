@@ -461,17 +461,23 @@ namespace HfSunSdr.App
             Cat?.Dispose();
             Cat = null;
             CatError = "";
-            if (!Settings.CatActive) return;
+            if (!Settings.CatActive)
+            {
+                LogToFile(Settings.IsMb1 ? "CAT spenta: in ⚙ manca la spunta «Porta CAT accesa»" : $"CAT spenta: radio scelta «{Settings.Radio}», il CAT c'è solo con «SunSDR MB1»");
+                return;
+            }
             try
             {
                 var c = new CatSerial(new Cat.TciCatRig(() => Tci), Settings.CatPort, Settings.CatBaud, Settings.CatId, Settings.CatAutoSend);
-                c.Log += l => LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}");
+                c.Log += l => { LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}"); LogToFile(l); };
                 Cat = c;
+                LogToFile($"CAT Kenwood aperta su {c.PortName} a {c.Baud} baud · ID {Settings.CatId} · invio automatico della frequenza {(Settings.CatAutoSend ? "acceso (ogni 200 ms e a ogni cambio)" : "SPENTO (risponde solo alle domande dell'ampli)")}");
                 LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} CAT Kenwood su {c.PortName} a {c.Baud} baud", $"{DateTime.Now:HH:mm:ss} Kenwood CAT on {c.PortName} at {c.Baud} baud", $"{DateTime.Now:HH:mm:ss} CAT Kenwood en {c.PortName} a {c.Baud} baudios", $"{DateTime.Now:HH:mm:ss} CAT Kenwood sur {c.PortName} à {c.Baud} bauds", $"{DateTime.Now:HH:mm:ss} CAT Kenwood на {c.PortName}, {c.Baud} бод", $"{DateTime.Now:HH:mm:ss} Kenwood-CAT auf {c.PortName} mit {c.Baud} Baud"));
             }
             catch (Exception ex)
             {
                 CatError = ex.Message;
+                LogToFile($"CAT: non riesco ad aprire {Settings.CatPort} ({ex.Message})");
                 LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} CAT: non riesco ad aprire {Settings.CatPort} ({ex.Message})", $"{DateTime.Now:HH:mm:ss} CAT: cannot open {Settings.CatPort} ({ex.Message})", $"{DateTime.Now:HH:mm:ss} CAT: no puedo abrir {Settings.CatPort} ({ex.Message})", $"{DateTime.Now:HH:mm:ss} CAT : impossible d'ouvrir {Settings.CatPort} ({ex.Message})", $"{DateTime.Now:HH:mm:ss} CAT: не удаётся открыть {Settings.CatPort} ({ex.Message})", $"{DateTime.Now:HH:mm:ss} CAT: kann {Settings.CatPort} nicht öffnen ({ex.Message})"));
             }
         }
