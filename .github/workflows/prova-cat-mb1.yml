@@ -1,0 +1,60 @@
+name: CWK EESDR - CAT MB1 piu frequente (temporaneo)
+on:
+  push:
+    branches: [claude/project-thread-w7pfyg]
+    paths: ['.github/workflows/prova-cat-mb1.yml']
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet publish src/HfSunSdr.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o cli
+      - name: Compila EESDR, installer e zip
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          New-Item -ItemType Directory -Force test | Out-Null
+          dotnet publish src/HfSunSdr.App -c Release -r win-x64 -o publish-EESDR "-p:Edition=EESDR"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item LICENSE publish-EESDR/LICENSE.txt
+          Copy-Item THIRD-PARTY-NOTICES.txt publish-EESDR/
+          & $iscc "/DMyVersion=$v" "/DSrcDir=..\..\publish-EESDR" "packaging\windows\CWK-EESDR.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "dist-installer\CWK-EESDR-Setup.exe" "test\CWK-EESDR-Setup.exe" -Force
+          Compress-Archive -Path "publish-EESDR\CWK-EESDR.exe" -DestinationPath "test\CWK-EESDR.zip" -Force
+      - name: Installa e avvia con radio MB1
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          New-Item -ItemType Directory -Force esito-cat | Out-Null
+          $out = "esito-cat/esito.txt"
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("esito-cat/$n.png") }
+          $d = Join-Path $env:APPDATA "HF-Sun-SDR"; New-Item -ItemType Directory -Force $d | Out-Null
+          ('{"Radio":"mb1","FirstRunDone":true,"SupportHidden":true,"Language":"it","MyCall":"IZ0JNY","CheckUpdates":false,"EndNoticeShownFor":"9.9.0.0","SkimmerOn":true,"IqRate":48000,"WinX":0,"WinY":0,"WinW":1020,"WinH":740,"CatEnabled":true,"CatPort":"COM1","CatBaud":4800,"CatAutoSend":true}') | Set-Content (Join-Path $d "settings.json")
+          Start-Process test\CWK-EESDR-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LANG=it" -Wait
+          $exe = "C:\Program Files\CWK EESDR\CWK-EESDR.exe"
+          "installato: $(Test-Path $exe); versione $((Get-Item $exe).VersionInfo.FileVersion)" | Tee-Object -Append $out
+          "porte COM: $([System.IO.Ports.SerialPort]::GetPortNames() -join ', ')" | Tee-Object -Append $out
+          $sim = Start-Process cli\sunkey-cli.exe -ArgumentList "simulate","--port","40001","--stations","20","--snr","6","--scp","data\SCP.DB" -PassThru; Start-Sleep 5
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 45
+          Shot "1-avviato-mb1"
+          $p.Refresh(); "titolo «$($p.MainWindowTitle)», vivo: $(-not $p.HasExited)" | Tee-Object -Append $out
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Stop-Process -Id $sim.Id -Force -ErrorAction SilentlyContinue
+      - name: Salva nel ramo
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A -f esito-cat test/CWK-EESDR.zip test/CWK-EESDR-Setup.exe
+          git commit -m "CWK EESDR: CAT MB1 ogni 200 ms, zip e installer dalla macchina Windows [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-w7pfyg && git push origin HEAD:claude/project-thread-w7pfyg && break; sleep 5; done

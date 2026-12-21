@@ -13,7 +13,7 @@ namespace HfSunSdr.App
     /// Solo SunKeyMB1: porta CAT Kenwood su una COM fisica del retro dell'MB1 (per esempio verso un
     /// amplificatore SPE Expert). Risponde ai comandi che arrivano e, se chiesto, manda da sé la
     /// frequenza (IF;) di continuo: subito quando la radio cambia frequenza, modo, split o TX, e
-    /// comunque ogni mezzo secondo anche se non cambia niente.
+    /// comunque ogni 200 ms anche se non cambia niente.
     /// </summary>
     public sealed class CatSerial : IDisposable
     {
@@ -25,8 +25,11 @@ namespace HfSunSdr.App
         private readonly object _lock = new();
         private string _last = "";
         private long _lastSent;
-        /// <summary>Con l'invio automatico la frequenza si ripete almeno ogni 500 ms (Ivan: «il CAT deve mandare frequenza continuamente»).</summary>
-        private const int RepeatMs = 500;
+        private readonly object _writeLock = new();
+        private int _ticking;
+        /// <summary>Con l'invio automatico la frequenza si ripete almeno ogni 200 ms (Ivan: «il CAT deve mandare frequenza continuamente»;
+        /// 2026-12-21: «mandiamogli la frequenza più frequentemente», prima era 500 ms).</summary>
+        private const int RepeatMs = 200;
 
         public string PortName => _port.PortName;
         public int Baud => _port.BaudRate;
@@ -75,19 +78,27 @@ namespace HfSunSdr.App
 
         private void Tick()
         {
-            if (!_rig.Ready || !(_autoSend || _cat.AutoInfo > 0)) return;
-            string info;
-            lock (_lock) info = _cat.Info();
-            long now = Environment.TickCount64;
-            if (info == _last && now - _lastSent < RepeatMs) return;
-            _last = info;
-            _lastSent = now;
-            Write(info);
+            // un solo giro alla volta: se una scrittura è lenta il timer non ne avvia un altro sopra
+            if (Interlocked.Exchange(ref _ticking, 1) == 1) return;
+            try
+            {
+                if (!_rig.Ready || !(_autoSend || _cat.AutoInfo > 0)) return;
+                string info;
+                lock (_lock) info = _cat.Info();
+                long now = Environment.TickCount64;
+                if (info == _last && now - _lastSent < RepeatMs - 50) return;   // il timer batte ogni 100 ms: margine per non slittare a 300 ms
+                _last = info;
+                _lastSent = now;
+                Write(info);
+            }
+            catch (Exception ex) { Log?.Invoke($"CAT {_port.PortName}: {ex.Message}"); }
+            finally { Volatile.Write(ref _ticking, 0); }
         }
 
         private void Write(string s)
         {
-            try { if (_port.IsOpen) _port.Write(s); }
+            // risposte e invio automatico arrivano da due thread diversi: mai due comandi mescolati sul filo
+            try { lock (_writeLock) if (_port.IsOpen) _port.Write(s); }
             catch (Exception ex) { Log?.Invoke($"CAT {_port.PortName}: {ex.Message}"); }
         }
 
