@@ -736,6 +736,8 @@ public Task<bool> SetModulationAsync(string mode)
             if (Ic705 && _bkIn == 0)
             {
                 Send(0x16, 0x47, 0x01); _bkIn = 1;
+                // subito dopo, l'IC-9700 di DL5FCW ha rifiutato (FA) il primo testo: gli si lascia il tempo di cambiare
+                Thread.Sleep(300);
                 Write(Lang.T($"{M}: break-in spento, acceso il semi break-in (BK-IN) per trasmettere il CW", $"{M}: break-in was off, semi break-in (BK-IN) turned on to send CW", $"{M}: break-in apagado, activado el semi break-in (BK-IN) para transmitir CW", $"{M} : break-in coupé, semi break-in (BK-IN) activé pour émettre le CW", $"{M}: break-in был выключен, включён полу-break-in (BK-IN) для передачи CW", $"{M}: Break-in war aus, Semi-Break-in (BK-IN) eingeschaltet, um CW zu senden"));
             }
             Trace?.Invoke($"{M}: CW con il comando 17, break-in {(_bkIn switch { 0 => "spento", 1 => "semi", 2 => "full", _ => "?" })}, {chunks.Count} pezzi");

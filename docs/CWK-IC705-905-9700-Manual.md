@@ -1,8 +1,8 @@
-# CWK for IC-705 / IC-905 / IC-9700 1.8 — User manual
+# CWK for IC-705 / IC-905 / IC-9700 1.9 — User manual
 
 **CW decoder, skimmer and keyer for the Icom IC-705, IC-905 and IC-9700, with a single USB cable.**
 
-Version 1.8 · Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
+Version 1.9 · Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL, with IC8TEM · DeepCW decoding by e04 · <https://github.com/IZ0JNY/CWKey>
 
 ![CWK for IC-705 / IC-905 / IC-9700 in Skimmer mode](manual/ic705/en/ic705-skimmer.png)
 
@@ -248,13 +248,15 @@ If you use no transverter, leave the **XVTR** button off and do nothing: CWK wor
 
 ### The transverter turns on only on its IF
 
-Offsets work **only with a 2 m (144 MHz) or 70 cm (432 MHz) IF**. The transverter turns on only if the radio is on its IF. If the radio is on another band, the transverter **stays off**: the band button turns **red**, hovering over it you read for example "off: tune the radio to 144 MHz", and the frequency shown stays the radio's. When you take the radio to the IF, the transverter turns on by itself.
+Offsets work **only with a 2 m (144 MHz) or 70 cm (432 MHz) IF**. The transverter turns on only if the radio is on its IF. If the radio is on another band, the transverter **stays off**: the band button turns **red**, hovering over it you read for example "off: tune the radio to 2m", and the frequency shown stays the radio's. When you take the radio to the IF, the transverter turns on by itself.
 
 ![XVTR with IF 144 and radio on 23 cm: it stays off](manual/ic705/en/ic9700-xvtr-if-sbagliata.png)
 
 ### Offsets: everyone sets their own
 
-In **⚙ › Connection** there is **one row per band** (1.2 / 2.4 / 5.7 / 10 / 24 / 47 / 76 / 122 / 134 / 241 GHz). Each one has a **tick box**: tick the bands of the transverters you use, and only those appear next to the XVTR button. Then type your transverter **offset** in MHz, that is its local oscillator (real frequency = radio frequency + offset), and choose the **IF**, 144 or 432 MHz. The offset is free, decimals too: for example **10224**, **10223** or **10223.995**. Press **Save**.
+In **⚙ › Connection** there is **one row per band** (1.2 / 2.4 / 5.7 / 10 / 24 / 47 / 76 / 122 / 134 / 241 GHz). Each one has a **tick box**: tick the bands of the transverters you use, and only those appear next to the XVTR button. Then type your transverter **offset** in MHz, that is its local oscillator (real frequency = radio frequency + offset), and choose the **IF**, **2m** or **70cm**: it is only the radio band, the offset gives the exact IF frequency (for example IF 435 MHz for 10 GHz: offset 9933). The offset is free, decimals too: for example **10224**, **10223** or **10223.995**. Press **Save**.
+
+If your radio already reports the final transverter frequency (for example the IC-9700 with the **SQ6EMM** firmware, showing 10368 MHz), **leave the XVTR button off**: CWK reads the full frequency, and with XVTR on the offset would be added twice.
 
 At first every row is filled with the most common offset. If you change the IF and the offset was the suggested one, CWK puts in the suggested one for the new IF.
 
@@ -676,7 +678,7 @@ The **⚙** button opens the settings, split into tabs. **Save** keeps the chang
 |---|---|---|
 | **Radio type** | **Icom IC-705**, **Icom IC-905** or **Icom IC-9700**. | Icom IC-705 |
 | **USB port** | **Automatic (I'll find it)**: CWK tries the COM ports and uses the one where the radio answers. Choose the COM port by hand only if automatic does not find it (in Device Manager it is "IC-705 Serial Port A (CI-V)", or "IC-905 / IC-9700 Serial Port A (CI-V)"). | Automatic |
-| **XVTR offset 1.2 … 241 GHz** | One row per band: the tick box (the band appears next to XVTR), your transverter offset in MHz (free, decimals too) and the IF, 144 or 432 MHz (chapter 7). | Common offsets with IF 144 |
+| **XVTR offset 1.2 … 241 GHz** | One row per band: the tick box (the band appears next to XVTR), your transverter offset in MHz (free, decimals too) and the IF, 2m or 70cm (chapter 7). | Common offsets with IF 144 |
 | **Sound card** | **Automatic**: the radio's "USB Audio CODEC". Choose another only if automatic picks the wrong one (for example with two Icom radios connected). | Automatic |
 | **PTT → CW delay (ms)** | With the IC-705, IC-905 and IC-9700 the delay is set in the radio (BK-IN Delay). | 30 |
 

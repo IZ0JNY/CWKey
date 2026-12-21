@@ -129,15 +129,15 @@ def cover_pro_html(lang, base):
 </div>"""
 
 
-# Copertina di CWK for IC-705 / IC-905 / IC-9700 (1.8): stesso stile
+# Copertina di CWK for IC-705 / IC-905 / IC-9700 (1.9): stesso stile
 T_IC705 = {
- 'it': dict(sub='Manuale utente', ver='Versione 1.8', tag="Il CW di IC-705, IC-905 e IC-9700. Anche per microondisti.",
+ 'it': dict(sub='Manuale utente', ver='Versione 1.9', tag="Il CW di IC-705, IC-905 e IC-9700. Anche per microondisti.",
    lead="Decodifica DeepCW con il motore potenziato, skimmer delle stazioni nel filtro, panorama della fascia decodificata, Contest, Pile Up, DX Alert e keyer con macro.",
    radios='Per la tua radio', eds=['IC-705 · HF … 70 cm', 'IC-905 · 2 m … 10 GHz', 'IC-9700 · 2 m … 23 cm', 'XVTR fino a 241 GHz'],
    stats=[('1', 'cavo USB, niente altro'), ('3', 'radio Icom, CI-V trovato da solo'), ('3,5 kHz', 'di panorama, tutto decodificato'), ('6', 'lingue')],
    cards=[('DECODIFICA', 'Una stazione, lettera per lettera'), ('SKIMMER', 'Le stazioni nel filtro in una lista'), ('MACRO', 'Il keyer della radio da F1 a F8')],
    foot='Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL · con IC8TEM · DeepCW di e04 · schermate con radio simulata'),
- 'en': dict(sub='User manual', ver='Version 1.8', tag='CW for the IC-705, IC-905 and IC-9700. For microwave operators too.',
+ 'en': dict(sub='User manual', ver='Version 1.9', tag='CW for the IC-705, IC-905 and IC-9700. For microwave operators too.',
    lead="DeepCW decoding with the enhanced engine, a skimmer of the stations in the filter, a panorama of the decoded range, Contest, Pile Up, DX Alert and a keyer with macros.",
    radios='For your radio', eds=['IC-705 · HF … 70 cm', 'IC-905 · 2 m … 10 GHz', 'IC-9700 · 2 m … 23 cm', 'XVTR up to 241 GHz'],
    stats=[('1', 'USB cable, nothing else'), ('3', 'Icom radios, CI-V found by itself'), ('3.5 kHz', 'of panorama, all decoded'), ('6', 'languages')],

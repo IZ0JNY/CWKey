@@ -216,6 +216,13 @@ namespace HfSunSdr.App
                     if (doc.RootElement.TryGetProperty("MyCall", out var c) && c.ValueKind == System.Text.Json.JsonValueKind.String) call = c.GetString() ?? "";
                     if (doc.RootElement.TryGetProperty("Radio", out var r) && r.ValueKind == System.Text.Json.JsonValueKind.String) radio = r.GetString() ?? "";
                 }
+                // CWK for IC-705/905/9700: la radio sta nel suo file (settings.json ha quella di CWK for ICOM)
+                string x = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(f) ?? "", "settings-ic705.json");
+                if (Brand.OnlyIc705 && System.IO.File.Exists(x))
+                {
+                    using var dx = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(x));
+                    if (dx.RootElement.TryGetProperty("Radio", out var r) && r.ValueKind == System.Text.Json.JsonValueKind.String) radio = r.GetString() ?? radio;
+                }
             }
             catch { }
             return System.IO.Path.Combine(LogFolder, LogFileName(call, radio, DateTime.Now));
