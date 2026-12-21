@@ -275,7 +275,7 @@ namespace HfSunSdr.App
             ToolTip.SetTip(gear, Lang.T("Impostazioni", "Settings", "Configuración", "Paramètres", "Настройки", "Einstellungen"));
             gear.Click += async (_, _) =>
             {
-                var old = (_s.Radio, _s.TciHost, _s.TciPort, _s.Receiver, _s.FlexHost, _s.FlexPort, _s.FlexSlice, _s.DaxChannel, _s.IcomPort, (_s.YaesuCatPort, _s.YaesuBaud, _s.YaesuKeyPort, _s.YaesuKeyRts, _s.YaesuPtt, _s.YaesuKeyerMemory, _s.AudioDevice));
+                var old = (_s.Radio, _s.TciHost, _s.TciPort, _s.Receiver, _s.FlexHost, _s.FlexPort, _s.FlexSlice, _s.DaxChannel, _s.IcomPort, (_s.YaesuCatPort, _s.YaesuBaud, _s.YaesuKeyPort, _s.YaesuKeyRts, _s.YaesuPtt, _s.YaesuKeyerMemory, _s.AudioDevice), (_s.IcomNet, _s.IcomHost, _s.IcomUser, _s.IcomPass, _s.IcomNetPort));
                 var oldCat = (_s.CatActive, _s.CatPort, _s.CatBaud, _s.CatId, _s.CatAutoSend);
                 string oldScp = _s.ScpPath, oldLang = _s.Language, oldLog = LogFilePath();
                 int oldIq = _s.IqRate;
@@ -288,7 +288,7 @@ namespace HfSunSdr.App
                     ApplySettings();
                     _macroPanel.Reload();
                     ApplySpotPlaces();
-                    if (old != (_s.Radio, _s.TciHost, _s.TciPort, _s.Receiver, _s.FlexHost, _s.FlexPort, _s.FlexSlice, _s.DaxChannel, _s.IcomPort, (_s.YaesuCatPort, _s.YaesuBaud, _s.YaesuKeyPort, _s.YaesuKeyRts, _s.YaesuPtt, _s.YaesuKeyerMemory, _s.AudioDevice))) { if (_engine.Tci != null) _engine.Connect(); }
+                    if (old != (_s.Radio, _s.TciHost, _s.TciPort, _s.Receiver, _s.FlexHost, _s.FlexPort, _s.FlexSlice, _s.DaxChannel, _s.IcomPort, (_s.YaesuCatPort, _s.YaesuBaud, _s.YaesuKeyPort, _s.YaesuKeyRts, _s.YaesuPtt, _s.YaesuKeyerMemory, _s.AudioDevice), (_s.IcomNet, _s.IcomHost, _s.IcomUser, _s.IcomPass, _s.IcomNetPort))) { if (_engine.Tci != null) _engine.Connect(); }
                     // nuova larghezza di banda dello skimmer: subito, senza spegnerlo e riaccenderlo
                     else if (oldIq != _s.IqRate && _engine.SkimmerOn) _engine.SetSkimmer(true);
                     _engine.StartSpotServer();

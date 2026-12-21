@@ -502,6 +502,9 @@ namespace HfSunSdr.Settings
             try { s = File.Exists(path) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Json) ?? new() : new(); }
             catch { s = new(); }
             if (fromMb1) { s.Radio = "mb1"; s.CatEnabled = true; }
+            // CWK for IC-705/905/9700: rete, XVTR e memorie delle bande stanno anche in un file suo, perché le altre
+            // edizioni di CWK (stessa cartella, stesso settings.json) non li conoscono e salvando li perdono
+            if (Brand.OnlyIc705) Ic705Extra.Apply(path, s);
             // CWK for EESDR: solo SunSDR e SunSDR MB1; una radio di un'altra famiglia (impostazioni di CWKey) torna SunSDR
             if (Brand.OnlyExpertSdr && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) is not (0 or 1)) s.Radio = "sunsdr";
             if (Brand.OnlyIcom && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) < 0) s.Radio = RadioKeys[0];
@@ -569,6 +572,47 @@ namespace HfSunSdr.Settings
         {
             path ??= SettingsFile;
             try { File.WriteAllText(path, JsonSerializer.Serialize(this, Json)); } catch { }
+            if (Brand.OnlyIc705) Ic705Extra.Save(path, this);
+        }
+
+        /// <summary>Le impostazioni che solo CWK for IC-705/905/9700 conosce, in settings-ic705.json accanto a settings.json.</summary>
+        private sealed class Ic705Extra
+        {
+            public bool IcomNet { get; set; }
+            public string IcomHost { get; set; } = "";
+            public int IcomNetPort { get; set; } = 50001;
+            public string IcomUser { get; set; } = "";
+            public string IcomPass { get; set; } = "";
+            public double[]? XvtrLo { get; set; }
+            public int[]? XvtrIf { get; set; }
+            public bool[]? XvtrUse { get; set; }
+            public int XvtrBand { get; set; } = 2;
+            public bool XvtrOn { get; set; }
+            public System.Collections.Generic.Dictionary<string, long>? BandLast { get; set; }
+
+            private static string FileFor(string settingsPath) => Path.Combine(Path.GetDirectoryName(settingsPath) ?? "", "settings-ic705.json");
+
+            public static void Save(string settingsPath, AppSettings s)
+            {
+                var x = new Ic705Extra { IcomNet = s.IcomNet, IcomHost = s.IcomHost, IcomNetPort = s.IcomNetPort, IcomUser = s.IcomUser, IcomPass = s.IcomPass,
+                    XvtrLo = s.XvtrLo, XvtrIf = s.XvtrIf, XvtrUse = s.XvtrUse, XvtrBand = s.XvtrBand, XvtrOn = s.XvtrOn, BandLast = s.BandLast };
+                try { File.WriteAllText(FileFor(settingsPath), JsonSerializer.Serialize(x, Json)); } catch { }
+            }
+
+            public static void Apply(string settingsPath, AppSettings s)
+            {
+                string f = FileFor(settingsPath);
+                Ic705Extra? x = null;
+                try { if (File.Exists(f)) x = JsonSerializer.Deserialize<Ic705Extra>(File.ReadAllText(f), Json); } catch { }
+                if (x == null) return;
+                s.IcomNet = x.IcomNet; s.IcomHost = x.IcomHost ?? ""; s.IcomNetPort = x.IcomNetPort > 0 ? x.IcomNetPort : 50001;
+                s.IcomUser = x.IcomUser ?? ""; s.IcomPass = x.IcomPass ?? "";
+                if (x.XvtrLo is { Length: > 0 }) s.XvtrLo = x.XvtrLo;
+                if (x.XvtrIf is { Length: > 0 }) s.XvtrIf = x.XvtrIf;
+                if (x.XvtrUse is { Length: > 0 }) s.XvtrUse = x.XvtrUse;
+                s.XvtrBand = x.XvtrBand; s.XvtrOn = x.XvtrOn;
+                if (x.BandLast != null) s.BandLast = x.BandLast;
+            }
         }
     }
 }
