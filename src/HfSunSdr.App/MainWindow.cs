@@ -152,6 +152,7 @@ namespace HfSunSdr.App
         private readonly Panel _decodePanel, _skimPanel;
         private readonly MacroEditor _macroPanel;
         private readonly BandStrip _strip = new() { Height = 64 };
+        private StackPanel _lumSk = null!;
         private readonly List<(long hz, string call, DateTime utc)> _reports = new();
         // schema dei 599 (spaziatura, direzione, dove ascolterà dopo)
         private readonly HfSunSdr.Spots.Pileup599 _pile = new();
@@ -626,7 +627,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _skimOn.Click += (_, _) => SetSkimmerOn(_skimOn.IsChecked == true);
             DockPanel.SetDock(_skimOn, Dock.Right);
             skBar.Children.Add(_skimOn);
-            var lumSk = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            var lumSk = _lumSk = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             lumSk.Children.Add(new TextBlock { Text = "☀", FontSize = 11, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center });
             lumSk.Children.Add(_white2);
             DockPanel.SetDock(lumSk, Dock.Right);
@@ -705,6 +706,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             skBar.Children.Add(skimInfo);
             var sp = new DockPanel { IsVisible = false };
             DockPanel.SetDock(skBar, Dock.Top);
+            // IC-705 / 905 / 9700: il panorama è solo la fascia del filtro (circa 3 kHz), quindi lo si fa alto
+            if (HfSunSdr.Brand.OnlyIc705) _strip.Height = 200;
             DockPanel.SetDock(_strip, Dock.Top);
             DockPanel.SetDock(_info599, Dock.Top);
             sp.Children.Add(skBar);
@@ -1124,7 +1127,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     VerticalAlignment = VerticalAlignment.Center
                 });
 
-                foreach (var b in new[] { _onlyCq, _onlyNew, _skimOn })
+                foreach (var b in new[] { _onlyCq, _onlyNew, _onlyCalls, _skimOn })
                 {
                     skBar.Children.Remove(b);
                     b.Margin = new Thickness(0);
@@ -1132,6 +1135,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     b.FontSize = 11;
                     toolRow.Children.Add(b);
                 }
+                // il ☀ dello skimmer nella stessa riga, dopo ON: così non si sovrappone ai tasti
+                skBar.Children.Remove(_lumSk);
+                _lumSk.Margin = new Thickness(8, 0, 0, 0);
+                toolRow.Children.Add(_lumSk);
 
                 skBar.Children.Remove(skimInfo);
 
