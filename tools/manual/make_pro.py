@@ -5,11 +5,14 @@
 import re, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pro_text import TXT
+from pro_text_more import MORE
+TXT.update(MORE)
 
 lang = sys.argv[1]
 T = TXT[lang]
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs')
-src = open(os.path.join(root, 'MANUALE.md' if lang == 'it' else 'MANUAL.md'), encoding='utf-8').read()
+SRC = {'it': 'MANUALE.md', 'en': 'MANUAL.md'}
+src = open(os.path.join(root, SRC.get(lang, f'MANUAL-{lang.upper()}.md')), encoding='utf-8').read()
 
 # footer (dopo l'ultimo ---) e capitoli
 body, _, _foot = src.rpartition('\n---\n')
@@ -18,7 +21,7 @@ for m in re.finditer(r'^## (\d+)\. (.*?)$\n(.*?)(?=^## \d+\. |^# |\Z)', body, re
     chap[int(m.group(1))] = (m.group(2), m.group(3).rstrip() + '\n')
 
 # il pezzo «Come decodifica DeepCW» del vecchio capitolo 1
-deep = re.search(r'(### (?:Come decodifica DeepCW|How DeepCW decodes).*)', chap[1][1], re.S).group(1)
+deep = re.search(r'(### (?:Come decodifica DeepCW|How DeepCW decodes|Wie DeepCW dekodiert|Comment DeepCW décode|Cómo decodifica DeepCW|Как декодирует DeepCW).*)', chap[1][1], re.S).group(1)
 
 # nuovo ordine: (numero vecchio o chiave del testo nuovo, titolo nuovo o None, parte che comincia qui)
 plan = [
@@ -39,16 +42,21 @@ newnum[1] = newnum[9]   # rimandi al vecchio capitolo 1: ora c'è la panoramica 
 # ritocchi finali: solo Windows, niente Mac/Linux; il Flex si chiama CWK-Flex.exe
 POST = [
     (r'\*\*CWKey\.exe\*\*', '**CWK-Flex.exe**'),
-    (r'### Windows, Linux (?:e|and) macOS\n\n[^\n]*\n\n', ''),
+    (r'### Windows, Linux (?:e|and|und|et|y|и) macOS\n\n[^\n]*\n\n', ''),
     (r'\n- \*\*macOS [^\n]*', ''),
     (r'\n\| (?:macOS|Linux) \| `~/Documents/CWKey`[^\n]*', ''),
-    (r' \((?:sul Mac anche|on the Mac also) \*\*Cmd\*\*\)', ''),
+    (r' \((?:sul Mac anche|on the Mac also|auf dem Mac auch|sur Mac aussi|en el Mac también|на Mac также) \*\*Cmd\*\*\)', ''),
     (r'\(Windows 11, macOS…\)', '(Windows 10, Windows 11)'),
-    (r' \((?:dalla|from) 1\.2\)', ''),
+    (r' \((?:dalla|from|ab|depuis la|desde la|с) 1\.2\)', ''),
     (r'`\\\|(\w\w)\\\|`', r'<code>&#124;\1&#124;</code>'),
-    (r'(?<!Documenti )(?<!Documents )(?<!› )CWKey ›', 'CWK ›'),
+    (r'(?<!Documenti )(?<!Documents )(?<!Dokumente )(?<!Documentos )(?<!Документы )(?<!› )CWKey ›', 'CWK ›'),
     (r" L'audio della radio funziona su \*\*Windows e Linux\*\*; sul Mac non ancora\.", ''),
     (r' Radio audio works on \*\*Windows and Linux\*\*; not yet on Mac\.', ''),
+    (r' Das Audio des Funkgeräts funktioniert unter \*\*Windows und Linux\*\*; auf dem Mac noch nicht\.', ''),
+    (r" L'audio de la radio fonctionne sous \*\*Windows et Linux\*\* ; pas encore sur Mac\.", ''),
+    (r' El audio de la radio funciona en \*\*Windows y Linux\*\*; en Mac todavía no\.', ''),
+    (r'CWKey-(Spots|Symbol|Version)', r'CWK-\1'),
+    (r' Звук трансивера работает в \*\*Windows и Linux\*\*; на Mac пока нет\.', ''),
 ]
 
 def renum(text):
@@ -56,7 +64,7 @@ def renum(text):
         old = int(m.group(0))
         return str(newnum.get(old, old))
     # «capitolo 4», «capitoli 17–20», «chapter 4», «chapters 17-20», «capitoli 12 e 13»
-    return re.sub(r'\b(capitol[oi]|chapters?) (\d+(?:\s*(?:–|-|e|and|o|or|,)\s*\d+)*)',
+    return re.sub(r'(?<!\w)(capitol[oi]|chapters?|Kapiteln?|chapitres?|capítulos?|гл\.|глав[аеуыах]*) (\d+(?:\s*(?:–|-|e|and|o|or|und|oder|et|ou|y|и|или|,)\s*\d+)*)',
                   lambda m: m.group(1) + ' ' + re.sub(r'\d+', one, m.group(2)), text)
 
 def brand(text):
@@ -91,7 +99,7 @@ doc = out[0] + '\n\n' + head_toc + '\n' + '\n'.join(out[2:]) + '\n\n---\n\n' + T
 for a, b in POST:
     doc, k = re.subn(a, b, doc)
     if not k: print('  ritocco senza effetto:', a)
-dst = os.path.join(root, 'CWK-PRO-Manuale.md' if lang == 'it' else 'CWK-PRO-Manual.md')
+dst = os.path.join(root, {'it': 'CWK-PRO-Manuale.md', 'en': 'CWK-PRO-Manual.md'}.get(lang, f'CWK-PRO-Manual-{lang.upper()}.md'))
 open(dst, 'w', encoding='utf-8').write(doc)
 left = sorted(set(re.findall(r'(?<![/\\\w-])CWKey(?![\w/\\.-])', doc)))
 print(dst, len(doc.splitlines()), 'righe', '· chapters', len(plan))

@@ -156,6 +156,88 @@ public static class Manual
 
     /// <summary>Anteprima delle novità 0.6.6: colori dei lavorati, CQ e paese nello skimmer, schema dei 599, contest, testo grande, prima apertura.</summary>
     /// <summary>Ritaglio «riquadro Contest» del manuale CWK PRO in ogni lingua (edizione EESDR): UiShot procontest cartella lingua</summary>
+    // CWK PRO 1.4: skimmer pieno (pro-skimmer), AUTO a metà QSO (pro-auto), barra ICOM (pro-icom)
+    public static void ProSkimmer(string dir, string lang)
+    {
+        Directory.CreateDirectory(dir);
+        Lang.Code = lang;
+        int port = 40782;
+        using var sim = new TciSimulator(port) { Text = "CQ TEST DE OH2BH OH2BH", Wpm = 26, PitchHz = 640, SnrDb = 16 };
+        sim.IqStations.Clear();
+        var st = new[] { "HA8AAM", "KD3BEL", "PA1G", "PY4VA", "RA4UDC", "EA1R", "TM5CD", "N5ITG", "YV5KAJ", "M0GBP", "R3PW", "PY2PI", "MB4J", "E74Y", "KW4NJA", "F5PSI", "ZV2TO", "DJ6QL", "SQ5LTL", "JA5WIM" };
+        for (int i = 0; i < st.Length; i++)
+            sim.IqStations.Add((-19000 + i * 2000, 19 + (i * 7) % 17, $"TEST CQ TEST {st[i]} {st[i]} TEST CQ"));
+        sim.Start();
+        AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+        string scp = Path.Combine(Path.GetTempPath(), "cwk-proskim-MASTER.SCP");
+        File.WriteAllLines(scp, st);
+        string adi = Path.Combine(Path.GetTempPath(), "cwk-proskim.adi");
+        File.WriteAllText(adi, HfSunSdr.Logging.Adif.Header);
+        var s = new AppSettings
+        {
+            TciPort = port, MyCall = "IZ0JNY", FirstRunDone = true, Name = "IVAN", IqRate = 48000, ClusterOn = false,
+            ScpPath = scp, WinW = 1020, WinH = 740, WaterfallHeight = 150, CheckUpdates = false, UiScale = 1, LogFile = adi,
+        };
+        s.LocalizeMacroNames();
+        var w = new MainWindow(s);
+        w.Show();
+        Run(4);
+        typeof(MainWindow).GetMethod("ShowTab", Bf)!.Invoke(w, new object[] { 1 });
+        Run(45);
+        Save(w, dir, "pro-skimmer");
+        Console.WriteLine("ok proskimmer");
+        Environment.Exit(0);
+    }
+
+    public static void ProAuto(string dir, string lang)
+    {
+        Directory.CreateDirectory(dir);
+        Lang.Code = lang;
+        int port = 40783;
+        using var sim = new TciSimulator(port) { Text = "", Wpm = 22, PitchHz = 640, SnrDb = 18, Partner = "OH2BH" };
+        sim.IqStations.Clear();
+        sim.Start();
+        AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+        string adi = Path.Combine(Path.GetTempPath(), "cwk-proauto.adi");
+        File.WriteAllText(adi, HfSunSdr.Logging.Adif.Header);
+        var s = new AppSettings
+        {
+            TciPort = port, MyCall = "IZ0JNY", FirstRunDone = true, Name = "IVAN", IqRate = 48000, ClusterOn = false,
+            ScpPath = WriteScp(), WinW = 1020, WinH = 740, WaterfallHeight = 150, CheckUpdates = false, UiScale = 1, LogFile = adi,
+        };
+        s.LocalizeMacroNames();
+        var w = new MainWindow(s);
+        w.Show();
+        Run(4);
+        var auto = F<Avalonia.Controls.Primitives.ToggleButton>(w, "_autoBtn");
+        typeof(Avalonia.Controls.Button).GetMethod("OnClick", Bf)!.Invoke(auto, null);
+        Run(1);
+        typeof(MainWindow).GetMethod("SendMacro", Bf)!.Invoke(w, new object[] { 0 });
+        var q = F<HfSunSdr.Morse.AutoQso>(w, "_auto");
+        for (int k = 0; k < 240 && !(q.Step == 4 && q.Sent.ContainsKey(3)); k++) Run(0.5);
+        Run(2.5);
+        Save(w, dir, "pro-auto");
+        Console.WriteLine($"ok proauto step {q.Step}");
+        Environment.Exit(0);
+    }
+
+    public static void ProIcom(string dir, string lang)
+    {
+        Directory.CreateDirectory(dir);
+        Lang.Code = lang;
+        AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+        var s = new AppSettings { Radio = "icom", FirstRunDone = true, MyCall = "IZ0JNY", WinW = 1020, WinH = 740, CheckUpdates = false, UiScale = 1, ClusterOn = false };
+        s.LocalizeMacroNames();
+        var w = new MainWindow(s);
+        w.Show();
+        Run(4);
+        typeof(MainWindow).GetMethod("ShowTab", Bf)!.Invoke(w, new object[] { 1 });
+        Run(4);
+        Save(w, dir, "pro-icom-full");
+        Console.WriteLine("ok proicom");
+        Environment.Exit(0);
+    }
+
     public static void ProContest(string dir, string lang)
     {
         Directory.CreateDirectory(dir);
