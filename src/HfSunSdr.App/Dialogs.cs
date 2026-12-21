@@ -914,7 +914,7 @@ namespace HfSunSdr.App
                 "Offset du transverter en MHz (oscillateur local) : tapez le vôtre, décimales comprises (par exemple 10224, 10223 ou 10223,995). Vraie fréquence = radio + offset",
                 "Смещение трансвертера в МГц (гетеродин): впишите своё, можно с десятыми (например 10224, 10223 или 10223,995). Реальная частота = трансивер + смещение",
                 "Transverter-Offset in MHz (Lokaloszillator): eigenen Wert eintragen, auch mit Nachkommastellen (zum Beispiel 10224, 10223 oder 10223,995). Echte Frequenz = Funkgerät + Offset");
-            string ifTip = Lang.T("IF: la banda della radio con questo transverter: 144 o 432 MHz", "IF: the radio band with this transverter: 144 or 432 MHz", "FI: la banda de la radio con este transverter: 144 o 432 MHz", "FI : la bande de la radio avec ce transverter : 144 ou 432 MHz", "ПЧ: диапазон трансивера с этим трансвертером: 144 или 432 МГц", "ZF: das Band des Funkgeräts mit diesem Transverter: 144 oder 432 MHz");
+            string ifTip = Lang.T("IF: la banda della radio con questo transverter, 2 m o 70 cm. La frequenza esatta dell'IF la dà l'offset (per esempio IF 435 MHz per i 10 GHz: offset 9933)", "IF: the radio band with this transverter, 2 m or 70 cm. The offset gives the exact IF frequency (for example IF 435 MHz for 10 GHz: offset 9933)", "FI: la banda de la radio con este transverter, 2 m o 70 cm. La frecuencia exacta de la FI la da el offset (por ejemplo FI 435 MHz para 10 GHz: offset 9933)", "FI : la bande de la radio avec ce transverter, 2 m ou 70 cm. L'offset donne la fréquence exacte de la FI (par exemple FI 435 MHz pour 10 GHz : offset 9933)", "ПЧ: диапазон трансивера с этим трансвертером, 2 м или 70 см. Точную частоту ПЧ задаёт смещение (например ПЧ 435 МГц для 10 ГГц: смещение 9933)", "ZF: das Band des Funkgeräts mit diesem Transverter, 2 m oder 70 cm. Die genaue ZF-Frequenz ergibt sich aus dem Offset (zum Beispiel ZF 435 MHz für 10 GHz: Offset 9933)");
             foreach (int i in AppSettings.XvtrOrder)
             {
                 int xb = i;
@@ -926,7 +926,8 @@ namespace HfSunSdr.App
                 // cambiando IF, se l'offset era quello suggerito passa al suggerito della nuova IF
                 xvIf[i].SelectionChanged += (_, _) =>
                 {
-                    if (xvIf[xb].SelectedItem is not string it || !int.TryParse(it.Split(' ')[0], out int nf)) return;
+                    if (xvIf[xb].SelectedIndex is not (0 or 1)) return;
+                    int nf = IfList()[xvIf[xb].SelectedIndex];
                     int of = xvIf[xb].Tag is int o ? o : 144;
                     if (of != nf && ParseLo(xvLo[xb].Text, out double cur) && Math.Abs(cur - AppSettings.XvtrSuggested(xb, of)) < 1e-6) xvLo[xb].Text = LoText(AppSettings.XvtrSuggested(xb, nf));
                     xvIf[xb].Tag = nf;
@@ -946,7 +947,7 @@ namespace HfSunSdr.App
                 for (int i = 0; i < xvIf.Length; i++)
                 {
                     int keep = xvIf[i].Tag is int k ? k : 144;
-                    xvIf[i].ItemsSource = ifs.Select(f => f + " MHz").ToArray();
+                    xvIf[i].ItemsSource = ifs.Select(AppSettings.XvtrIfName).ToArray();
                     xvIf[i].SelectedIndex = Math.Max(0, Array.IndexOf(ifs, keep));
                 }
             }
@@ -1316,7 +1317,7 @@ namespace HfSunSdr.App
                     var los = new double[xvLo.Length]; var ifv = new int[xvLo.Length];
                     for (int i = 0; i < xvLo.Length; i++)
                     {
-                        ifv[i] = xvIf[i].SelectedItem is string it && int.TryParse(it.Split(' ')[0], out int f) ? f : 144;
+                        ifv[i] = xvIf[i].SelectedIndex is 0 or 1 ? IfList()[xvIf[i].SelectedIndex] : 144;
                         los[i] = ParseLo(xvLo[i].Text, out double v) ? v : (s.XvtrLo != null && i < s.XvtrLo.Length ? s.XvtrLo[i] : AppSettings.XvtrSuggested(i, ifv[i]));
                     }
                     s.XvtrLo = los; s.XvtrIf = ifv; s.XvtrUse = xvUse.Select(c => c.IsChecked == true).ToArray();

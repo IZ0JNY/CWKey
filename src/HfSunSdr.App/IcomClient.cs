@@ -105,6 +105,10 @@ namespace HfSunSdr.App
             set { long d = value - _xvtr; if (d == 0) return; _xvtr = value; if (FreqA > 0) FreqA += d; if (FreqB > 0) FreqB += d; StateChanged?.Invoke(); }
         }
         private long _xvtr;
+        /// <summary>Byte BCD della frequenza: 6 per l'IC-905 sopra 5,85 GHz e per tutte da 10 GHz in su
+        /// (IC-9700 con il firmware SQ6EMM per i transverter, che dice la frequenza finale, per esempio 10368 MHz).</summary>
+        private int FreqLen(long hz) => (Ic905 && hz > 5_850_000_000L) || (Ic705 && hz >= 10_000_000_000L) ? 6 : 5;
+
         private long Rf(ReadOnlySpan<byte> b) { long hz = CiV.BcdFreq(b); return hz > 0 ? hz + _xvtr : hz; }
         public long FreqB { get; private set; }
         public string Modulation { get; private set; } = "";
@@ -322,7 +326,7 @@ namespace HfSunSdr.App
                 if (!Ic7300) Send(0x07, 0xD2);
                 if (Is7760 && !Trx && tick % 4 == 0) Send(0x07, 0xC2);
                 if (tick % 4 == 0) { Send(0x04); Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split || Is7760) Send(0x1C, 0x03); }
-                if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (scope) Send(0x27, 0x11, 0x01); }
+                if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (scope) Send(0x27, 0x11, 0x01); if (Ic705) Send(0x16, 0x47); }
                 tick++;
                 await Task.Delay(250, ct);
                 if ((DateTime.UtcNow - _lastRx).TotalSeconds > 6) throw new Exception(Lang.T("la radio non risponde più sulla porta COM", "the radio stopped answering on the COM port", "la radio ha dejado de responder en el puerto COM", "la radio ne répond plus sur le port COM", "трансивер перестал отвечать на COM-порту", "das Funkgerät antwortet nicht mehr am COM-Port"));
@@ -376,7 +380,7 @@ namespace HfSunSdr.App
                         {
                             Send(0x03);
                             if (tick % 4 == 0) { Send(0x04); Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split) Send(0x1C, 0x03); }
-                            if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); }
+                            if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (Ic705) Send(0x16, 0x47); }
                             tick++;
                             await Task.Delay(250, ct);
                             if ((DateTime.UtcNow - _lastRx).TotalSeconds > 6) throw new Exception(Lang.T("la radio non risponde più in rete", "the radio stopped answering on the network", "la radio ha dejado de responder en la red", "la radio ne répond plus sur le réseau", "трансивер перестал отвечать в сети", "das Funkgerät antwortet nicht mehr im Netzwerk"));
@@ -468,7 +472,7 @@ namespace HfSunSdr.App
                 case 0x03:
                     // la frequenza «di lavoro» è quella della banda selezionata: con il Sub selezionato non è il VFO A (Main)
                     if (_subSel || Is7760 && _mainKnown) break;
-                    if (f.Data.Length >= 5) { long hz = Rf(f.Data.AsSpan(0, Ic905 && f.Data.Length >= 6 ? 6 : 5)); if (hz > 0 && hz != FreqA) { _aBefore = FreqA; _aChangedAt = DateTime.UtcNow; FreqA = hz; changed = true; } }
+                    if (f.Data.Length >= 5) { long hz = Rf(f.Data.AsSpan(0, Ic705 && f.Data.Length >= 6 ? 6 : 5)); if (hz > 0 && hz != FreqA) { _aBefore = FreqA; _aChangedAt = DateTime.UtcNow; FreqA = hz; changed = true; } }
                     break;
                 case 0x01:
                 case 0x04:
@@ -491,7 +495,7 @@ namespace HfSunSdr.App
                     else if (f.Sub == 0x03 && f.Data.Length >= 6)
                     {
                         // frequenza di trasmissione: in split è la riga rossa, qualunque sia la banda o il VFO che la radio usa per trasmettere
-                        long hz = Rf(f.Data.AsSpan(1, Ic905 && f.Data.Length >= 7 ? 6 : 5));
+                        long hz = Rf(f.Data.AsSpan(1, Ic705 && f.Data.Length >= 7 ? 6 : 5));
                         if (hz > 0)
                         {
                             if (!_txKnown || hz != _txHz) Trace?.Invoke($"{M}: split, TX su {hz} Hz (1C 03); banda Sub (25 01) {_subHz} Hz");
@@ -499,6 +503,13 @@ namespace HfSunSdr.App
                             System.Threading.Interlocked.Exchange(ref _txSeenTick, Environment.TickCount64);
                             if (Split && hz != FreqB) { FreqB = hz; changed = true; }
                         }
+                    }
+                    break;
+                case 0x16:
+                    if (f.Data.Length >= 2 && f.Data[0] == 0x47 && f.Data[1] <= 2)
+                    {
+                        if (f.Data[1] != _bkIn) Trace?.Invoke($"{M}: break-in {f.Data[1] switch { 0 => "spento", 1 => "semi", _ => "full" }}");
+                        _bkIn = f.Data[1];
                     }
                     break;
                 case 0x14:
@@ -513,7 +524,7 @@ namespace HfSunSdr.App
                 case 0x25:
                     if (f.Data.Length >= 6)
                     {
-                        long hz = Rf(f.Data.AsSpan(1, Ic905 && f.Data.Length >= 7 ? 6 : 5));
+                        long hz = Rf(f.Data.AsSpan(1, Ic705 && f.Data.Length >= 7 ? 6 : 5));
                         if (hz > 0)
                         {
                             if (f.Data[0] == 0x01)
@@ -550,7 +561,7 @@ namespace HfSunSdr.App
             long show = hz; hz -= _xvtr;
             if (hz <= 0) return Task.FromResult(false);
             if (Is7760) { var d = new byte[6]; d[0] = 0x00; Array.Copy(CiV.FreqBcd(hz), 0, d, 1, 5); Send(0x25, d); }   // banda Main
-            else Send(0x05, CiV.FreqBcd(hz, Ic905 && hz > 5_850_000_000L ? 6 : 5));
+            else Send(0x05, CiV.FreqBcd(hz, FreqLen(hz)));
             FreqA = show;
             return Task.FromResult(Linked);
         }
@@ -560,7 +571,7 @@ namespace HfSunSdr.App
         {
             long show = hz; hz -= _xvtr;
             if (hz <= 0) return Task.FromResult(false);
-            int fl = Ic905 && hz > 5_850_000_000L ? 6 : 5;
+            int fl = FreqLen(hz);
             var d = new byte[1 + fl]; d[0] = 0x01; Array.Copy(CiV.FreqBcd(hz, fl), 0, d, 1, fl);
             Send(0x25, d);
             FreqB = show;
@@ -692,6 +703,8 @@ public Task<bool> SetModulationAsync(string mode)
         // ---------------------------------------------------------------- macro CW (comando 17)
 
         private CancellationTokenSource? _cwCts;
+        /// <summary>Break-in della radio (16 47): 0 spento, 1 semi, 2 full, -1 non ancora letto.</summary>
+        private int _bkIn = -1;
         private readonly object _cwLock = new();
         private DateTime _cwEnd = DateTime.MinValue;
 
@@ -718,6 +731,14 @@ public Task<bool> SetModulationAsync(string mode)
                 foreach (var c in chunks) total += Units(c) * unitMs;
                 _cwEnd = start.AddMilliseconds(total);
             }
+            // IC-705/905/9700: con il break-in spento la radio prende il testo ma non va in trasmissione (IC-9700 di DL5FCW):
+            // si accende il semi break-in, come se lo facesse l'operatore
+            if (Ic705 && _bkIn == 0)
+            {
+                Send(0x16, 0x47, 0x01); _bkIn = 1;
+                Write(Lang.T($"{M}: break-in spento, acceso il semi break-in (BK-IN) per trasmettere il CW", $"{M}: break-in was off, semi break-in (BK-IN) turned on to send CW", $"{M}: break-in apagado, activado el semi break-in (BK-IN) para transmitir CW", $"{M} : break-in coupé, semi break-in (BK-IN) activé pour émettre le CW", $"{M}: break-in был выключен, включён полу-break-in (BK-IN) для передачи CW", $"{M}: Break-in war aus, Semi-Break-in (BK-IN) eingeschaltet, um CW zu senden"));
+            }
+            Trace?.Invoke($"{M}: CW con il comando 17, break-in {(_bkIn switch { 0 => "spento", 1 => "semi", 2 => "full", _ => "?" })}, {chunks.Count} pezzi");
             foreach (var c in chunks) Send(0x17, System.Text.Encoding.ASCII.GetBytes(c));
             _ = Task.Run(async () =>
             {

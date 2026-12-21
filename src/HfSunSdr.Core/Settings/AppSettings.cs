@@ -102,10 +102,12 @@ namespace HfSunSdr.Settings
             return b == "2m" || b == "70cm";
         }
         public long XvtrIfHz => XvtrIfMHz * 1_000_000L;
+        /// <summary>Nome della banda IF come lo vede l'utente: «2m» (144) o «70cm» (432); la frequenza esatta la dà l'offset.</summary>
+        public static string XvtrIfName(int ifMHz) => ifMHz >= 400 ? "70cm" : "2m";
         /// <summary>Offset in uso, in Hz (0 = tasto XVTR spento).</summary>
         public long XvtrOffsetHz => XvtrOn && XvtrLoMHz > 0 && XvtrLoMHz < 300000 ? (long)Math.Round(XvtrLoMHz * 1e6) : 0;
         /// <summary>Testo dell'offset, per esempio «10223,995 MHz (IF 144)».</summary>
-        public string XvtrLabel => $"{XvtrBandNames[Xb]} +{XvtrLoMHz.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)} MHz (IF {XvtrIfMHz})";
+        public string XvtrLabel => $"{XvtrBandNames[Xb]} +{XvtrLoMHz.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)} MHz (IF {XvtrIfName(XvtrIfMHz)})";
         /// <summary>Radio con IQ o TCI: non il FTDX10.</summary>
         public bool IsTciRadio => !IsFlex && !IsIcom && !IsFtdx10;
         /// <summary>La porta CAT per l'amplificatore lavora solo con la radio MB1 scelta e la porta accesa.</summary>
