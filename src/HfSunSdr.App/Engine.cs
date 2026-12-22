@@ -408,6 +408,20 @@ namespace HfSunSdr.App
 
                 if (suppress && !Receiver.DecodeSuppressed)
                 {
+                    // Commit remaining RX text before suppressing decoding.
+                    if (DeepActive && Receiver.Deep is { } deepBeforeTx)
+                    {
+                        try
+                        {
+                            deepBeforeTx.Flush();
+                        }
+                        catch (Exception ex)
+                        {
+                            LogToFile(
+                                $"DeepCW TX boundary flush failed: {ex.Message}");
+                        }
+                    }
+
                     Pending = ("",
                         System.Array.Empty<HfSunSdr.Dsp.DeepCwChar>());
                 }
