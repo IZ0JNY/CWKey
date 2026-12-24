@@ -6,13 +6,14 @@ Ivan De Cesaris IZ0JNY · 24 dicembre 2026 · versione 1.0, di prova
 
 ![La finestra di CWK Aurora](manual/aurora/it/on4khg.png)
 
-L'immagine è il programma vero che legge una registrazione vera di ON4KHG via aurora. La registrazione è stata fatta ascoltare al programma, quindi la radio e la frequenza in alto sono simulate.
+L'immagine è il programma vero dopo aver letto una registrazione vera di ON4KHG via aurora, aperta con **Apri file**.
 
 ## In breve
 
 - Mike GD6ICR ha chiesto un decoder per il CW via aurora, dove la nota non è un tono ma un soffio. Questo programma è la mia risposta.
 - I decoder CW normali ascoltano con un filtro stretto. Sull'aurora prendono solo una piccola parte del segnale, e quella parte sale e scende a caso. CWK Aurora invece **somma la potenza su tutta la larghezza del soffio**.
-- Su due registrazioni dal vivo via aurora i decoder normali non leggono niente di utile. CWK Aurora legge una parte del testo: rapporti, locatori e quasi tutti e due i nominativi. **Non legge tutto**, e questo documento mostra anche gli errori.
+- Su due registrazioni dal vivo via aurora i decoder normali non leggono niente di utile. CWK Aurora legge una parte del testo: il rapporto, pezzi dei locatori e quasi tutti e due i nominativi. **Non legge tutto**, e questo documento mostra anche gli errori.
+- Legge dal vivo dalla radio, e legge anche **registrazioni MP3 e WAV** senza nessuna radio.
 - È un programma piccolo e separato, per Windows e per gli Icom **IC-705, IC-905 e IC-9700**.
 - È una versione di prova. Non è pubblicata, ed è stata provata con radio simulate, non ancora con una vera.
 
@@ -21,7 +22,8 @@ L'immagine è il programma vero che legge una registrazione vera di ON4KHG via a
 ## 1. Cosa serve
 
 - Un PC con Windows a 64 bit.
-- Un IC-705, IC-905 o IC-9700, collegato con il cavo USB o in rete (Wi-Fi o LAN).
+- Per leggere una registrazione, nient'altro: vai al capitolo 5.
+- Per leggere dal vivo, un IC-705, IC-905 o IC-9700, collegato con il cavo USB o in rete (Wi-Fi o LAN).
 - Per il cavo USB, lo **USB Driver** della tua radio dal sito Icom. Va installato prima di collegare il cavo.
 
 Il programma c'è in due forme: un installatore (**CWK-Aurora-Setup.exe**) e uno zip con il solo file **CWK-Aurora.exe**, che parte senza installare niente. Ha una cartella sua e impostazioni sue, quindi non tocca CWK né le sue impostazioni.
@@ -68,13 +70,22 @@ La porta COM la può usare un solo programma alla volta. Chiudi prima gli altri 
 
 Il testo arriva circa **3 secondi dopo** il segnale, perché il programma aspetta di confrontare le due letture. Una lettera bianca è più affidabile, ma non è garantita.
 
-## 5. Trasmettere
+## 5. Leggere una registrazione
+
+1. Premi **Apri file** e scegli un file **MP3** o **WAV**. La radio non serve. Se è collegata, il programma la scollega.
+2. Il file viene letto circa 10 volte più in fretta del vero: per mezzo minuto di registrazione servono 3 o 4 secondi. Non si sente nessun suono.
+3. Il testo comincia su una riga nuova, così puoi aprire più file uno dopo l'altro e confrontarli. In alto c'è il nome del file, in basso a sinistra i secondi già letti.
+4. Per provare un'altra larghezza, cambia **Banda** e riapri il file.
+
+Lo stesso file con le stesse impostazioni dà sempre lo stesso testo. La stessa registrazione convertita in un altro formato può cambiare qualche lettera, perché il segnale è al limite.
+
+## 6. Trasmettere
 
 Scrivi il testo nella riga in basso e premi **Invio**. Lo trasmette il keyer della radio, alla velocità indicata in WPM. **Stop**, o il tasto **Esc** in quella riga, lo ferma. Se nella radio il break-in è spento, il programma accende il semi break-in, perché altrimenti la radio non trasmette.
 
 # Parte 2. Perché funziona così
 
-## 6. Il problema: il tono non c'è
+## 7. Il problema: il tono non c'è
 
 Nel CW normale la nota è una riga sottile. Il decoder ci mette sopra un filtro stretto, e tutto quello che sta fuori è rumore da buttare. Dopo l'aurora lo stesso segnale è sparso su centinaia di hertz, forse più di 1 kHz a 144 MHz, e si sente come un soffio che si accende e si spegne.
 
@@ -87,7 +98,7 @@ Un filtro stretto su questo soffio ha due problemi:
 
 Questo è un pezzo vero della registrazione di ON4KHG. La riga arancione è quello che sente un filtro stretto: il Morse non si vede. La riga blu è lo stesso momento con la potenza sommata sulla banda, e a occhio si legge N J O 1 0.
 
-## 7. L'idea: sommare la potenza, non rifare il tono
+## 8. L'idea: sommare la potenza, non rifare il tono
 
 Viene voglia di ricostruire la nota originale. Non può funzionare: ogni fettina del soffio ha una fase casuale, quindi sommandole non si ottiene un tono, si cancellano tra loro. **La potenza non ha fase**, quindi si può sempre sommare.
 
@@ -95,7 +106,7 @@ E diventa anche più stabile. Una fettina da sola sale e scende molto. Tante fet
 
 ![Dall'audio al testo](manual/aurora/it/fig-flow.svg)
 
-## 8. Passo per passo
+## 9. Passo per passo
 
 1. **Fette corte.** L'audio viene tagliato in fette da 16 ms, una ogni 5 ms. Sono abbastanza corte da vedere i punti, e ogni riga di frequenza è larga 62,5 Hz.
 2. **Ogni riga ha il suo rumore.** Il rumore di ogni riga si misura dai suoi valori bassi negli ultimi 6 secondi, cioè quando il tasto è su. Ogni riga viene divisa per il suo rumore, così una riga rumorosa non domina.
@@ -105,7 +116,7 @@ E diventa anche più stabile. Una fettina da sola sale e scende molto. Tante fet
 6. **Media su mezzo punto.** Ho provato da 0,3 a 0,5 punti: 0,5 è la migliore. Il risultato è l'inviluppo, la riga blu qui sopra.
 7. **Una soglia più bassa.** Con la potenza sommata la differenza tra tasto giù e tasto su è piccola. La soglia del decoder normale si aprirebbe di rado, quindi qui è più bassa e segue la larghezza della banda.
 
-## 9. Due letture, un testo
+## 10. Due letture, un testo
 
 L'inviluppo viene letto in due modi:
 
@@ -116,7 +127,7 @@ Al simulatore andava meglio il decoder classico. Sulle registrazioni vere andava
 
 Le due letture non si vedono separate. Un testo solo è più comodo in radio, e le lettere grigie dicono già dove stare attenti.
 
-## 10. Cosa è andato storto
+## 11. Cosa è andato storto
 
 - **La prima banda automatica sbagliava sui segnali veri.** Al simulatore funzionava, ma un filtro stretto della radio, i colpi e il quasi silenzio all'inizio la confondevano.
 - **La banda saltava a metà messaggio**, e proprio lì si perdevano le lettere. Adesso cambia solo se quella nuova è chiaramente migliore.
@@ -125,7 +136,7 @@ Le due letture non si vedono separate. Un testo solo è più comodo in radio, e 
 
 # Parte 3. Cosa è stato misurato
 
-## 11. Le due registrazioni dal vivo
+## 12. Le due registrazioni dal vivo
 
 Sono due QSO veri via aurora, registrati da IC8FAX. In una trasmette ON4KHG, nell'altra DF6NA. In tutte e due il filtro della radio era largo solo circa 600 Hz, e il segnale stava sul bordo basso, in parte tagliato.
 
@@ -135,20 +146,20 @@ Sono due QSO veri via aurora, registrati da IC8FAX. In una trasmette ON4KHG, nel
 
 | | Testo |
 |---|---|
-| Programma | `LFAXIC8RWUDEONWKHG5052AINJO10XOJO10OT` |
+| Programma | `ZFAXIC8R ADONWKHG5152AINJZ10XOJO10` |
 | Letto a occhio | IC8FAX ? DE ON4KHG 52A ? JO10XO JO10XO |
 
-- **Giusto nel testo del programma:** FAX, IC8, DE ON, KHG, 52A, JO10XO una volta intero.
-- **Sbagliato:** il 4 di ON4KHG esce come W, e il secondo locatore finisce in OT invece di XO.
+- **Giusto nel testo del programma:** FAX, IC8, ON, KHG, 52A e gran parte del locatore, 10XO la prima volta e JO10 la seconda.
+- **Sbagliato:** DE esce come AD, il 4 di ON4KHG come W, il primo locatore ha una Z al posto della O e il secondo perde le ultime due lettere.
 
 ### DF6NA, 24 secondi
 
 | | Testo |
 |---|---|
-| Programma | `F 8F1DF6N1E R5152AJN 9 BBK` |
+| Programma | `F 8F1DF6N1E R5152AMN 9 KBK` |
 | Letto a occhio | IC8FAX ? DF6NA UR 52A 52A JN49XS BK |
 
-- **Giusto nel testo del programma:** DF6N, 52A una volta, JN, BK.
+- **Giusto nel testo del programma:** DF6N, 52A una volta, BK.
 - **Sbagliato:** l'ultima lettera del nominativo esce come 1, UR come E R, e il locatore è quasi tutto perso.
 
 ![DF6NA nel programma](manual/aurora/it/df6na.png)
@@ -175,7 +186,7 @@ Ogni registrazione è stata letta 8 volte, con piccole modifiche innocue come un
 
 Tutte e tre le colonne usano già la potenza sommata. In nessuna delle 16 letture il testo unico è andato peggio del migliore degli altri due, ma il guadagno è piccolo. Resta sbagliata tra un quinto e metà delle lettere.
 
-## 12. Al simulatore
+## 13. Al simulatore
 
 Ho fatto anche un simulatore: Morse che accende e spegne un soffio casuale della larghezza voluta, più rumore bianco, attraverso il filtro di una radio.
 
@@ -196,13 +207,13 @@ Ho fatto anche un simulatore: Morse che accende e spegne un soffio casuale della
 
 Il simulatore è più gentile della realtà. Non ha un filtro stretto che taglia il segnale, non ha colpi e la manipolazione è solo un po' irregolare, quindi **le registrazioni vere contano più di questi numeri**.
 
-## 13. Cosa manca ancora
+## 14. Cosa manca ancora
 
 - **Registrazioni indipendenti.** Il programma è stato regolato su queste stesse due registrazioni. Solo altre, nuove, possono dire davvero quanto vale.
 - **Una radio vera.** Il cavo USB con tutti e tre i modelli, la rete con l'IC-9700 e la trasmissione sono stati provati solo con radio simulate.
 - **FAI.** È simile all'aurora, quindi lo stesso metodo probabilmente va bene, ma non è ancora stato provato.
 
-## 14. Come aiutare
+## 15. Come aiutare
 
 La cosa più utile è una registrazione di un segnale aurorale vero, anche debole:
 
@@ -211,13 +222,14 @@ La cosa più utile è una registrazione di un segnale aurorale vero, anche debol
 - i **nominativi, i rapporti e i locatori** dal log, così il testo si può controllare davvero
 - data, frequenza e radio
 
-Nel programma, il tasto **● Rec** salva l'ultimo minuto nel formato giusto.
+Una registrazione la puoi controllare prima tu con **Apri file**. Quando ascolti dal vivo, il tasto **● Rec** salva l'ultimo minuto nel formato giusto.
 
-## 15. Ringraziamenti
+## 16. Ringraziamenti
 
 - **Ivan De Cesaris IZ0JNY**: il programma.
 - **Mike GD6ICR** ha chiesto questo decoder. La finestra adesso mostra "in collaborazione con Mike GD6ICR": è una mia proposta, e la scritta resta solo se Mike è d'accordo.
 - **IC8FAX**: le due registrazioni via aurora.
 - **DeepCW** di e04 (licenza MIT), la rete neurale della seconda lettura.
+- **NLayer** di Mark Heath e Andrew Ward (licenza MIT), per leggere i file MP3.
 - **wfview**, di Elliott Liggett W6EL e Phil Taylor M0VSE, per il protocollo di rete Icom.
 - Alcune parti vengono da CWK e da IP-TRX-CTRL di Costantino Cerrotta IC8TEM. CWK Aurora è software libero con licenza GPL-3.0.

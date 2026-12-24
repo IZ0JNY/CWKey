@@ -7,12 +7,14 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using HfSunSdr.App;
 using HfSunSdr.Dsp;
@@ -59,14 +61,16 @@ namespace HfSunSdr.Aurora
             // riga 1: collegamento, frequenza, velocità
             _connect = B(Lang.T("Collega", "Connect"), Blue);
             _connect.Click += (_, _) => ToggleConnection();
-            _freq = T("", null, 18); _freq.FontFamily = Mono;
+            _freq = T("", null, 18); _freq.FontFamily = Mono; _freq.MaxWidth = 330; _freq.TextTrimming = TextTrimming.CharacterEllipsis;
             _speed = T("", Band, 14); _speed.FontFamily = Mono;
+            var file = B(Lang.T("Apri file", "Open file")); file.Click += async (_, _) => await ChooseFile();
+            ToolTip.SetTip(file, Lang.T("Legge una registrazione MP3 o WAV, senza radio", "Reads an MP3 or WAV recording, without a radio"));
             var rec = B("● Rec"); rec.Click += (_, _) => SaveRecording();
             ToolTip.SetTip(rec, Lang.T("Salva l'ultimo minuto di audio in un file WAV (Documenti)", "Save the last minute of audio to a WAV file (Documents)"));
             var clear = B(Lang.T("✕ Pulisci", "✕ Clear")); clear.Click += (_, _) => { _text.Clear(); Render(); _wf.ClearChars(); };
             var set = B("⚙"); set.Click += async (_, _) => { if (await new SettingsWindow(_s).ShowDialog<bool>(this) && Engine.Radio != null) { Engine.Connect(); } };
             var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { _connect, _freq, _speed } };
-            var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { rec, clear, set } };
+            var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { file, rec, clear, set } };
             DockPanel.SetDock(right, Dock.Right);
             var top = new DockPanel { LastChildFill = true, Margin = new Thickness(8, 6), Children = { right, left } };
 
@@ -123,6 +127,30 @@ namespace HfSunSdr.Aurora
             Status();
         }
 
+        private async Task ChooseFile()
+        {
+            var f = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = Lang.T("Apri una registrazione", "Open a recording"),
+                FileTypeFilter = new[] { new FilePickerFileType("MP3, WAV") { Patterns = new[] { "*.mp3", "*.wav", "*.MP3", "*.WAV" } } },
+            });
+            if (f.Count > 0 && f[0].TryGetLocalPath() is { } path) await OpenFile(path);
+        }
+
+        /// <summary>Legge una registrazione; il testo comincia su una riga nuova.</summary>
+        public async Task OpenFile(string path)
+        {
+            _echo.Text = "";
+            try
+            {
+                var x = await Task.Run(() => AudioFile.Read(path));      // se non si legge, la radio resta collegata
+                if (_text.Count > 0) { _text.Add(new AuroraChar("\n", true, 0)); Render(); }
+                await Engine.ReadFileAsync(Path.GetFileName(path), x);
+            }
+            catch (Exception ex) { _echo.Text = $"{Path.GetFileName(path)}: {ex.Message}"; }
+            Status();
+        }
+
         private void Send()
         {
             if (SendText(_tx.Text ?? "")) _tx.Text = "";
@@ -171,6 +199,10 @@ namespace HfSunSdr.Aurora
             if (++_ticks % 6 == 0) Status();
         }
 
+        /// <summary>Il testo e l'ultimo messaggio, per le prove.</summary>
+        public string PlainText => string.Concat(_text.ConvertAll(c => c.Text));
+        public string Message => _echo.Text ?? "";
+
         /// <summary>Lettere sicure in bianco, dubbie in grigio.</summary>
         private void Render()
         {
@@ -191,11 +223,12 @@ namespace HfSunSdr.Aurora
             var d = Engine.Detector;
             _connect.Content = r == null ? Lang.T("Collega", "Connect") : Lang.T("Scollega", "Disconnect");
             _connect.Background = r == null ? Blue : Dark;
-            _freq.Text = r is { Ready: true } ? (r.FreqA / 1000.0).ToString("0.00", CultureInfo.InvariantCulture) + " " + r.Modulation.ToUpperInvariant() : AuroraSettings.RadioNames[_s.RadioIndex];
-            _speed.Text = r != null && d.SignalPresent ? $"{d.Decoder.Wpm:0} WPM" : "";
+            bool file = r == null && Engine.FileName.Length > 0;
+            _freq.Text = file ? Engine.FileName : r is { Ready: true } ? (r.FreqA / 1000.0).ToString("0.00", CultureInfo.InvariantCulture) + " " + r.Modulation.ToUpperInvariant() : AuroraSettings.RadioNames[_s.RadioIndex];
+            _speed.Text = (r != null || file) && d.SignalPresent ? $"{d.Decoder.Wpm:0} WPM" : "";
             _bandInfo.Text = d.SignalPresent || _s.BandHz > 0 ? $"{d.BandLoHz:0}-{d.BandHiHz:0} Hz" : "";
-            _status.Text = r == null ? Lang.T("Non collegato", "Not connected") : r.Ready ? "● " + r.Device : r.Status;
-            _status.Foreground = r is { Ready: true } ? Green : Soft;
+            _status.Text = file ? $"● File {Engine.FileAt:0} / {Engine.FileLength:0} s" : r == null ? Lang.T("Non collegato", "Not connected") : r.Ready ? "● " + r.Device : r.Status;
+            _status.Foreground = file || r is { Ready: true } ? Green : Soft;
         }
     }
 }

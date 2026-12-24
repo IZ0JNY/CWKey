@@ -70,3 +70,4 @@ jobs:
           git add -A -f esito-aurora test/CWK-Aurora.zip test/CWK-Aurora-Setup.exe
           git commit -m "CWK Aurora: zip, installer e prova dalla macchina Windows [skip ci]"
           for i in 1 2 3; do git pull --rebase origin claude/project-thread-uv2h8d && git push origin HEAD:claude/project-thread-uv2h8d && break; sleep 5; done
+# 2: Apri file (MP3, WAV)

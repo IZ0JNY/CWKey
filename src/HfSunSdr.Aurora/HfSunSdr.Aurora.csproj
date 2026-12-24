@@ -25,6 +25,8 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.3" />
     <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+    <!-- lettura dei file MP3 (MIT, tutto in C#): solo per «Apri file» -->
+    <PackageReference Include="NLayer" Version="3.1.1" />
   </ItemGroup>
   <!-- gli stessi file di CWK, non copie: una correzione vale per tutti e due -->
   <ItemGroup>

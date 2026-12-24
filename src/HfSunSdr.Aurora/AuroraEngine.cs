@@ -5,6 +5,9 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
 using HfSunSdr.App;
 using HfSunSdr.Dsp;
 using HfSunSdr.Rig;
@@ -51,6 +54,38 @@ namespace HfSunSdr.Aurora
             Spectrum.Row += r => { if (Rows.Count < 128) Rows.Enqueue(((float[])(Spectrum.WideRow ?? r).Clone(), (double)_samples / Rate)); };
         }
 
+        // ---- registrazione da file, al posto della radio
+        /// <summary>Quante volte più in fretta del vero si legge una registrazione.</summary>
+        public const int FileSpeed = 10;
+        private CancellationTokenSource? _file;
+        /// <summary>Nome del file aperto (vuoto = nessuno), secondi già letti e durata.</summary>
+        public string FileName { get; private set; } = "";
+        public double FileAt { get; private set; }
+        public double FileLength { get; private set; }
+
+        /// <summary>Legge una registrazione (<see cref="AudioFile"/>): la radio si scollega, il testo esce come da un segnale vivo. Finisce quando il file è finito.</summary>
+        public async Task ReadFileAsync(string name, float[] x)
+        {
+            Disconnect();
+            var cts = _file = new CancellationTokenSource();
+            FileName = name; FileAt = 0; FileLength = (double)x.Length / Rate;
+            _reset = true;
+            await Task.Run(async () =>
+            {
+                const int block = Rate / 50;
+                var sw = Stopwatch.StartNew();
+                for (int i = 0; i < x.Length && !cts.IsCancellationRequested; i += block)
+                {
+                    int n = Math.Min(block, x.Length - i);
+                    OnAudio(x[i..(i + n)], n, Rate);
+                    FileAt = (double)(i + n) / Rate;
+                    double ahead = FileAt * 1000 / FileSpeed - sw.ElapsedMilliseconds;
+                    if (ahead > 15) await Task.Delay((int)ahead);
+                }
+                if (!cts.IsCancellationRequested) lock (_audio) Reader.Flush();   // le ultime lettere, che dal vivo aspettano altro audio
+            });
+        }
+
         public void Connect()
         {
             Disconnect();
@@ -67,14 +102,20 @@ namespace HfSunSdr.Aurora
             r.Start();
         }
 
+        /// <summary>Scollega la radio e chiude il file, se ce n'è uno.</summary>
         public void Disconnect()
         {
+            _file?.Cancel(); _file = null; FileName = "";
             var r = Radio;
             Radio = null;
             r?.Dispose();
         }
 
-        private void OnAudio(float[] x, int count, int rate)
+        private readonly object _audio = new();
+
+        private void OnAudio(float[] x, int count, int rate) { lock (_audio) Process(x, count, rate); }
+
+        private void Process(float[] x, int count, int rate)
         {
             float[] y;
             if (rate == Rate) y = count == x.Length ? x : x[..count];
@@ -87,7 +128,7 @@ namespace HfSunSdr.Aurora
             lock (_rec) foreach (float v in y) { _rec[_recPos] = v; _recPos = (_recPos + 1) % _rec.Length; }
             Spectrum.Process(y, y.Length);
             if (Radio?.Trx == true) return;              // in trasmissione l'audio non è quello della banda
-            if (_reset) { _reset = false; Detector.Reset(); Reader.Reset(); }
+            if (_reset) { _reset = false; Detector.Reset(); Reader.Restart(); }
             Detector.Process(y, y.Length);
         }
 

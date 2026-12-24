@@ -17,6 +17,8 @@ using HfSunSdr.Rig;
 
 // AuroraShot sim usb|net uscita.png secondi porta radio: il collegamento Icom vero con la radio simulata (fake905.py, fakenet.py)
 if (args[0] == "sim") { Sim(args); Environment.Exit(0); }
+// AuroraShot apri uscita.png lingua file [file…]: «Apri file» senza radio
+if (args[0] == "apri") { Open(args); Environment.Exit(0); }
 var (x, rate) = WavFile.ReadMono(args[0]);
 double tail = args.Length > 2 ? double.Parse(args[2], CultureInfo.InvariantCulture) : 4;
 AuroraSettings.FileOverride = Path.Combine(Path.GetTempPath(), "aurora-shot.json");
@@ -51,6 +53,24 @@ var sn = new SettingsWindow(new AuroraSettings { Net = true, Host = "192.168.1.5
 Big(sn, new Size(420, 0)); sn.SizeToContent = SizeToContent.Height; sn.Show(); Run(0.6);
 Save(sn, Path.ChangeExtension(args[1], null) + "-rete.png");
 Environment.Exit(0);
+
+void Open(string[] a)
+{
+    AuroraSettings.FileOverride = Path.Combine(Path.GetTempPath(), $"aurora-open-{Environment.ProcessId}.json");
+    AppBuilder.Configure<AuroraApp>().UseSkia().WithInterFont().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+    Lang.Code = a[2];
+    var m = new MainWindow(new AuroraSettings());
+    Big(m); m.Show();
+    foreach (var f in a[3..])
+    {
+        var clock = Stopwatch.StartNew();
+        var t = m.OpenFile(f);
+        while (!t.IsCompleted) Run(0.2);
+        Run(0.5);
+        Console.WriteLine($"{Path.GetFileName(f)} [{clock.Elapsed.TotalSeconds:0.0} s, file {m.Engine.FileLength:0.0} s]\n{m.PlainText}\n{m.Message}");
+    }
+    Save(m, a[1]);
+}
 
 void Sim(string[] a)
 {

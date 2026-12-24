@@ -51,7 +51,7 @@ namespace HfSunSdr.Dsp
         private bool _wasDown;
         private long _downAt = -1, _upAt;
         private double _prevEnv = 1;
-        private readonly Random _rnd = new(1);
+        private Random _rnd = new(1);
 
         private readonly record struct Token(string Text, long Start, long End, double Conf, bool Deep);
         private readonly List<Token> _classic = new();
@@ -70,6 +70,9 @@ namespace HfSunSdr.Dsp
             _det.Rewound += t => { Run(true); Reset(); _origin = t; };
             _det.Decoder.Text += OnClassic;
         }
+
+        /// <summary>Come appena acceso: la stessa registrazione dà sempre lo stesso testo.</summary>
+        public void Restart() { _rnd = new Random(1); _origin = 0; Reset(); }
 
         public void Reset()
         {
