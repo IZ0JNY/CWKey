@@ -69,7 +69,7 @@ namespace HfSunSdr.Dsp
                 Array.Copy(x, same, count);
                 return same;
             }
-            var res = new List<float>(count * _out / _in + 4);
+            var res = new List<float>((int)((long)count * _out / _in) + 4);
             bool down = _in > _out;
             var c = new float[count + 1];
             c[0] = _last;

@@ -21,7 +21,7 @@ var (x, rate) = WavFile.ReadMono(args[0]);
 double tail = args.Length > 2 ? double.Parse(args[2], CultureInfo.InvariantCulture) : 4;
 AuroraSettings.FileOverride = Path.Combine(Path.GetTempPath(), "aurora-shot.json");
 AppBuilder.Configure<AuroraApp>().UseSkia().WithInterFont().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
-Lang.Code = "it";
+Lang.Code = args.Length > 3 ? args[3] : "it";
 var w = new MainWindow(new AuroraSettings());
 w.Engine.RadioFactory = () => new FileRadio(x, rate);
 Big(w);
@@ -47,6 +47,9 @@ Save(w, args[1]);
 var sw = new SettingsWindow(new AuroraSettings());
 Big(sw, new Size(420, 0)); sw.SizeToContent = SizeToContent.Height; sw.Show(); Run(0.6);
 Save(sw, Path.ChangeExtension(args[1], null) + "-collegamento.png");
+var sn = new SettingsWindow(new AuroraSettings { Net = true, Host = "192.168.1.50", User = "user", Password = "password" });
+Big(sn, new Size(420, 0)); sn.SizeToContent = SizeToContent.Height; sn.Show(); Run(0.6);
+Save(sn, Path.ChangeExtension(args[1], null) + "-rete.png");
 Environment.Exit(0);
 
 void Sim(string[] a)
