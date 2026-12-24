@@ -122,12 +122,22 @@ namespace HfSunSdr.Cli
         /// <summary>decode file.wav --aurora [--manual 500] [--center 1000]: la registrazione col decodificatore AURORA.</summary>
         private static int DecodeAurora(float[] x, int rate, Dictionary<string, string> o)
         {
-            var det = new AuroraDetector { ManualWidthHz = D(o, "manual", 0), ManualCenterHz = D(o, "center", double.NaN) };
+            var det = BenchAurora.Make(o);
+            det.ManualCenterHz = D(o, "center", double.NaN);
             det.Decoder.FixedWpm = (int)D(o, "wpm", 0);
             det.Decoder.Text += s => Console.Write(s);
+            var env = new List<double>();
+            det.Envelope += env.Add;
+            // --keys: il tasto come lo vede il decodificatore, un segno ogni 15 ms, per leggere a occhio
+            var keys = new StringBuilder();
+            int nk = 0;
+            det.Envelope += _ => { if (nk++ % 3 == 0) keys.Append(det.Decoder.KeyDown ? '#' : '.'); if (nk % 600 == 0) Console.Error.WriteLine($"[{nk / 200} s: banda {det.BandLoHz:0}-{det.BandHiHz:0} Hz, {det.Decoder.Wpm:0} WPM, picco/rumore {det.Decoder.SnrDb:0.0} dB, soglia {20 * Math.Log10(det.Decoder.MinPeakToNoise):0.0} dB]"); };
             var y = rate == AuroraDetector.Rate ? x : new StreamResampler(rate, AuroraDetector.Rate).Process(x, x.Length);
             det.Process(y, y.Length);
             Console.WriteLine();
+            if (o.ContainsKey("keys")) for (int i = 0; i < keys.Length; i += 180) Console.WriteLine(keys.ToString(i, Math.Min(180, keys.Length - i)));
+            using var deep = o.ContainsKey("tone") ? DeepCwModel.TryLoad() : null;
+            if (deep != null) Console.WriteLine("tono rifatto + DeepCW: " + BenchAurora.Tone(env, deep, true, 3, 1));
             Console.Error.WriteLine($"[{x.Length / (double)rate:0.0} s a {rate} Hz, ultima velocità {det.Decoder.Wpm:0} WPM, banda {det.BandLoHz:0}-{det.BandHiHz:0} Hz, {(det.SignalPresent ? "segnale presente" : "nessun segnale")}]");
             return 0;
         }

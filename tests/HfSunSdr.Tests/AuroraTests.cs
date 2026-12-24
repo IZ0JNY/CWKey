@@ -56,6 +56,37 @@ namespace HfSunSdr.Tests
             Assert.True(d.SignalPresent);
         }
 
+        /// <summary>Come nelle registrazioni vere: filtro della radio da 600 Hz e segnale tagliato sul bordo basso.</summary>
+        private static float[] NarrowFilter(int seed) =>
+            new AuroraSynth { SpreadHz = 300, Wpm = 16, SnrDb = 12, CenterHz = 480, FilterLoHz = 420, FilterHiHz = 1050, Seed = seed }.Generate("VVV VVV " + Msg);
+
+        [Fact]
+        public void Reads_a_signal_cut_by_a_narrow_radio_filter()
+        {
+            double err = Enumerable.Range(1, 3).Average(seed => Helpers.ErrorRate(Msg, Decode(NarrowFilter(seed)).text));
+            Assert.True(err < 0.1, $"errore {err:P1}");
+        }
+
+        [Fact]
+        public void Clicks_do_not_pull_the_band_outside_the_radio_filter()
+        {
+            var x = NarrowFilter(2);
+            for (int i = 8000 * 5; i < x.Length; i += 8000 * 4) { x[i] += 3; x[i + 1] -= 3; }
+            var (_, d) = Decode(x);
+            Assert.True(d.SignalPresent);
+            Assert.InRange((d.BandLoHz + d.BandHiHz) / 2, 200, 800);
+        }
+
+        [Fact]
+        public void Recovers_when_the_audio_starts_almost_silent()
+        {
+            var x = Make(500, 15, 12);
+            var rnd = new Random(1);
+            var pre = Enumerable.Range(0, 8000 * 2).Select(_ => (float)(rnd.NextDouble() - 0.5) * 1e-4f);
+            double err = Helpers.ErrorRate(Msg, Decode(pre.Concat(x).ToArray()).text);
+            Assert.True(err < 0.1, $"errore {err:P1}");
+        }
+
         [Fact]
         public void Manual_band_is_respected()
         {

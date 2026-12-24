@@ -48,6 +48,11 @@ namespace HfSunSdr.Dsp
         /// quel livello cadrebbe sotto il rumore e il tasto resterebbe giù: tra 0 e 1 l'isteresi si conta dal rumore.
         /// </summary>
         public double ReleaseFactor { get; set; }
+        /// <summary>
+        /// Confine tra pausa di elemento e pausa di carattere, in punti oltre la pausa tra elementi: 1 = a metà strada nel codice
+        /// standard. Chi manipola a mano lascia spesso pause tra le lettere più corte.
+        /// </summary>
+        public double CharGapDots { get; set; } = 1;
         /// <summary>Velocità fissa in WPM; 0 = automatica.</summary>
         public int FixedWpm { get; set; }
         /// <summary>Testo decodificato: un carattere, «&lt;SK&gt;», « » tra le parole, «*» per un simbolo sconosciuto.</summary>
@@ -344,7 +349,7 @@ namespace HfSunSdr.Dsp
             double dot = Dot, gap = Gap;
             // confini a metà strada, a partire dalla pausa tra elementi misurata (1 unità meno il peso):
             // +1 unità tra elemento e carattere (3), +4 tra carattere e parola (7)
-            if (!_charDone && ms > gap + dot)
+            if (!_charDone && ms > gap + CharGapDots * dot)
             {
                 _charDone = true;
                 if (_sym.Length > 0)

@@ -50,13 +50,16 @@ namespace HfSunSdr.Cli
             return 0;
         }
 
-        private static AuroraDetector Make(Dictionary<string, string> o)
+        internal static AuroraDetector Make(Dictionary<string, string> o)
         {
             var d = new AuroraDetector { ManualWidthHz = D(o, "manual", 0), Weighted = !o.ContainsKey("w1") };
             d.AverageDots = D(o, "avg", d.AverageDots);
             d.PresenceFactor = D(o, "pres", d.PresenceFactor);
+            d.SkirtLevel = D(o, "skirt", d.SkirtLevel);
+            d.CapFactor = D(o, "cap", d.CapFactor);
             d.SquelchFactor = D(o, "squelch", d.SquelchFactor);
             d.Decoder.ThresholdFactor = D(o, "thr", d.Decoder.ThresholdFactor);
+            d.Decoder.CharGapDots = D(o, "gap", d.Decoder.CharGapDots);
             d.Decoder.ReleaseFactor = D(o, "rel", d.Decoder.ReleaseFactor);
             return d;
         }
@@ -102,7 +105,7 @@ namespace HfSunSdr.Cli
         /// Esperimento: l'inviluppo modula un tono pulito a 800 Hz che va a DeepCW. «tono» = inviluppo così com'è,
         /// «tono-pul» = tolto il fondo, «tono+rum» = tolto il fondo e aggiunto un po' di rumore bianco, come DeepCW è abituato a vedere.
         /// </summary>
-        private static string Tone(List<double> env, DeepCwModel deep, bool subtract, double noise, int seed)
+        internal static string Tone(List<double> env, DeepCwModel deep, bool subtract, double noise, int seed)
         {
             const int rate = DeepCwModel.SampleRate, per = rate / 200;
             var y = new float[env.Count * per];

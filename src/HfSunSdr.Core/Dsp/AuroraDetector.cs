@@ -38,10 +38,10 @@ namespace HfSunSdr.Dsp
         /// Contrasto minimo per aprire il decodificatore: 1 + questo valore / √(gradi di libertà). La potenza sommata
         /// del solo rumore oscilla tanto più quanto più stretta è la banda, quindi la soglia segue la banda.
         /// </summary>
-        public double SquelchFactor { get; set; } = 1.5;
+        public double SquelchFactor { get; set; } = 1.75;
 
         /// <summary>Quanto le righe devono muoversi insieme, rispetto al caso, per dire che c'è un segnale.</summary>
-        public double PresenceFactor { get; set; } = 5;
+        public double PresenceFactor { get; set; } = 4;
 
         /// <summary>Soglia, velocità e lettere: il decodificatore di sempre, alimentato con l'inviluppo.</summary>
         public CwDecoder Decoder { get; } = new(TickMs);
@@ -107,7 +107,7 @@ namespace HfSunSdr.Dsp
         {
             _fill = _fineFill = _fineRows = 0;
             _histPos = _histCount = _slowCount = _sinceBand = 0;
-            _haveNoise = false; SignalPresent = false;
+            _haveNoise = false; SignalPresent = false; _hold = 0; _profile = null;
             Array.Clear(_slow); Array.Clear(_avg); Array.Clear(_fine); Array.Clear(_reject); Array.Clear(_dead);
             SetBand((int)(500 / BinHz) - K0, (int)(1500 / BinHz) - K0, null);
             Decoder.Reset();
@@ -155,9 +155,12 @@ namespace HfSunSdr.Dsp
             {
                 _slowCount = 0;
                 var h = _hist[_histPos];
-                for (int r = 0; r < Rows; r++) { h[r] = (float)(_slow[r] / Slow); _slow[r] = 0; }
+                float tot = 0;
+                for (int r = 0; r < Rows; r++) { h[r] = (float)(_slow[r] / Slow); _slow[r] = 0; tot += h[r]; }
+                _total[_histPos] = tot;
                 _histPos = (_histPos + 1) % HistLen;
                 if (_histCount < HistLen) _histCount++;
+                if (FloorJumped()) { Restart(); return; }
                 if (++_sinceBand >= 12) { _sinceBand = 0; Adapt(); }   // ogni 240 ms
             }
             if (!_haveNoise) return;
@@ -179,6 +182,33 @@ namespace HfSunSdr.Dsp
         }
 
         private double _effRows = 16;
+        private readonly float[] _total = new float[HistLen];
+
+        /// <summary>
+        /// Il fondo è salito di oltre 20 dB e non è più sceso per mezzo secondo (audio appena arrivato, filtro o attenuatore
+        /// cambiato): non è il tasto, che lascia sempre delle pause. I livelli di prima non servono più.
+        /// </summary>
+        private bool FloorJumped()
+        {
+            const int recent = 25;                    // mezzo secondo
+            if (_histCount < recent + 5) return false;
+            float now = float.MaxValue, before = float.MaxValue;
+            for (int i = 1; i <= _histCount; i++)
+            {
+                float v = _total[(_histPos - i + HistLen) % HistLen];
+                if (i <= recent) now = Math.Min(now, v); else before = Math.Min(before, v);
+            }
+            return now > 100 * before;
+        }
+
+        /// <summary>Livelli, rumore, banda e velocità si rifanno da capo.</summary>
+        private void Restart()
+        {
+            _histPos = _histCount = _slowCount = _sinceBand = 0;
+            _haveNoise = false; SignalPresent = false; _hold = 0;
+            Array.Clear(_avg);
+            Decoder.Reset();
+        }
 
         /// <summary>Rumore di ogni riga, righe da escludere e banda B, dalla memoria degli ultimi 6 s.</summary>
         private void Adapt()
@@ -188,29 +218,32 @@ namespace HfSunSdr.Dsp
             // rumore: valori bassi di ogni riga (tasto su); il 25° percentile regge anche con molte linee
             var v = new float[n];
             var med = new double[Rows];
+            var cap = new double[Rows];
             for (int r = 0; r < Rows; r++)
             {
                 for (int t = 0; t < n; t++) v[t] = _hist[t][r];
                 Array.Sort(v);
                 _noise[r] = Math.Max(v[n / 4], 1e-20);
                 med[r] = _noise[r];
+                cap[r] = CapFactor * v[n * 9 / 10] / _noise[r];      // oltre c'è solo un colpo (scarica, scatto della commutazione)
             }
             // righe fuori dal filtro della radio: quasi niente rumore, dividere per quel niente le renderebbe enormi
             Array.Sort(med);
-            double floor = med[Rows * 3 / 4] * 0.01;
+            double floor = med[Rows - 4] * SkirtLevel;       // la quarta più forte: vale anche con un filtro da 300 Hz
             for (int r = 0; r < Rows; r++) _dead[r] = _noise[r] < floor;
             if (RejectNarrow) FindNarrow(); else Array.Clear(_reject);
             _haveNoise = true;
 
             // Quanto il tasto muove ogni riga: le righe del segnale variano insieme, quelle del rumore ognuna per conto
-            // suo. La matrice delle covarianze tra righe lontane almeno 3 (la finestra lega solo le più vicine) è
+            // suo. Le righe vicine però condividono il rumore (finestra corta, fianco del filtro): lì si guarda lo stesso
+            // movimento a 40 ms di distanza, che il tasto conserva e il rumore no. La matrice delle covarianze è
             // allora s·sᵀ, e il profilo s del segnale è il suo autovettore principale.
             var z = new double[n, Rows];
             for (int r = 0; r < Rows; r++)
             {
                 if (_dead[r] || _reject[r]) continue;
                 double m = 0;
-                for (int t = 0; t < n; t++) { double a = Math.Min(_hist[t][r] / _noise[r], 1000); z[t, r] = a; m += a; }
+                for (int t = 0; t < n; t++) { double a = Math.Min(_hist[t][r] / _noise[r], cap[r]); z[t, r] = a; m += a; }
                 m /= n;
                 for (int t = 0; t < n; t++) z[t, r] -= m;
             }
@@ -220,11 +253,18 @@ namespace HfSunSdr.Dsp
             {
                 for (int t = 0; t < n; t++) self[a] += z[t, a] * z[t, a];
                 self[a] /= n;
-                for (int b = a + 3; b < Rows; b++)
+                for (int b = a; b < Rows; b++)
                 {
                     double s = 0;
-                    for (int t = 0; t < n; t++) s += z[t, a] * z[t, b];
-                    c[a, b] = c[b, a] = s / n;
+                    if (b - a >= 3) { for (int t = 0; t < n; t++) s += z[t, a] * z[t, b]; s /= n; }
+                    else
+                    {
+                        // righe vicine o la stessa riga: a 40 ms di distanza, quando la memoria è piena, l'indice gira in tondo
+                        int start = n < HistLen ? 0 : _histPos;
+                        for (int i = Lag; i < n; i++) { int t = (start + i) % n, u = (start + i - Lag) % n; s += z[t, a] * z[u, b] + z[u, a] * z[t, b]; }
+                        s /= 2 * (n - Lag);
+                    }
+                    c[a, b] = c[b, a] = s;
                 }
             }
             var x = new double[Rows];
@@ -250,9 +290,12 @@ namespace HfSunSdr.Dsp
             double chance = 0, xx = 0;
             for (int a = 0; a < Rows; a++) { chance += x[a] * x[a] * self[a]; xx += x[a] * x[a]; }
             chance *= PresenceFactor / Math.Sqrt(n / 2.0);
-            SignalPresent = q > chance && xx > 0;
+            bool now = q > chance && xx > 0;
+            // un segnale al limite, o una pausa di chi trasmette, non deve far lampeggiare la modalità: resta accesa per 5 s
+            _hold = now ? 20 : Math.Max(0, _hold - 1);
+            SignalPresent = _hold > 0;
             var prof = new double[Rows];
-            if (SignalPresent)
+            if (now)
             {
                 double root = Math.Sqrt(q);
                 for (int a = 0; a < Rows; a++)
@@ -263,10 +306,16 @@ namespace HfSunSdr.Dsp
                 }
                 _profile = prof;
             }
-            FindBand(SignalPresent ? prof : null);
+            FindBand(now ? prof : null);
         }
 
         private double[]? _profile;
+        private int _hold;
+        /// <summary>Sotto questo livello rispetto al centro del filtro della radio una riga non si usa.</summary>
+        public double SkirtLevel { get; set; } = 0.02;
+        /// <summary>Tetto di ogni riga, in multipli del suo 90° percentile.</summary>
+        public double CapFactor { get; set; } = 1.5;
+        private const int Lag = 2;                               // 40 ms
 
         /// <summary>
         /// La banda B: l'intervallo che dà il miglior rapporto tra segnale raccolto e oscillazione del rumore
