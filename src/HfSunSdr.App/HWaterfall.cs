@@ -25,14 +25,19 @@ namespace HfSunSdr.App
     /// </summary>
     public sealed class HWaterfall : Control
     {
-        public const double MinHz = 200, MaxHz = 1400;
+        public const double MinHz = 200;
+        /// <summary>Limite alto: 1400 Hz, 2900 con le righe larghe della modalità AURORA.</summary>
+        public double MaxHz { get; private set; } = 1400;
+        /// <summary>Modalità AURORA: limiti della banda B da mostrare al posto della fascia del decodificatore; null = CW normale.</summary>
+        public (double lo, double hi)? AuroraBand { get; set; }
         private const int Cap = 1000;              // colonne tenute (circa 21 s)
         /// <summary>Ingrandimento di lettere e nominativi (1 = normale; «Testo grande» in ⚙ lo alza).</summary>
         public double TextScale { get; set; } = 1;
         private double LabelH => Math.Round(20 * TextScale);
-        private readonly int _b0 = (int)(MinHz / Spectrum.BinHz), _b1 = (int)(MaxHz / Spectrum.BinHz);
+        private readonly int _b0 = (int)(MinHz / Spectrum.BinHz);
+        private int _b1 = (int)(1400 / Spectrum.BinHz);
         private int Bins => _b1 - _b0;
-        private readonly float[] _db;              // colonna per colonna: [col * Bins + bin], dB sopra il rumore
+        private float[] _db;              // colonna per colonna: [col * Bins + bin], dB sopra il rumore
         private int[] _line = Array.Empty<int>();
         private readonly double[] _times = new double[Cap];
         private int _head, _count;
@@ -104,6 +109,15 @@ namespace HfSunSdr.App
         /// <summary>Aggiunge una riga dello spettro con il suo istante (thread dell'interfaccia).</summary>
         public void Add(float[] row, double seconds)
         {
+            // la riga larga (AURORA) o di nuovo quella normale: la cascata cambia scala e riparte
+            double max = row.Length > Spectrum.Bins ? 2900 : 1400;
+            if (max != MaxHz)
+            {
+                MaxHz = max; _b1 = (int)(max / Spectrum.BinHz);
+                _db = new float[Cap * Bins];
+                _count = 0; _head = 0; _top = 30;
+                _bmp?.Dispose(); _bmp = null;
+            }
             var seg = new float[Bins];
             Array.Copy(row, _b0, seg, 0, Bins);
             var copy = (float[])seg.Clone();
@@ -199,15 +213,26 @@ namespace HfSunSdr.App
             using (ctx.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality }))
                 ctx.DrawImage(_bmp, new Rect(0, 0, cols, Bins), new Rect(w - wImg, 0, wImg, h));
             // fascia del decodificatore (±18 Hz, quanto guarda DeepCW) e segno del pitch della radio
-            double yd = Y(DecodeHz, h), band = Math.Max(3, 36 / (MaxHz - MinHz) * h);
-            ctx.FillRectangle(new SolidColorBrush(Color.FromArgb(60, 120, 170, 255)), new Rect(0, yd - band / 2, w, band));
+            if (AuroraBand is { } ab)
+            {
+                double y1 = Math.Clamp(Y(ab.hi, h), 0, h), y2 = Math.Clamp(Y(ab.lo, h), 0, h);
+                var edge = new Pen(new SolidColorBrush(Color.FromArgb(230, 120, 255, 190)), 1.5);
+                ctx.FillRectangle(new SolidColorBrush(Color.FromArgb(34, 120, 255, 190)), new Rect(0, y1, w, y2 - y1));
+                ctx.DrawLine(edge, new Point(0, y1), new Point(w, y1));
+                ctx.DrawLine(edge, new Point(0, y2), new Point(w, y2));
+            }
+            else
+            {
+                double yd = Y(DecodeHz, h), band = Math.Max(3, 36 / (MaxHz - MinHz) * h);
+                ctx.FillRectangle(new SolidColorBrush(Color.FromArgb(60, 120, 170, 255)), new Rect(0, yd - band / 2, w, band));
+            }
             var green = new Pen(new SolidColorBrush(Color.FromArgb(230, 60, 210, 100)), 2);
             double yp = Y(PitchHz, h);
             ctx.DrawLine(green, new Point(0, yp), new Point(7, yp));
             ctx.DrawLine(green, new Point(w - 7, yp), new Point(w, yp));
             var tf = new Typeface("Consolas, Menlo, DejaVu Sans Mono, monospace");
             var mut = new SolidColorBrush(Color.FromArgb(140, 255, 255, 255));
-            foreach (int f in new[] { 400, 600, 800, 1000, 1200 })
+            foreach (int f in MaxHz > 2000 ? new[] { 500, 1000, 1500, 2000, 2500 } : new[] { 400, 600, 800, 1000, 1200 })
             {
                 var ft = new FormattedText(f.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, tf, 9, mut);
                 ctx.DrawText(ft, new Point(2, Y(f, h) - ft.Height / 2));

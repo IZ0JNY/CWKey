@@ -20,17 +20,21 @@ namespace HfSunSdr.Cli
     {
         private const string Help = @"sunkey-cli — strumenti del decodificatore CW di CWKey
 
-  sunkey-cli decode <file.wav> [--pitch 600] [--width 100] [--no-track] [--wpm 0]
+  sunkey-cli decode <file.wav> [--pitch 600] [--width 100] [--no-track] [--wpm 0] [--aurora]
       decodifica una registrazione (qualunque frequenza di campionamento, mono o stereo)
 
   sunkey-cli synth <file.wav> ""TESTO"" [--wpm 20] [--pitch 600] [--snr 10] [--jitter 0] [--rate 8000] [--seed 1]
       genera un file WAV di prova con il CW del testo, con rumore e irregolarità a scelta
 
-  sunkey-cli simulate [--scene pro] [--port 40001] [--text ""CQ DE IK0ABC K""] [--wpm 20] [--pitch 620] [--snr 15] [--mode usb]
+  sunkey-cli simulate [--scene pro] [--port 40001] [--text ""CQ DE IK0ABC K""] [--wpm 20] [--pitch 620] [--snr 15] [--mode usb] [--aurora 600]
       radio finta TCI su questo PC, per provare il programma senza la SunSDR
 
   sunkey-cli bench
       prova di qualità: errore sui caratteri a varie velocità, rumore e manipolazione a mano
+
+  sunkey-cli bench-aurora [--b 200,500,1000,1500] [--wpm 10,15,20,25] [--snr 20,15,10,7,4,1] [--n 8] [--fast] [--csv]
+      modalità AURORA sul simulatore: errore sui caratteri contro classico, DeepCW e DeepCW sul tono rifatto
+      (bench-aurora-noise: lettere inventate con il solo rumore)
 
   sunkey-cli bench-skimmer [--rate 192000] [--stations 100] [--seconds 20] [--snr 10]
       prova di velocità dello skimmer: stazioni sintetiche su tutta la banda IQ, tempo di calcolo
@@ -55,6 +59,8 @@ namespace HfSunSdr.Cli
                     case "bench-clean": return BenchCore.Clean(opt);
                     case "bench-load": return BenchCore.Load(opt);
                     case "bench-trust": return BenchCore.Trust(opt);
+                    case "bench-aurora": return BenchAurora.Run(opt);
+                    case "bench-aurora-noise": return BenchAurora.Noise(opt);
                     case "probe": return Probe(opt);
                     case "passband":
                         {
@@ -97,6 +103,7 @@ namespace HfSunSdr.Cli
         private static int Decode(string path, Dictionary<string, string> o)
         {
             var (x, rate) = WavFile.ReadMono(path);
+            if (o.ContainsKey("aurora")) return DecodeAurora(x, rate, o);
             var rx = new CwReceiver(D(o, "pitch", 600), D(o, "width", 100)) { AutoTrack = !o.ContainsKey("no-track") };
             rx.Decoder.FixedWpm = (int)D(o, "wpm", 0);
             rx.Decoder.Text += s => Console.Write(s);
@@ -109,6 +116,19 @@ namespace HfSunSdr.Cli
             }
             Console.WriteLine();
             Console.Error.WriteLine($"[{x.Length / (double)rate:0.0} s a {rate} Hz, ultima velocità {rx.Decoder.Wpm:0} WPM, tono {rx.DecodeHz:0} Hz]");
+            return 0;
+        }
+
+        /// <summary>decode file.wav --aurora [--manual 500] [--center 1000]: la registrazione col decodificatore AURORA.</summary>
+        private static int DecodeAurora(float[] x, int rate, Dictionary<string, string> o)
+        {
+            var det = new AuroraDetector { ManualWidthHz = D(o, "manual", 0), ManualCenterHz = D(o, "center", double.NaN) };
+            det.Decoder.FixedWpm = (int)D(o, "wpm", 0);
+            det.Decoder.Text += s => Console.Write(s);
+            var y = rate == AuroraDetector.Rate ? x : new StreamResampler(rate, AuroraDetector.Rate).Process(x, x.Length);
+            det.Process(y, y.Length);
+            Console.WriteLine();
+            Console.Error.WriteLine($"[{x.Length / (double)rate:0.0} s a {rate} Hz, ultima velocità {det.Decoder.Wpm:0} WPM, banda {det.BandLoHz:0}-{det.BandHiHz:0} Hz, {(det.SignalPresent ? "segnale presente" : "nessun segnale")}]");
             return 0;
         }
 
@@ -132,6 +152,7 @@ namespace HfSunSdr.Cli
             {
                 Text = o.TryGetValue("text", out var t) ? t : "CQ CQ DE IK0ABC IK0ABC K",
                 Wpm = D(o, "wpm", 20), PitchHz = D(o, "pitch", 620), SnrDb = D(o, "snr", 15),
+                AuroraSpreadHz = D(o, "aurora", 0),
                 Modulation = o.TryGetValue("mode", out var md) ? md.ToLowerInvariant() : "cw"
             };
             // --stations N: stazioni del flusso IQ con nominativi veri del database (--scp), 1 su 5 inventato; --key: file con i nominativi giusti

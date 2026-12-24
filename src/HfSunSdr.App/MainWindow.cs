@@ -158,6 +158,11 @@ namespace HfSunSdr.App
         // nominativi già collegati, dal proprio file .adi (in memoria)
         private readonly HfSunSdr.Logging.WorkedLog _worked = new();
         private readonly SolidColorBrush _newBrush = new(Colors.LawnGreen), _bandBrush = new(Colors.Yellow), _dupeBrush = new(Colors.Gray);
+        private readonly ToggleButton _aurora;
+        private readonly ComboBox _auroraWidth;
+        private readonly TextBlock _auroraInfo;
+        private readonly WrapPanel _auroraBar;
+        private static readonly int[] AuroraWidths = { 0, 200, 300, 500, 700, 1000, 1500, 2000 };
         private readonly ToggleButton _contest, _b599, _onlyCq, _onlyNew, _onlyCalls, _pileBtn;
         // pile-up: riconosciuto dallo skimmer (si spegne da solo un minuto dopo) oppure acceso/spento a mano col tasto
         private bool? _pileManual;
@@ -513,6 +518,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             ToolTip.SetTip(_white, Lang.T("Bianco dei segnali forti nella cascata: a sinistra i picchi restano verdi e non abbagliano, a destra arrivano al bianco (anche Maiusc + rotella sulla cascata)", "White of strong signals in the waterfall: to the left peaks stay green and do not dazzle, to the right they reach white (also Shift + wheel on the waterfall)", "Blanco de las señales fuertes en la cascada: hacia la izquierda los picos se quedan verdes y no deslumbran, hacia la derecha llegan al blanco (también Mayús + rueda sobre la cascada)", "Blanc des signaux forts dans la cascade : vers la gauche les pics restent verts et n'éblouissent pas, vers la droite ils atteignent le blanc (aussi Maj + molette sur la cascade)", "Белый у сильных сигналов на водопаде: влево пики остаются зелёными и не слепят, вправо доходят до белого (также Shift + колесо на водопаде)", "Weiß starker Signale im Wasserfall: nach links bleiben Spitzen grün und blenden nicht, nach rechts werden sie weiß (auch Umschalt + Mausrad auf dem Wasserfall)"));
             _wf.FrequencyClicked += async hz =>
             {
+                if (_engine.Receiver.AuroraOn)
+                {
+                    // il soffio non ha un tono da portare sul pitch: il clic sposta solo il centro della banda scelta a mano
+                    if (_s.AuroraBandHz > 0) _engine.Receiver.Aurora.ManualCenterHz = hz;
+                    return;
+                }
                 if (SubIqGuard) return;
                 var t = _engine.Tci;
                 if (t != null && t.Ready && t.IsCw && !t.Trx)
@@ -551,6 +562,28 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             foreach (var mb in new TemplatedControl[] { _hunt, _pileBtn, _contest, _b599 }) mb.FontSize = 10;
             _modeBox.Children.AddRange(new Control[] { _hunt, _pileBtn, _contest, _b599 });
             _modeHostDecode.Children.Add(_modeBox);
+            // modalità AURORA (con Mike GD6ICR): CW a spettro allargato; sempre spenta all'avvio
+            _aurora = new ToggleButton { Content = "AURORA", Padding = new Thickness(6, 1), FontSize = 10, Margin = new Thickness(3, 0, 0, 0) };
+            ToolTip.SetTip(_aurora, Lang.T("Modalità AURORA: decodifica il CW riflesso dall'aurora, dove la nota è un soffio largo invece di un tono. Il CW normale resta com'è: si spegne con un altro clic", "AURORA mode: decodes CW reflected by the aurora, where the note is a wide hiss instead of a tone. Normal CW is unchanged: click again to turn it off", "Modo AURORA: decodifica el CW reflejado por la aurora, donde la nota es un soplido ancho en vez de un tono. El CW normal no cambia: otro clic lo desactiva", "Mode AURORA : décode la CW réfléchie par l'aurore, où la note est un souffle large au lieu d'une tonalité. La CW normale ne change pas : un autre clic le désactive", "Режим AURORA: декодирует CW, отражённый от полярного сияния, где вместо тона слышно широкое шипение. Обычный CW не меняется: выключается ещё одним щелчком", "Modus AURORA: dekodiert CW, das an der Aurora reflektiert wird, wo der Ton ein breites Rauschen ist. Normales CW bleibt unverändert: ein weiterer Klick schaltet aus"));
+            _aurora.Click += (_, _) => SetAurora(_aurora.IsChecked == true);
+            _modeHostDecode.Children.Add(_aurora);
+            _auroraWidth = new ComboBox { FontSize = 10, Padding = new Thickness(6, 1), MinHeight = 0, Height = 20, VerticalAlignment = VerticalAlignment.Center };
+            foreach (int hz in AuroraWidths) _auroraWidth.Items.Add(hz == 0 ? "Auto" : $"{hz} Hz");
+            _auroraWidth.SelectedIndex = Math.Max(0, Array.IndexOf(AuroraWidths, s.AuroraBandHz));
+            ToolTip.SetTip(_auroraWidth, Lang.T("Banda del segnale. Auto: la trova da sola, dove l'energia va e viene col tasto. A mano: scegli la larghezza e fai clic sulla cascata per il centro", "Signal bandwidth. Auto: found by itself, where the energy follows the key. Manual: choose the width and click the waterfall for the centre", "Banda de la señal. Auto: la encuentra sola, donde la energía sigue al manipulador. Manual: elige la anchura y haz clic en la cascada para el centro", "Bande du signal. Auto : trouvée toute seule, là où l'énergie suit la manipulation. Manuel : choisissez la largeur et cliquez sur la cascade pour le centre", "Полоса сигнала. Auto: находится сама, там, где энергия следует за ключом. Вручную: выберите ширину и щёлкните по водопаду, чтобы задать центр", "Bandbreite des Signals. Auto: wird selbst gefunden, wo die Energie der Taste folgt. Manuell: Breite wählen und für die Mitte in den Wasserfall klicken"));
+            _auroraWidth.SelectionChanged += (_, _) =>
+            {
+                _s.AuroraBandHz = AuroraWidths[Math.Max(0, _auroraWidth.SelectedIndex)]; _dirty = true;
+                _engine.Receiver.Aurora.ManualCenterHz = double.NaN;
+                _engine.Receiver.Aurora.ManualWidthHz = _s.AuroraBandHz;
+            };
+            _auroraInfo = new TextBlock { FontSize = 10, FontFamily = Mono, Foreground = AuroraBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 8, 0) };
+            _auroraBar = new WrapPanel { IsVisible = false, Margin = new Thickness(2, 0, 2, 2) };
+            _auroraBar.Children.Add(new TextBlock { Text = Lang.T("Banda", "Band", "Banda", "Bande", "Полоса", "Bandbreite"), FontSize = 10, Foreground = AuroraBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) });
+            _auroraBar.Children.Add(_auroraWidth);
+            _auroraBar.Children.Add(_auroraInfo);
+            _auroraBar.Children.Add(new TextBlock { Text = "⚠ " + Lang.T("Filtro della radio largo (2-3 kHz), AGC lenta o spenta", "Wide radio filter (2-3 kHz), AGC slow or off", "Filtro de la radio ancho (2-3 kHz), AGC lento o apagado", "Filtre de la radio large (2-3 kHz), AGC lent ou coupé", "Широкий фильтр радио (2-3 кГц), АРУ медленная или выключена", "Breites Funkgerätefilter (2-3 kHz), AGC langsam oder aus"), FontSize = 10, Foreground = Brushes.Gold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
+            _auroraBar.Children.Add(new TextBlock { Text = Lang.T("in collaborazione con Mike GD6ICR", "in collaboration with Mike GD6ICR", "en colaboración con Mike GD6ICR", "en collaboration avec Mike GD6ICR", "в сотрудничестве с Mike GD6ICR", "in Zusammenarbeit mit Mike GD6ICR"), FontSize = 10, Foreground = Brushes.LightGray, VerticalAlignment = VerticalAlignment.Center });
             // cascata | bordo da trascinare | livello | testo
             var dp = new Grid { RowDefinitions = new RowDefinitions($"{s.WaterfallHeight.ToString(CultureInfo.InvariantCulture)},5,Auto,*") };
             var split = new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)), MinHeight = 5 };
@@ -563,8 +596,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             dp.RowDefinitions[3].MinHeight = 40;
             split.DragCompleted += (_, _) => { _s.WaterfallHeight = Math.Round(dp.RowDefinitions[0].ActualHeight); _dirty = true; };
             // pulsanti su un rigo loro, sopra il testo: non lo coprono più
-            var rxGrid = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            Grid.SetRow(tools, 0); Grid.SetRow(_rxScroll, 1);
+            var rxGrid = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*"), ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            Grid.SetRow(tools, 0); Grid.SetRow(_auroraBar, 1); Grid.SetColumnSpan(_auroraBar, 2); Grid.SetRow(_rxScroll, 2);
+            rxGrid.Children.Add(_auroraBar);
             _modeHostDecode.Margin = new Thickness(2, 2, 0, 1);
             Grid.SetRow(_modeHostDecode, 0);
             rxGrid.Children.Add(_modeHostDecode);
@@ -573,7 +607,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             rxGrid.Children.Add(_rxScroll);
             // modalità AUTO: riquadro con i passi del QSO a destra del testo
             var autoCard = BuildAutoCard();
-            Grid.SetRow(autoCard, 1); Grid.SetColumn(autoCard, 1);
+            Grid.SetRow(autoCard, 2); Grid.SetColumn(autoCard, 1);
             rxGrid.Children.Add(autoCard);
             Grid.SetColumnSpan(_modeHostDecode, 2); Grid.SetColumnSpan(tools, 2);
             Grid.SetRow(rxGrid, 3);
@@ -1323,7 +1357,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             if (host != null && _modeBox.Parent != host)
             {
                 (_modeBox.Parent as Panel)?.Children.Remove(_modeBox);
-                host.Children.Add(_modeBox);
+                host.Children.Insert(0, _modeBox);
             }
             // lo skimmer si accende aprendo la sua scheda e poi resta acceso anche nella decodifica e nelle macro:
             // l'elenco, gli spot verdi e i 599 continuano ad arrivare. Si spegne solo con il suo tasto.
@@ -1357,6 +1391,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             rx.SetPitch(_s.PitchHz);
             rx.Decoder.ThresholdFactor = _s.Threshold;
             rx.Decoder.FixedWpm = _s.FixedRxWpm;
+            rx.Aurora.Decoder.FixedWpm = _s.FixedRxWpm;
             _wf.PitchHz = _s.PitchHz;
             _wf.Intensity = _s.Intensity;
             _wf.White = _s.WaterfallWhite; _white.Value = _s.WaterfallWhite;
@@ -1894,6 +1929,18 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             catch (Exception ex) { Log(Lang.T("Stato a Log4OM: ", "Status to Log4OM: ", "Estado a Log4OM: ", "État vers Log4OM : ", "Состояние в Log4OM: ", "Status an Log4OM: ") + ex.Message); }
         }
 
+        private static readonly IBrush AuroraBrush = new SolidColorBrush(Color.FromRgb(120, 255, 190));
+
+        /// <summary>Tasto AURORA: accende o spegne il decodificatore per il CW a spettro allargato e la sua riga (banda e avviso).</summary>
+        private void SetAurora(bool on)
+        {
+            _engine.Receiver.AuroraOn = on;
+            _auroraBar.IsVisible = on;
+            _wf.ClearChars();
+            _rxPending.Text = "";
+            if (_rxText.Length > 0 && _rxText[^1] != '\n') { _rxText.Append('\n'); RenderRx(); }
+        }
+
         private void ClearDecode()
         {
             _rxText.Clear(); _rxPending.Text = ""; RenderRx(); _wf.ClearChars();
@@ -1909,6 +1956,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             while (_engine.Rows.TryDequeue(out var row)) { _wf.Add(row.row, row.t); any = true; }
             while (_engine.DeepChars.TryDequeue(out var chars)) _wf.AddChars(chars);
             _wf.DecodeHz = _engine.Receiver.DecodeHz;
+            _wf.AuroraBand = _engine.Receiver.AuroraOn ? (_engine.Receiver.Aurora.BandLoHz, _engine.Receiver.Aurora.BandHiHz) : null;
             if (_ticks % 25 == 0) AutoPitch();
             if (_ticks % 10 == 0) AutoCenter();
             if (_ticks % 5 == 0) SendLogStatus();
@@ -1927,7 +1975,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 RenderRx();
             }
             var pend = _engine.Pending;
-            if (pend is { } pv && !ReferenceEquals(pv.chars, _lastPendingChars))
+            if (!_engine.Receiver.AuroraOn && pend is { } pv && !ReferenceEquals(pv.chars, _lastPendingChars))
             {
                 _lastPendingChars = pv.chars;
                 _rxPending.Text = pv.text;
@@ -1943,7 +1991,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 if (_echoText.Length > 200) _echoText.Remove(0, _echoText.Length - 200);
                 _echo.Text = "TX › " + _echoText;
             }
-            _level.Value = _engine.Receiver.Decoder.Level;
+            _level.Value = _engine.Receiver.ActiveDecoder.Level;
 
             if (_dirty && _ticks % 50 == 0) { _dirty = false; _s.Save(); }
             while (_engine.Reports.TryDequeue(out var rep)) On599(rep.hz, rep.call);
@@ -1992,7 +2040,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         {
             var t = _engine.Tci;
             var rx = _engine.Receiver;
-            if (!_s.AutoCenter || t == null || !t.Ready || !t.IsCw || t.Trx || DateTime.UtcNow < _afcHold) { _afcSame = 0; return; }
+            if (rx.AuroraOn || !_s.AutoCenter || t == null || !t.Ready || !t.IsCw || t.Trx || DateTime.UtcNow < _afcHold) { _afcSame = 0; return; }
             double off = rx.DecodeHz - rx.PitchHz;
             if (Math.Abs(off) < 8 || rx.Decoder.SnrDb < 8) { _afcSame = 0; _afcLast = double.NaN; return; }
             _afcSame = !double.IsNaN(_afcLast) && Math.Abs(off - _afcLast) < 6 ? _afcSame + 1 : 0;
@@ -2132,7 +2180,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 _cwChecked = false;
                 return;
             }
-            var d = _engine.Receiver.Decoder;
+            var d = _engine.Receiver.ActiveDecoder;
             WatchXit(t);
             ForceCwOnConnect(t);
             if (_flashError && DateTime.UtcNow >= _flashUntil) { _flashError = false; _status.ClearValue(TextBlock.ForegroundProperty); }
@@ -2229,8 +2277,13 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             else _status.Width = double.NaN;
             // con un segnale: velocità, rapporto linea/punto misurato e S/N (il pitch passa nel suggerimento)
             string ratio = d.DashRatio.ToString("0.0", CultureInfo.InvariantCulture).Replace('.', ',');
-            _rxInfo.Text = d.SnrDb > 6 ? $"{d.Wpm:0} WPM {ratio}:1 {d.SnrDb:0} dB" : $"{_engine.Receiver.PitchHz:0} Hz";
-            ToolTip.SetTip(_rxInfo, (_engine.DeepActive ? Lang.T("Decodifica DeepCW", "DeepCW decoding", "Decodificación DeepCW", "Décodage DeepCW", "Декодирование DeepCW", "DeepCW-Dekodierung") : Lang.T("Decodifica classica", "Classic decoding", "Decodificación clásica", "Décodage classique", "Классическое декодирование", "Klassische Dekodierung")) + Lang.T($" · pitch {_engine.Receiver.PitchHz:0} Hz, segnale a {_engine.Receiver.DecodeHz:0} Hz · linea/punto {ratio}:1 (si adatta da 2:1 a 4:1), peso {d.Weight * 100:+0;-0;0} %", $" · pitch {_engine.Receiver.PitchHz:0} Hz, signal at {_engine.Receiver.DecodeHz:0} Hz · dash/dot {ratio}:1 (adapts from 2:1 to 4:1), weight {d.Weight * 100:+0;-0;0} %", $" · tono {_engine.Receiver.PitchHz:0} Hz, señal a {_engine.Receiver.DecodeHz:0} Hz · raya/punto {ratio}:1 (se adapta de 2:1 a 4:1), peso {d.Weight * 100:+0;-0;0} %", $" · tonalité {_engine.Receiver.PitchHz:0} Hz, signal à {_engine.Receiver.DecodeHz:0} Hz · trait/point {ratio}:1 (s'adapte de 2:1 à 4:1), poids {d.Weight * 100:+0;-0;0} %", $" · тон {_engine.Receiver.PitchHz:0} Гц, сигнал на {_engine.Receiver.DecodeHz:0} Гц · тире/точка {ratio}:1 (подстраивается от 2:1 до 4:1), вес {d.Weight * 100:+0;-0;0} %", $" · Tonhöhe {_engine.Receiver.PitchHz:0} Hz, Signal bei {_engine.Receiver.DecodeHz:0} Hz · Strich/Punkt {ratio}:1 (passt sich von 2:1 bis 4:1 an), Gewichtung {d.Weight * 100:+0;-0;0} %"));
+            if (_engine.Receiver.AuroraOn)
+            {
+                var au = _engine.Receiver.Aurora;
+                _auroraInfo.Text = $"{au.BandLoHz:0}-{au.BandHiHz:0} Hz (B {au.BandHz:0})";
+            }
+            _rxInfo.Text = (_engine.Receiver.AuroraOn ? _engine.Receiver.Aurora.SignalPresent : d.SnrDb > 6) ? $"{d.Wpm:0} WPM {ratio}:1 {d.SnrDb:0} dB" : $"{_engine.Receiver.PitchHz:0} Hz";
+            ToolTip.SetTip(_rxInfo, (_engine.Receiver.AuroraOn ? "AURORA" : _engine.DeepActive ? Lang.T("Decodifica DeepCW", "DeepCW decoding", "Decodificación DeepCW", "Décodage DeepCW", "Декодирование DeepCW", "DeepCW-Dekodierung") : Lang.T("Decodifica classica", "Classic decoding", "Decodificación clásica", "Décodage classique", "Классическое декодирование", "Klassische Dekodierung")) + Lang.T($" · pitch {_engine.Receiver.PitchHz:0} Hz, segnale a {_engine.Receiver.DecodeHz:0} Hz · linea/punto {ratio}:1 (si adatta da 2:1 a 4:1), peso {d.Weight * 100:+0;-0;0} %", $" · pitch {_engine.Receiver.PitchHz:0} Hz, signal at {_engine.Receiver.DecodeHz:0} Hz · dash/dot {ratio}:1 (adapts from 2:1 to 4:1), weight {d.Weight * 100:+0;-0;0} %", $" · tono {_engine.Receiver.PitchHz:0} Hz, señal a {_engine.Receiver.DecodeHz:0} Hz · raya/punto {ratio}:1 (se adapta de 2:1 a 4:1), peso {d.Weight * 100:+0;-0;0} %", $" · tonalité {_engine.Receiver.PitchHz:0} Hz, signal à {_engine.Receiver.DecodeHz:0} Hz · trait/point {ratio}:1 (s'adapte de 2:1 à 4:1), poids {d.Weight * 100:+0;-0;0} %", $" · тон {_engine.Receiver.PitchHz:0} Гц, сигнал на {_engine.Receiver.DecodeHz:0} Гц · тире/точка {ratio}:1 (подстраивается от 2:1 до 4:1), вес {d.Weight * 100:+0;-0;0} %", $" · Tonhöhe {_engine.Receiver.PitchHz:0} Hz, Signal bei {_engine.Receiver.DecodeHz:0} Hz · Strich/Punkt {ratio}:1 (passt sich von 2:1 bis 4:1 an), Gewichtung {d.Weight * 100:+0;-0;0} %"));
         }
 
         /// <summary>
@@ -2247,19 +2300,19 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 double pitch = _engine.Receiver.PitchHz;
                 int sign = tci!.IsCwLower ? -1 : 1;
                 double Audio(long hz) => pitch + sign * (hz - dial);
-                long span = (long)(HWaterfall.MaxHz - HWaterfall.MinHz);
+                long span = (long)(_wf.MaxHz - HWaterfall.MinHz);
                 if (_s.ClusterOn && _engine.Cluster is { } cl)
                     foreach (var sp in cl.Spots(dial - span, dial + span))
                     {
                         double a = Audio(sp.FrequencyHz);
-                        if (a >= HWaterfall.MinHz && a <= HWaterfall.MaxHz) _wf.Labels.Add((a, sp.Call, true));
+                        if (a >= HWaterfall.MinHz && a <= _wf.MaxHz) _wf.Labels.Add((a, sp.Call, true));
                     }
                 bool show = AppSettings.InSunKey(_s.SpotsWhere);
                 if (_engine.Skimmer is { } sk)
                     foreach (var c in sk.Channels)
                     {
                         double a = Audio(c.FrequencyHz);
-                        if (a < HWaterfall.MinHz || a > HWaterfall.MaxHz) continue;
+                        if (a < HWaterfall.MinHz || a > _wf.MaxHz) continue;
                         if (show && _engine.CallOf(c, c.Text) is { } call) _wf.Labels.Add((a, call, false));
                     }
             }
@@ -2267,7 +2320,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             int n = Math.Min(_rxText.Length, 160);
             if (n > 0 && AppSettings.InSunKey(_s.SpotsWhere) && _engine.MainCall(_rxText.ToString(_rxText.Length - n, n)) is { } mine
                 && !_wf.Labels.Any(l => !l.cluster && l.call == mine))
-                _wf.Labels.Add((_engine.Receiver.DecodeHz, mine, false));
+                _wf.Labels.Add((_engine.Receiver.AuroraOn ? (_engine.Receiver.Aurora.BandLoHz + _engine.Receiver.Aurora.BandHiHz) / 2 : _engine.Receiver.DecodeHz, mine, false));
             if (_decodePanel.IsVisible) _wf.InvalidateVisual();
         }
 

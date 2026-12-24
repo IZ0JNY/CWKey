@@ -18,6 +18,12 @@ namespace HfSunSdr.Dsp
         public const double MaxHz = 2000;
         public static readonly int Bins = (int)(MaxHz * N / SampleRate);   // 256
         public static double BinHz => (double)SampleRate / N;
+        /// <summary>Con la modalità AURORA la cascata arriva a 3000 Hz: la riga larga ha le stesse righe di <see cref="Row"/> più quelle sopra.</summary>
+        public const double WideMaxHz = 3000;
+        public static readonly int WideBins = (int)(WideMaxHz * N / SampleRate);   // 384
+        public volatile bool Wide;
+        /// <summary>L'ultima riga fino a <see cref="WideMaxHz"/> (null se <see cref="Wide"/> è spento), pronta prima di <see cref="Row"/>.</summary>
+        public float[]? WideRow { get; private set; }
         private readonly double[] _buf = new double[W];
         private int _fill;
         private readonly double[] _win = new double[W];
@@ -60,12 +66,15 @@ namespace HfSunSdr.Dsp
         {
             for (int i = 0; i < N; i++) { _re[i] = i < W ? _buf[i] * _win[i] : 0; _im[i] = 0; }
             Fft(_re, _im);
-            var row = new float[Bins];
-            for (int k = 0; k < Bins; k++)
+            bool wide = Wide;
+            var all = new float[wide ? WideBins : Bins];
+            for (int k = 0; k < all.Length; k++)
             {
                 double p = _re[k] * _re[k] + _im[k] * _im[k];
-                row[k] = (float)(10 * Math.Log10(p + 1e-12));
+                all[k] = (float)(10 * Math.Log10(p + 1e-12));
             }
+            WideRow = wide ? all : null;
+            var row = wide ? all[..Bins] : all;
             Row?.Invoke(row);
         }
 

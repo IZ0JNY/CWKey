@@ -100,6 +100,8 @@ namespace HfSunSdr.Settings
         public double Intensity { get; set; } = 50;
         /// <summary>Bianco dei segnali forti nella cascata (0 = niente bianco, i picchi restano verdi; 100 = fino al bianco).</summary>
         public double WaterfallWhite { get; set; } = 40;
+        /// <summary>Modalità AURORA: larghezza della banda in Hz (200…2000), 0 = automatica. Il tasto è sempre spento all'avvio.</summary>
+        public int AuroraBandHz { get; set; }
         /// <summary>Altezza della cascata in punti (si trascina il bordo sotto la cascata).</summary>
         public double WaterfallHeight { get; set; } = 110;
         /// <summary>Ingrandimento dell'interfaccia (1 = 100 %); 0 = automatico secondo lo schermo.</summary>
@@ -497,6 +499,7 @@ namespace HfSunSdr.Settings
             s.Where599 = Math.Clamp(s.Where599, 0, 2);
             s.BackgroundOpacity = Math.Clamp(s.BackgroundOpacity, 0.15, 1);
             s.WaterfallWhite = Math.Clamp(s.WaterfallWhite, 0, 100);
+            if (s.AuroraBandHz != 0) s.AuroraBandHz = Math.Clamp(s.AuroraBandHz, 200, 2000);
             s.WaterfallHeight = Math.Clamp(s.WaterfallHeight, 60, 600);
             if (s.UiScale != 0) s.UiScale = Math.Clamp(s.UiScale, 0.8, 3);
             if (s.IqRate is not (48000 or 96000 or 192000)) s.IqRate = 96000;

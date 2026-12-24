@@ -24,9 +24,27 @@ namespace HfSunSdr.Dsp
         /// <summary>Decodificatore DeepCW (null se il modello non c'è).</summary>
         public DeepCwStream? Deep { get; }
         public Spectrum Spectrum { get; } = new();
+        /// <summary>Decodificatore per il CW a spettro allargato (modalità AURORA): lavora solo quando <see cref="AuroraOn"/> è acceso.</summary>
+        public AuroraDetector Aurora { get; } = new();
+        /// <summary>Modalità AURORA. Classico e DeepCW continuano a girare come sempre, così spegnendola tutto è già pronto.</summary>
+        public bool AuroraOn
+        {
+            get => _auroraOn;
+            set
+            {
+                if (value && !_auroraOn) _auroraReset = true;    // si riparte da capo, sul thread dell'audio
+                _auroraOn = value;
+                Spectrum.Wide = value;
+            }
+        }
+        private volatile bool _auroraOn, _auroraReset;
+        /// <summary>In trasmissione l'audio non è quello della banda: il rumore stimato non si deve toccare.</summary>
+        public volatile bool AuroraPaused;
+        /// <summary>Il decodificatore da mostrare (velocità, livello, S/N): quello dell'aurora se è acceso, altrimenti il classico.</summary>
+        public CwDecoder ActiveDecoder => _auroraOn ? Aurora.Decoder : Decoder;
         /// <summary>Stima del pitch dal filtro della radio, vista nell'audio.</summary>
         public PassbandEstimator Passband { get; } = new();
-        /// <summary>Riga dello spettro, già calcolata (thread dell'audio), con il suo istante in secondi.</summary>
+        /// <summary>Riga dello spettro, già calcolata (thread dell'audio), con il suo istante in secondi; fino a 3000 Hz con AURORA accesa.</summary>
         public event Action<float[], double>? SpectrumRow;
         /// <summary>Il decodificatore si è spostato su un'altra frequenza audio (aggancio automatico).</summary>
         public event Action<double>? PitchMoved;
@@ -110,6 +128,11 @@ namespace HfSunSdr.Dsp
             lock (_rec) foreach (float v in y) { _rec[_recPos] = v; _recPos = (_recPos + 1) % _rec.Length; }
             Decoder.Process(y, y.Length);
             Spectrum.Process(y, y.Length);
+            if (_auroraOn && !AuroraPaused)
+            {
+                if (_auroraReset) { _auroraReset = false; Aurora.Reset(); }
+                Aurora.Process(y, y.Length);
+            }
             if (Deep != null && UseDeep)
             {
                 var z = _rs3.Process(y, y.Length);
@@ -139,7 +162,7 @@ namespace HfSunSdr.Dsp
                     try { PitchMoved?.Invoke(f); } catch { }
                 }
             }
-            try { SpectrumRow?.Invoke(row, Spectrum.LastRowSeconds); } catch { }
+            try { SpectrumRow?.Invoke(Spectrum.WideRow ?? row, Spectrum.LastRowSeconds); } catch { }
         }
     }
 }

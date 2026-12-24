@@ -424,6 +424,35 @@ public static class Manual
         Environment.Exit(0);
     }
 
+    /// <summary>Anteprima della modalità AURORA con la radio finta che riceve via aurora. UiShot aurora cartella</summary>
+    public static void PreviewAurora(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        int port = 40786;
+        using var sim = new TciSimulator(port) { Text = "CQ CQ DE GD6ICR GD6ICR K", Wpm = 16, PitchHz = 1150, SnrDb = 12, AuroraSpreadHz = 600, Frequency = 144_050_000, FrequencyB = 144_050_000, Modulation = "cw" };
+        sim.Start();
+        AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+        Lang.Code = "it";
+        var s = new AppSettings { TciPort = port, MyCall = "IZ0JNY", FirstRunDone = true, EndNoticeShownFor = typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "", IqRate = 48000, ClusterOn = false, WinW = 1620, WinH = 760, WaterfallHeight = 170, CheckUpdates = false, UiScale = 1.8 };
+        s.LocalizeMacroNames();
+        var w = new MainWindow(s);
+        w.Show();
+        Run(8);
+        Save(w, dir, "aurora-1-spento");
+        var b = F<Avalonia.Controls.Primitives.ToggleButton>(w, "_aurora");
+        var click = typeof(Avalonia.Controls.Button).GetMethod("OnClick", Bf)!;
+        click.Invoke(b, null);
+        Run(24);
+        Save(w, dir, "aurora-2-acceso-auto");
+        F<ComboBox>(w, "_auroraWidth").SelectedIndex = 4;
+        Run(12);
+        Save(w, dir, "aurora-3-banda-a-mano");
+        click.Invoke(b, null);
+        Run(3);
+        Save(w, dir, "aurora-4-di-nuovo-spento");
+        Environment.Exit(0);
+    }
+
     /// <summary>Anteprima: finestra delle sessioni (CWKey già aperto) e titolo con la sessione. UiShot sessioni cartella</summary>
     public static void PreviewAudio(string dir)
     {

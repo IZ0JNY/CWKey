@@ -102,7 +102,7 @@ namespace HfSunSdr.App
 
         public string? ModelError { get; }
         /// <summary>Il testo viene da DeepCW (modello caricato e acceso).</summary>
-        public bool DeepActive => Receiver.Deep != null && Receiver.UseDeep;
+        public bool DeepActive => Receiver.Deep != null && Receiver.UseDeep && !Receiver.AuroraOn;
 
         /// <summary>
         /// Il nominativo di un segnale dello skimmer. nuovo motore: riletto dal Core sulle probabilità di DeepCW con il database
@@ -177,11 +177,19 @@ namespace HfSunSdr.App
             Receiver = new CwReceiver(s.PitchHz, s.FilterHz, Model) { AutoTrack = s.AutoTrack, UseDeep = s.UseDeep };
             Receiver.Decoder.ThresholdFactor = s.Threshold;
             Receiver.Decoder.FixedWpm = s.FixedRxWpm;
-            Receiver.Decoder.Text += t => { if (!DeepActive) RxText.Enqueue(t); };
+            Receiver.Decoder.Text += t => { if (!DeepActive && !Receiver.AuroraOn) RxText.Enqueue(t); };
+            Receiver.Aurora.ManualWidthHz = s.AuroraBandHz;
+            Receiver.Aurora.Decoder.FixedWpm = s.FixedRxWpm;
+            Receiver.Aurora.Decoder.Text += t =>
+            {
+                RxText.Enqueue(t);
+                // la lettera esce quando la pausa dopo l'ultimo segno è abbastanza lunga: sulla cascata va un po' indietro
+                if (t != " ") DeepChars.Enqueue(new[] { new DeepCwChar(t, Receiver.Seconds - 4 * 1.2 / Math.Max(5, Receiver.Aurora.Decoder.Wpm)) });
+            };
             if (Receiver.Deep is { } deep)
             {
                 deep.Text += t => { if (DeepActive) RxText.Enqueue(t); };
-                deep.CharsDecoded += l => DeepChars.Enqueue(l);
+                deep.CharsDecoded += l => { if (!Receiver.AuroraOn) DeepChars.Enqueue(l); };
                 deep.PendingChanged += (t, l) => { if (DeepActive) Pending = (t, l); };
             }
             Receiver.SpectrumRow += (r, t) => { if (Rows.Count < 128) Rows.Enqueue(((float[])r.Clone(), t)); };
@@ -376,7 +384,7 @@ namespace HfSunSdr.App
             t.Log += l => { LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}"); LogToFile(l); };
             if (t is HfSunSdr.Flex.FlexClient fc) fc.Trace += LogToFile;
             if (t is IcomClient ic) { ic.Trace += LogToFile; ic.IqDriverMissing += m => IcomDriverMissing?.Invoke(m); }
-            t.RxAudio += (x, n, r) => Receiver.Process(x, n, r);
+            t.RxAudio += (x, n, r) => { Receiver.AuroraPaused = t.Trx; Receiver.Process(x, n, r); };
             t.IqData += OnIq;
             t.CwMonitor += c => TxEcho.Enqueue(c);
             t.CwQueueEmpty += () => TxQueueEmpty = true;

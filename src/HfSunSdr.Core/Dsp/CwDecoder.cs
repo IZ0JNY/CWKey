@@ -38,6 +38,16 @@ namespace HfSunSdr.Dsp
 
         /// <summary>Soglia tra rumore e picco (0,25…0,75).</summary>
         public double ThresholdFactor { get; set; } = 0.45;
+        /// <summary>
+        /// Contrasto minimo tra picco e rumore (in ampiezza) perché ci sia un segnale: 4 per il CW normale.
+        /// Con la potenza sommata su una banda larga (AURORA) il contrasto è molto più basso e la soglia si abbassa da fuori.
+        /// </summary>
+        public double MinPeakToNoise { get; set; } = 4;
+        /// <summary>
+        /// Isteresi per rilasciare il tasto. 0 = quella del CW normale (0,8 della soglia, contata da zero). Con poco contrasto
+        /// quel livello cadrebbe sotto il rumore e il tasto resterebbe giù: tra 0 e 1 l'isteresi si conta dal rumore.
+        /// </summary>
+        public double ReleaseFactor { get; set; }
         /// <summary>Velocità fissa in WPM; 0 = automatica.</summary>
         public int FixedWpm { get; set; }
         /// <summary>Testo decodificato: un carattere, «&lt;SK&gt;», « » tra le parole, «*» per un simbolo sconosciuto.</summary>
@@ -163,10 +173,11 @@ namespace HfSunSdr.Dsp
                 Levels();
             }
             double thr = _noise + (_peak - _noise) * ThresholdFactor;
-            bool snrOk = _histCount >= 100 && _peak > _noise * 4;
+            bool snrOk = _histCount >= 100 && _peak > _noise * MinPeakToNoise;
             Level = Math.Clamp((m - _noise) / Math.Max(1e-9, _peak - _noise), 0, 1);
 
-            bool on = snrOk && (_on ? m > thr * 0.8 : m > thr);
+            double off = ReleaseFactor > 0 ? _noise + (thr - _noise) * ReleaseFactor : thr * 0.8;
+            bool on = snrOk && (_on ? m > off : m > thr);
             _stateMs += _tickMs;
             // antirimbalzo: un cambio vale solo se dura almeno un quarto di punto (5–40 ms); così i picchi
             // del rumore non diventano punti e un buco breve dentro una linea non la spezza
