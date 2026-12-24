@@ -33,7 +33,7 @@ namespace HfSunSdr.Cli
             int n = (int)D(o, "n", 8);
             double center = D(o, "center", 1100);
             bool fast = o.ContainsKey("fast"), csv = o.ContainsKey("csv");
-            string[] names = fast ? new[] { "aurora" } : new[] { "classico", "DeepCW", "aurora", "tono", "tono-pul", "tono+rum" };
+            string[] names = o.ContainsKey("merge") ? new[] { "aurora", "tono+DCW", "unico" } : fast ? new[] { "aurora" } : new[] { "classico", "DeepCW", "aurora", "tono", "tono-pul", "tono+rum" };
             var jobs = (from b in spreads from w in speeds from s in snrs from seed in Enumerable.Range(1, n) select (b, w, s, seed)).ToList();
             var res = new double[jobs.Count][];
             Parallel.For(0, jobs.Count, i => res[i] = One(jobs[i].b, jobs[i].w, jobs[i].s, jobs[i].seed, center, deep, fast, o));
@@ -47,7 +47,48 @@ namespace HfSunSdr.Cli
                     : $"{g.Key.b,5} {g.Key.w,4} {g.Key.s,4}   " + string.Join("  ", m.Select(v => $"{v,8:0.0}")) + $"   {bw,6:0}");
             }
             Console.WriteLine((csv ? "# " : "") + "media: " + string.Join("  ", Enumerable.Range(0, names.Length).Select(k => $"{names[k]} {res.Average(r => r[k]) * 100:0.0}")));
+            if (o.ContainsKey("merge")) Console.WriteLine($"lettere sicure: {_sureOk} giuste, {_sureBad} sbagliate; dubbie: {_doubtOk} giuste, {_doubtBad} sbagliate");
             return 0;
+        }
+
+        internal static AuroraReader Reader(AuroraDetector det, DeepCwModel? deep, Dictionary<string, string> o)
+        {
+            var r = new AuroraReader(det, deep);
+            r.AgreeBonus = D(o, "agree", r.AgreeBonus);
+            r.LetterCost = D(o, "cost", r.LetterCost);
+            r.DeepWeight = D(o, "dw", r.DeepWeight);
+            r.ClassicBonus = D(o, "cb", r.ClassicBonus);
+            r.MinGapDots = D(o, "mingap", r.MinGapDots);
+            r.MinContrast = D(o, "contrast", r.MinContrast);
+            return r;
+        }
+
+        /// <summary>Il testo unico con le lettere dubbie in minuscolo tra parentesi quadre.</summary>
+        internal static string Marked(IEnumerable<AuroraChar> l) =>
+            string.Concat(l.Select(c => c.Sure || c.Text == " " ? c.Text : "[" + c.Text + "]")).Replace("][", "");
+
+        // quanto valgono le lettere sicure e quelle dubbie: allineamento col testo vero
+        private static int _sureOk, _sureBad, _doubtOk, _doubtBad;
+        private static void Certainty(List<AuroraChar> got)
+        {
+            string want = Lead + Msg;
+            int n = want.Length, m = got.Count;
+            var d = new int[n + 1, m + 1];
+            for (int i = 0; i <= n; i++) for (int j = 0; j <= m; j++)
+                d[i, j] = i == 0 ? j : j == 0 ? i : Math.Min(Math.Min(d[i - 1, j], d[i, j - 1]) + 1, d[i - 1, j - 1] + (want[i - 1].ToString() == got[j - 1].Text ? 0 : 1));
+            for (int i = n, j = m; j > 0;)
+            {
+                bool eq = i > 0 && want[i - 1].ToString() == got[j - 1].Text;
+                if (i > 0 && d[i, j] == d[i - 1, j - 1] + (eq ? 0 : 1)) { Count(got[j - 1], eq); i--; j--; }
+                else if (i > 0 && d[i, j] == d[i - 1, j] + 1) i--;
+                else { Count(got[j - 1], false); j--; }
+            }
+        }
+        private static void Count(AuroraChar c, bool ok)
+        {
+            if (c.Text == " ") return;
+            if (c.Sure) { if (ok) Interlocked.Increment(ref _sureOk); else Interlocked.Increment(ref _sureBad); }
+            else if (ok) Interlocked.Increment(ref _doubtOk); else Interlocked.Increment(ref _doubtBad);
         }
 
         internal static AuroraDetector Make(Dictionary<string, string> o)
@@ -56,6 +97,7 @@ namespace HfSunSdr.Cli
             d.AverageDots = D(o, "avg", d.AverageDots);
             d.PresenceFactor = D(o, "pres", d.PresenceFactor);
             d.SkirtLevel = D(o, "skirt", d.SkirtLevel);
+            d.BandHold = D(o, "hold", d.BandHold);
             d.CapFactor = D(o, "cap", d.CapFactor);
             d.SquelchFactor = D(o, "squelch", d.SquelchFactor);
             d.Decoder.ThresholdFactor = D(o, "thr", d.Decoder.ThresholdFactor);
@@ -76,6 +118,18 @@ namespace HfSunSdr.Cli
             var det = Make(o);
             var sa = new StringBuilder();
             det.Decoder.Text += s => sa.Append(s);
+            if (o.ContainsKey("merge"))
+            {
+                var rd = Reader(det, deep, o);
+                var su = new StringBuilder(); var sd = new StringBuilder(); var all = new List<AuroraChar>();
+                rd.Chars += l => { all.AddRange(l); foreach (var c in l) su.Append(c.Text); };
+                rd.DeepText += s => sd.Append(s);
+                for (int i = 0; i < x.Length; i += 160) { int c = Math.Min(160, x.Length - i); det.Process(x[i..(i + c)], c); }
+                rd.Flush();
+                if (o.ContainsKey("v")) lock (Lead) Console.WriteLine($"{b} {wpm} {snr} #{seed}\n   C {sa}\n   D {sd}\n   U {Marked(all)}");
+                Certainty(all);
+                return new[] { Score(sa.ToString()), Score(sd.ToString()), Score(su.ToString()), det.BandHz };
+            }
             var env = new List<double>();
             det.Envelope += env.Add;
             for (int i = 0; i < x.Length; i += 160) { int c = Math.Min(160, x.Length - i); det.Process(x[i..(i + c)], c); }
@@ -135,17 +189,23 @@ namespace HfSunSdr.Cli
         /// <summary>Solo rumore: quanti caratteri inventati al minuto.</summary>
         public static int Noise(Dictionary<string, string> o)
         {
-            int n = (int)D(o, "n", 24), chars = 0; double sec = 0;
+            int n = (int)D(o, "n", 24), chars = 0, merged = 0; double sec = 0;
+            using var deep = o.ContainsKey("merge") ? DeepCwModel.TryLoad() : null;
             Parallel.For(1, n + 1, seed =>
             {
                 var x = new AuroraSynth { SnrDb = -60, Seed = seed, Wpm = 12 }.Generate(Lead + Msg);
-                var det = Make(o); int c = 0;
+                var det = Make(o); int c = 0, mc = 0;
                 det.Decoder.Text += s => { if (s != " ") c++; };
+                AuroraReader? rd = null;
+                if (o.ContainsKey("merge")) { c = 0; rd = Reader(det, deep, o); rd.Chars += l => { foreach (var a in l) if (a.Text != " ") mc++; }; }
                 for (int i = 0; i < x.Length; i += 160) { int k = Math.Min(160, x.Length - i); det.Process(x[i..(i + k)], k); }
+                rd?.Flush();
+                Interlocked.Add(ref merged, mc);
                 Interlocked.Add(ref chars, c);
                 lock (o) sec += x.Length / 8000.0;
             });
             Console.WriteLine($"solo rumore: {chars} caratteri in {sec / 60:0.0} minuti = {chars / (sec / 60):0.0} al minuto");
+            if (deep != null) Console.WriteLine($"testo unico: {merged} = {merged / (sec / 60):0.0} al minuto");
             return 0;
         }
 

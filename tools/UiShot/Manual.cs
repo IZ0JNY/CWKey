@@ -424,6 +424,31 @@ public static class Manual
         Environment.Exit(0);
     }
 
+    /// <summary>La modalità AURORA che legge una registrazione vera. UiShot aurora-wav file.wav cartella nome</summary>
+    public static void PreviewAuroraWav(string wav, string dir, string name)
+    {
+        Directory.CreateDirectory(dir);
+        int port = 40787;
+        var (x, rate) = HfSunSdr.Dsp.WavFile.ReadMono(wav);
+        // 6 s quasi muti per collegarsi e accendere AURORA, poi la registrazione, poi altri 6 s
+        var rnd = new Random(1);
+        var y = new float[x.Length + 12 * rate];
+        for (int i = 0; i < y.Length; i++) y[i] = (float)(rnd.NextDouble() - 0.5) * 1e-5f;
+        Array.Copy(x, 0, y, 6 * rate, x.Length);
+        using var sim = new TciSimulator(port) { Recording = (y, rate), Frequency = 144_050_000, FrequencyB = 144_050_000, Modulation = "cw" };
+        sim.Start();
+        AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+        Lang.Code = "it";
+        var s = new AppSettings { TciPort = port, MyCall = "IZ0JNY", FirstRunDone = true, EndNoticeShownFor = typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "", IqRate = 48000, ClusterOn = false, WinW = 1620, WinH = 760, WaterfallHeight = 170, CheckUpdates = false, UiScale = 1.8 };
+        s.LocalizeMacroNames();
+        var w = new MainWindow(s);
+        w.Show();
+        typeof(Avalonia.Controls.Button).GetMethod("OnClick", Bf)!.Invoke(F<Avalonia.Controls.Primitives.ToggleButton>(w, "_aurora"), null);
+        Run(x.Length / (double)rate + 10);
+        Save(w, dir, name);
+        Environment.Exit(0);
+    }
+
     /// <summary>Anteprima della modalità AURORA con la radio finta che riceve via aurora. UiShot aurora cartella</summary>
     public static void PreviewAurora(string dir)
     {

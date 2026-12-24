@@ -97,6 +97,7 @@ namespace HfSunSdr.Dsp
                 _fwin[i] = (float)(0.35875 - 0.48829 * Math.Cos(x) + 0.14128 * Math.Cos(2 * x) - 0.01168 * Math.Cos(3 * x));
             }
             for (int i = 0; i < HistLen; i++) _hist[i] = new float[Rows];
+            for (int i = 0; i < PastLen; i++) _past[i] = new float[Rows];
             Decoder.ThresholdFactor = 0.55;
             Decoder.ReleaseFactor = 0.45;
             SetBand((int)(500 / BinHz) - K0, (int)(1500 / BinHz) - K0, null);
@@ -105,7 +106,7 @@ namespace HfSunSdr.Dsp
         /// <summary>Riparte da capo (cambio di frequenza, modalità appena accesa).</summary>
         public void Reset()
         {
-            _fill = _fineFill = _fineRows = 0;
+            _fill = _fineFill = _fineRows = 0; _closed = 0; _tick = 0;
             _histPos = _histCount = _slowCount = _sinceBand = 0;
             _haveNoise = false; SignalPresent = false; _hold = 0; _profile = null;
             Array.Clear(_slow); Array.Clear(_avg); Array.Clear(_fine); Array.Clear(_reject); Array.Clear(_dead);
@@ -143,14 +144,17 @@ namespace HfSunSdr.Dsp
         {
             for (int i = 0; i < Window; i++) { _re[i] = _buf[i] * _win[i]; _im[i] = 0; }
             _fft.Forward(_re, _im);
-            double sum = 0;
+            var row = _past[_pastPos];
             for (int r = 0; r < Rows; r++)
             {
                 int k = K0 + r;
                 double p = (double)_re[k] * _re[k] + (double)_im[k] * _im[k];
                 _slow[r] += p;
-                if (_w[r] > 0) sum += _w[r] * p / _noise[r];
+                row[r] = (float)p;
             }
+            _pastPos = (_pastPos + 1) % PastLen;
+            _tick++;
+            if (_closed < PastLen) _closed++;
             if (++_slowCount == Slow)
             {
                 _slowCount = 0;
@@ -164,6 +168,36 @@ namespace HfSunSdr.Dsp
                 if (++_sinceBand >= 12) { _sinceBand = 0; Adapt(); }   // ogni 240 ms
             }
             if (!_haveNoise) return;
+            if (SignalPresent && _closed > 1)
+            {
+                // il segnale è stato appena riconosciuto: la banda giusta si sa solo adesso, ma la trasmissione è cominciata
+                // prima. Si rileggono i secondi già passati, che finora non hanno dato testo.
+                int back = _closed;
+                _closed = 0;
+                Array.Clear(_avg);
+                Decoder.Reset();
+                Rewound?.Invoke(_tick - back);
+                for (int i = back; i >= 1; i--) Output(_past[(_pastPos - i + PastLen) % PastLen]);
+                return;
+            }
+            if (SignalPresent) _closed = 0;
+            Output(row);
+        }
+
+        // potenze di ogni passo degli ultimi 6 s, per rileggere l'inizio di una trasmissione
+        private const int PastLen = 1200;
+        private readonly float[][] _past = new float[PastLen][];
+        private int _pastPos, _closed;                           // _closed: passi trascorsi senza un segnale riconosciuto
+        private long _tick;
+        /// <summary>L'inviluppo riparte da questo passo (5 ms l'uno, contati dall'inizio): i passi dopo arrivano di nuovo, con la banda giusta.</summary>
+        public event Action<long>? Rewound;
+        /// <summary>Passi da 5 ms dall'inizio.</summary>
+        public long Ticks => _tick;
+
+        private void Output(float[] row)
+        {
+            double sum = 0;
+            for (int r = 0; r < Rows; r++) if (_w[r] > 0) sum += _w[r] * row[r] / _noise[r];
 
             // media su una frazione di punto; finché la velocità non è agganciata si resta corti (20 WPM)
             double dot = 1200.0 / (Decoder.SpeedLocked ? Math.Clamp(Decoder.Wpm, 5, 50) : 20);
@@ -204,7 +238,7 @@ namespace HfSunSdr.Dsp
         /// <summary>Livelli, rumore, banda e velocità si rifanno da capo.</summary>
         private void Restart()
         {
-            _histPos = _histCount = _slowCount = _sinceBand = 0;
+            _histPos = _histCount = _slowCount = _sinceBand = 0; _closed = 0;
             _haveNoise = false; SignalPresent = false; _hold = 0;
             Array.Clear(_avg);
             Decoder.Reset();
@@ -309,6 +343,8 @@ namespace HfSunSdr.Dsp
             FindBand(now ? prof : null);
         }
 
+        /// <summary>Quanto deve essere migliore una banda nuova per prendere il posto di quella in uso.</summary>
+        public double BandHold { get; set; } = 1.3;
         private double[]? _profile;
         private int _hold;
         /// <summary>Sotto questo livello rispetto al centro del filtro della radio una riga non si usa.</summary>
@@ -349,7 +385,7 @@ namespace HfSunSdr.Dsp
                     if (!_dead[hi] && !_reject[hi]) { s += prof[hi]; m++; }
                     if (hi - lo + 1 < minW || m == 0) continue;
                     double score = s / Math.Sqrt(m);
-                    if (lo == _lo && hi == _hi) score *= 1.03;       // a parità resta ferma
+                    if (lo == _lo && hi == _hi) score *= BandHold;   // cambiare banda sposta i livelli e rovina le lettere in corso: solo se conviene davvero
                     if (score > best) { best = score; bl = lo; bh = hi; }
                 }
             }

@@ -26,6 +26,8 @@ namespace HfSunSdr.Dsp
         public Spectrum Spectrum { get; } = new();
         /// <summary>Decodificatore per il CW a spettro allargato (modalità AURORA): lavora solo quando <see cref="AuroraOn"/> è acceso.</summary>
         public AuroraDetector Aurora { get; } = new();
+        /// <summary>Il testo della modalità AURORA: uno solo, unendo lettera per lettera classico e DeepCW.</summary>
+        public AuroraReader AuroraText { get; }
         /// <summary>Modalità AURORA. Classico e DeepCW continuano a girare come sempre, così spegnendola tutto è già pronto.</summary>
         public bool AuroraOn
         {
@@ -87,6 +89,7 @@ namespace HfSunSdr.Dsp
         {
             _pitch = Math.Clamp(pitchHz, 200, 1500); _width = widthHz; DecodeHz = _pitch;
             Decoder = new CwDecoder(pitchHz, widthHz, Rate);
+            AuroraText = new AuroraReader(Aurora, deep);
             if (deep != null) Deep = new DeepCwStream(deep, _pitch, 0.25);   // un passo ogni 250 ms: il testo provvisorio arriva prima
             Spectrum.Row += OnRow;
         }
@@ -130,7 +133,7 @@ namespace HfSunSdr.Dsp
             Spectrum.Process(y, y.Length);
             if (_auroraOn && !AuroraPaused)
             {
-                if (_auroraReset) { _auroraReset = false; Aurora.Reset(); }
+                if (_auroraReset) { _auroraReset = false; Aurora.Reset(); AuroraText.Reset(); }
                 Aurora.Process(y, y.Length);
             }
             if (Deep != null && UseDeep)

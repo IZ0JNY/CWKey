@@ -87,6 +87,49 @@ namespace HfSunSdr.Tests
             Assert.True(err < 0.1, $"errore {err:P1}");
         }
 
+        private static (string merged, string classic, string deep) DecodeMerged(float[] x)
+        {
+            using var model = DeepCwModel.TryLoad();
+            Assert.NotNull(model);
+            var d = new AuroraDetector();
+            var r = new AuroraReader(d, model);
+            var m = new StringBuilder(); var c = new StringBuilder(); var p = new StringBuilder();
+            d.Decoder.Text += t => c.Append(t);
+            r.DeepText += t => p.Append(t);
+            r.Chars += l => { foreach (var ch in l) m.Append(ch.Text); };
+            for (int i = 0; i < x.Length; i += 160) { int n = Math.Min(160, x.Length - i); d.Process(x[i..(i + n)], n); }
+            r.Flush();
+            string Cut(StringBuilder sb) { string t = Helpers.Normalize(sb.ToString()); int k = t.IndexOf("CQ", StringComparison.Ordinal); return k >= 0 ? t[k..] : t; }
+            return (Cut(m), Cut(c), Cut(p));
+        }
+
+        [Fact]
+        public void One_text_from_two_readings_is_not_worse_than_the_best()
+        {
+            double m = 0, c = 0, p = 0;
+            for (int seed = 1; seed <= 4; seed++)
+            {
+                var r = DecodeMerged(Make(500, 20, 6, 1100, seed));
+                m += Helpers.ErrorRate(Msg, r.merged) / 4; c += Helpers.ErrorRate(Msg, r.classic) / 4; p += Helpers.ErrorRate(Msg, r.deep) / 4;
+            }
+            Assert.True(m <= Math.Min(c, p) + 0.01, $"unico {m:P1}, classico {c:P1}, DeepCW {p:P1}");
+            Assert.True(m < 0.08, $"errore {m:P1}");
+        }
+
+        [Fact]
+        public void The_beginning_is_read_again_once_the_band_is_known()
+        {
+            // senza preambolo: il nominativo passa mentre la banda si sta ancora cercando
+            var x = new AuroraSynth { SpreadHz = 300, Wpm = 16, SnrDb = 12, CenterHz = 1900, Seed = 3 }.Generate("GD6ICR DE IZ0JNY IZ0JNY K");
+            var d = new AuroraDetector();
+            int rewound = 0; var sb = new StringBuilder();
+            d.Rewound += _ => { rewound++; sb.Clear(); };
+            d.Decoder.Text += t => sb.Append(t);
+            d.Process(x, x.Length);
+            Assert.Equal(1, rewound);
+            Assert.True(Helpers.ErrorRate("GD6ICR DE IZ0JNY IZ0JNY K", Helpers.Normalize(sb.ToString())) < 0.15, sb.ToString());
+        }
+
         [Fact]
         public void Manual_band_is_respected()
         {

@@ -126,8 +126,18 @@ namespace HfSunSdr.Cli
             det.ManualCenterHz = D(o, "center", double.NaN);
             det.Decoder.FixedWpm = (int)D(o, "wpm", 0);
             det.Decoder.Text += s => Console.Write(s);
+            // --merge: il testo unico; tra parentesi quadre le lettere dubbie
+            using var model = o.ContainsKey("merge") ? DeepCwModel.TryLoad() : null;
+            var rd = model != null ? BenchAurora.Reader(det, model, o) : null;
+            var one = new List<AuroraChar>(); var dt = new StringBuilder();
+            if (rd != null) { rd.Chars += one.AddRange; rd.DeepText += s => dt.Append(s); }
             var env = new List<double>();
             det.Envelope += env.Add;
+            if (o.ContainsKey("bands"))
+            {
+                double lo = 0, hi = 0; int tick = 0;
+                det.Envelope += _ => { tick++; if (det.BandLoHz != lo || det.BandHiHz != hi) { lo = det.BandLoHz; hi = det.BandHiHz; Console.Error.WriteLine($"{tick * 0.005:0.00} s: banda {lo:0}-{hi:0}{(det.SignalPresent ? "" : " (nessun segnale)")}"); } };
+            }
             // --keys: il tasto come lo vede il decodificatore, un segno ogni 15 ms, per leggere a occhio
             var keys = new StringBuilder();
             int nk = 0;
@@ -135,6 +145,11 @@ namespace HfSunSdr.Cli
             var y = rate == AuroraDetector.Rate ? x : new StreamResampler(rate, AuroraDetector.Rate).Process(x, x.Length);
             det.Process(y, y.Length);
             Console.WriteLine();
+            if (rd != null)
+            {
+                rd.Flush();
+                Console.WriteLine($"DeepCW: {dt}\nunico:  {BenchAurora.Marked(one)}");
+            }
             if (o.ContainsKey("keys")) for (int i = 0; i < keys.Length; i += 180) Console.WriteLine(keys.ToString(i, Math.Min(180, keys.Length - i)));
             using var deep = o.ContainsKey("tone") ? DeepCwModel.TryLoad() : null;
             if (deep != null) Console.WriteLine("tono rifatto + DeepCW: " + BenchAurora.Tone(env, deep, true, 3, 1));

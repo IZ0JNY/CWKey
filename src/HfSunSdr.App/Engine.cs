@@ -26,6 +26,8 @@ namespace HfSunSdr.App
         public Skimmer? Skimmer { get; private set; }
 
         public readonly ConcurrentQueue<string> RxText = new();
+        /// <summary>Testo della modalità AURORA, con le lettere sicure e quelle dubbie.</summary>
+        public readonly ConcurrentQueue<IReadOnlyList<AuroraChar>> AuroraChars = new();
         public readonly ConcurrentQueue<string> TxEcho = new();
         public readonly ConcurrentQueue<string> LogLines = new();
         public readonly ConcurrentQueue<(float[] row, double t)> Rows = new();
@@ -180,11 +182,13 @@ namespace HfSunSdr.App
             Receiver.Decoder.Text += t => { if (!DeepActive && !Receiver.AuroraOn) RxText.Enqueue(t); };
             Receiver.Aurora.ManualWidthHz = s.AuroraBandHz;
             Receiver.Aurora.Decoder.FixedWpm = s.FixedRxWpm;
-            Receiver.Aurora.Decoder.Text += t =>
+            Receiver.AuroraText.Chars += l =>
             {
-                RxText.Enqueue(t);
-                // la lettera esce quando la pausa dopo l'ultimo segno è abbastanza lunga: sulla cascata va un po' indietro
-                if (t != " ") DeepChars.Enqueue(new[] { new DeepCwChar(t, Receiver.Seconds - 4 * 1.2 / Math.Max(5, Receiver.Aurora.Decoder.Wpm)) });
+                AuroraChars.Enqueue(l);
+                double now = Receiver.Seconds; long tick = Receiver.Aurora.Ticks;
+                var on = new List<DeepCwChar>();
+                foreach (var c in l) if (c.Text != " ") on.Add(new DeepCwChar(c.Text, now - (tick - c.Tick) * AuroraDetector.TickMs / 1000));
+                DeepChars.Enqueue(on);
             };
             if (Receiver.Deep is { } deep)
             {

@@ -42,6 +42,8 @@ namespace HfSunSdr.Tci
         public double PitchHz { get; set; } = 620;
         /// <summary>Maggiore di 0: il segnale arriva via aurora, un soffio largo questi Hz attorno a <see cref="PitchHz"/>.</summary>
         public double AuroraSpreadHz { get; set; }
+        /// <summary>Al posto del segnale finto, una registrazione vera (campioni e campionamento), in ciclo.</summary>
+        public (float[] samples, int rate)? Recording { get; set; }
         public double SnrDb { get; set; } = 15;
         /// <summary>Stazioni del flusso IQ (scostamento dal centro in Hz, WPM, testo) per provare lo skimmer.</summary>
         public List<(double offsetHz, double wpm, string text)> IqStations { get; } = new()
@@ -300,7 +302,7 @@ namespace HfSunSdr.Tci
                 var a = new AuroraSynth { SpreadHz = AuroraSpreadHz, CenterHz = PitchHz, Wpm = Wpm, SnrDb = SnrDb, Seed = sd, LeadInMs = 300 }.Generate(Text);
                 return r == AuroraSynth.SampleRate ? a : new HfSunSdr.Dsp.StreamResampler(AuroraSynth.SampleRate, r).Process(a, a.Length);
             }
-            float[] MakeSeed(int r, int sd) => AuroraSpreadHz > 0 ? MakeAurora(r, sd) : new MorseSynth { SampleRate = r, PitchHz = PitchHz - (Frequency - f0), Wpm = Wpm, SnrDb = SnrDb, Jitter = 0.05, Seed = sd, LeadInMs = 300, TailMs = 1500 }.Generate(Text);
+            float[] MakeSeed(int r, int sd) => Recording is { } rec ? (rec.rate == r ? rec.samples : new HfSunSdr.Dsp.StreamResampler(rec.rate, r).Process(rec.samples, rec.samples.Length)) : AuroraSpreadHz > 0 ? MakeAurora(r, sd) : new MorseSynth { SampleRate = r, PitchHz = PitchHz - (Frequency - f0), Wpm = Wpm, SnrDb = SnrDb, Jitter = 0.05, Seed = sd, LeadInMs = 300, TailMs = 1500 }.Generate(Text);
             float[] Make(int r) => MakeSeed(r, seed++);
             int r0 = rate();
             // stazione finta: rumore, e la sua voce solo quando tocca a lei (CQ ogni 12 s se chiama CQ)

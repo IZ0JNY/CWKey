@@ -159,6 +159,8 @@ namespace HfSunSdr.Dsp
         /// <summary>Caratteri già decisi con le loro colonne (ultimi 60 s), spazi compresi.</summary>
         public IReadOnlyList<DecodedSpan> Committed => _committedSpans;
         private readonly List<DecodedSpan> _committedSpans = new();
+        /// <summary>Colonne già decise dall'inizio del flusso (anche le pause).</summary>
+        public int DecidedFrames => _st.Decided;
 
         private readonly object _sync = new();
         /// <summary>Cresce ogni volta che arrivano caratteri decisi (per non rileggere i nominativi senza motivo).</summary>
@@ -442,6 +444,7 @@ namespace HfSunSdr.Dsp
             private int _histBase;
             public int HistoryStart => _histBase;
             public int HistoryEnd => _histBase + _hist.Count;
+            public int Decided => _committed;
             /// <summary>Riga di log-probabilità (42 classi, normalizzata) della colonna <paramref name="frame"/>, o null se non c'è più.</summary>
             public float[]? HistoryRow(int frame) => frame >= _histBase && frame < _histBase + _hist.Count ? _hist[frame - _histBase] : null;
             private int _covered, _frozen, _committed;

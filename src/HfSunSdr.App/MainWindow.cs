@@ -200,6 +200,8 @@ namespace HfSunSdr.App
         private readonly Dictionary<int, string> _spotted = new();
         private readonly Dictionary<int, string> _detailCalls = new();
         private readonly StringBuilder _rxText = new();
+        /// <summary>Posizioni in <see cref="_rxText"/> delle lettere dubbie di AURORA (in ordine): si scrivono più tenui.</summary>
+        private readonly List<int> _rxDoubt = new();
         private readonly StringBuilder _echoText = new();
         private readonly ToggleButton _xit;
         private bool _xitSent;
@@ -1660,7 +1662,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     {
                         int eol = text.IndexOf('\n', i);
                         if (eol < 0) eol = text.Length;
-                        if (i > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..i]));
+                        if (i > last) AddPlain(inl, text, last, i);
                         inl.Add(new Avalonia.Controls.Documents.Run(text[i..eol]) { Foreground = AutoTxBlue });
                         last = i = eol;
                         continue;
@@ -1672,20 +1674,39 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     // il mio nominativo, ogni volta che il decoder lo legge: rosso
                     if (HfSunSdr.Brand.OnlyExpertSdr && me.Length > 0 && string.Equals(w, me, StringComparison.OrdinalIgnoreCase))
                     {
-                        if (s > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..s]));
+                        if (s > last) AddPlain(inl, text, last, s);
                         inl.Add(new Avalonia.Controls.Documents.Run(text[s..i]) { Foreground = MyCallRed, FontWeight = FontWeight.Bold });
                         last = i;
                         continue;
                     }
                     if (db == null || w.Length < 3 || !w.Any(char.IsAsciiDigit) || !w.Any(char.IsAsciiLetter) || !db.Contains(w)) continue;
-                    if (s > last) inl.Add(new Avalonia.Controls.Documents.Run(text[last..s]));
+                    if (s > last) AddPlain(inl, text, last, s);
                     inl.Add(new Avalonia.Controls.Documents.Run(text[s..i]) { Foreground = ScpBrush, FontWeight = FontWeight.Bold });
                     _scpHits.Add((s, i, w));
                     last = i;
                 }
             }
-            if (last < text.Length) inl.Add(new Avalonia.Controls.Documents.Run(text[last..]));
+            if (last < text.Length) AddPlain(inl, text, last, text.Length);
             inl.Add(_rxPending);
+        }
+
+        private static readonly IBrush DoubtBrush = new SolidColorBrush(Color.FromRgb(125, 135, 150));
+
+        /// <summary>Testo normale; le lettere dubbie di AURORA sono più tenui.</summary>
+        private void AddPlain(Avalonia.Controls.Documents.InlineCollection inl, string text, int from, int to)
+        {
+            int k = _rxDoubt.BinarySearch(from);
+            if (k < 0) k = ~k;
+            int at = from;
+            while (k < _rxDoubt.Count && _rxDoubt[k] < to)
+            {
+                int s = _rxDoubt[k], e = s + 1;
+                while (++k < _rxDoubt.Count && _rxDoubt[k] == e && e < to) e++;
+                if (s > at) inl.Add(new Avalonia.Controls.Documents.Run(text[at..s]));
+                inl.Add(new Avalonia.Controls.Documents.Run(text[s..e]) { Foreground = DoubtBrush });
+                at = e;
+            }
+            if (at < to) inl.Add(new Avalonia.Controls.Documents.Run(text[at..to]));
         }
 
         /// <summary>Clic su un nominativo arancione (del database): si copia solo quello nella casella del nominativo.</summary>
@@ -1943,7 +1964,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
         private void ClearDecode()
         {
-            _rxText.Clear(); _rxPending.Text = ""; RenderRx(); _wf.ClearChars();
+            _rxText.Clear(); _rxDoubt.Clear(); _rxPending.Text = ""; RenderRx(); _wf.ClearChars();
             if (_engine.Receiver.Deep is { } d) _engine.MainFromFrame = HfSunSdr.Morse.CallReader.LastFrame(d) + 1;
         }
 
@@ -1969,9 +1990,21 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             bool txBusy = !_engine.TxQueueEmpty || _engine.Tci?.Trx == true;
             _auto.Tick(DateTime.UtcNow, txBusy);
             AutoTick(txBusy);
+            while (_engine.AuroraChars.TryDequeue(out var au))
+                foreach (var c in au)
+                {
+                    if (!c.Sure) for (int k = 0; k < c.Text.Length; k++) _rxDoubt.Add(_rxText.Length + k);
+                    _rxText.Append(c.Text); txt = true; _auto.AddRx(c.Text, DateTime.UtcNow);
+                }
             if (txt)
             {
-                if (_rxText.Length > 6000) _rxText.Remove(0, _rxText.Length - 5000);
+                if (_rxText.Length > 6000)
+                {
+                    int cut = _rxText.Length - 5000;
+                    _rxText.Remove(0, cut);
+                    _rxDoubt.RemoveAll(k => k < cut);
+                    for (int k = 0; k < _rxDoubt.Count; k++) _rxDoubt[k] -= cut;
+                }
                 RenderRx();
             }
             var pend = _engine.Pending;
