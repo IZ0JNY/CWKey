@@ -1550,6 +1550,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             stop.Click += (_, _) => StopTx();
             var txRow = new DockPanel { Margin = new Thickness(0, 3, 0, 0) };
             var txRight = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Margin = new Thickness(3, 0, 0, 0) };
+
+            if (HfSunSdr.Brand.OnlyIcom)
+                txRight.Children.Add(CreateRemotePaddleButton());
             var wpmLabel = new TextBlock { Text = "WPM", FontSize = 10, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center };
             // freccette sopra e sotto il numero, dentro la casella WPM: ▲ +1, ▼ −1 (tenendo premuto continua); la rotella c'era già
             _txWpm.MinHeight = 34; _txWpm.Height = 34; _txWpm.VerticalAlignment = VerticalAlignment.Center; _txWpm.VerticalContentAlignment = VerticalAlignment.Center;
@@ -2084,8 +2087,31 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             DispatcherTimer.RunOnce(() => { if (_s.CheckUpdates) CheckForUpdate(); }, TimeSpan.FromSeconds(4));
             new DispatcherTimer(TimeSpan.FromHours(2), DispatcherPriority.Background, (_, _) => { if (_s.CheckUpdates) CheckForUpdate(); }).Start();
             if (_s.SkimmerOn) ShowTab(1);
-            Closing += (_, _) =>
+            Closing += (_, e) =>
             {
+                StopRemotePaddle();
+
+                var keyer = _remotePaddleKeyer;
+                keyer?.Dispose();
+
+                if (keyer?.Running == true)
+                {
+                    e.Cancel = true;
+                    Flash("Waiting for paddle shutdown",
+                        5, error: true);
+                    return;
+                }
+
+                if (keyer?.Error != null &&
+                    _engine.Tci is IcomClient radio &&
+                    radio.RemotePaddleFault)
+                {
+                    e.Cancel = true;
+                    Flash("Paddle fault: check radio",
+                        5, error: true);
+                    return;
+                }
+
                 _s.WinX = Position.X; _s.WinY = Position.Y; _s.WinW = Width; _s.WinH = Height;
                 _s.Save();
                 _engine.Dispose();
@@ -3194,6 +3220,14 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var t = _engine.Tci;
             text = text.Trim();
             if (t == null || text.Length == 0) return;
+
+            if (t is IcomClient paddleRadio &&
+                paddleRadio.RemotePaddleTxBlocked)
+            {
+                Flash("CW TX blocked: paddle busy or fault",
+                    4, error: true);
+                return;
+            }
             if (!t.Ready) { Log(Lang.T("Radio non collegata: niente trasmissione", "Radio not connected: nothing sent", "Radio no conectada: no se ha enviado nada", "Radio non connectée : rien n'a été envoyé", "Трансивер не подключён: ничего не передано", "Funkgerät nicht verbunden: nichts gesendet")); return; }
             if (t is IcomClient speedRadio &&
                 speedRadio.SupportsSubIq)
@@ -3211,7 +3245,16 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             if (parts.Count <= 1 || parts.TrueForAll(p => p.wpm == _s.TxWpm))
             {
                 // dopo il testo c'è uno spazio: le macro di fila non si attaccano
-                await t.SendCwAsync(string.Concat(parts.ConvertAll(p => p.text)).Trim() + " ");
+                bool sent = await t.SendCwAsync(
+                    string.Concat(parts.ConvertAll(
+                        p => p.text)).Trim() + " ");
+
+                if (!sent && HfSunSdr.Brand.OnlyIcom)
+                {
+                    Flash("CW TX blocked", 4, error: true);
+                    return;
+                }
+
                 _engine.TxQueueEmpty = false;
                 return;
             }
@@ -3232,8 +3275,17 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     t.CwQueueEmpty += Empty;
                     try
                     {
-                        await t.SendCwAsync(i == parts.Count - 1 ? seg.TrimEnd() + " " : seg);
-                        _engine.TxQueueEmpty = false;
+                          bool sent = await t.SendCwAsync(
+                              i == parts.Count - 1
+                                  ? seg.TrimEnd() + " " : seg);
+
+                          if (!sent && HfSunSdr.Brand.OnlyIcom)
+                          {
+                              Flash("CW TX blocked", 4, error: true);
+                              break;
+                          }
+
+                          _engine.TxQueueEmpty = false;
                         // al massimo il tempo del pezzo a quella velocità (50 punti per parola di 5 lettere) più un margine
                         double ms = seg.Length * 1200.0 / Math.Max(5, wpm) * 10 + 1500;
                         await System.Threading.Tasks.Task.WhenAny(done.Task, System.Threading.Tasks.Task.Delay((int)ms, cts.Token));
@@ -3260,7 +3312,362 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             }
         }
         private System.Threading.CancellationTokenSource? _txSeq;
-        private void StopTx() { _txSeq?.Cancel(); _ = _engine.Tci?.StopCwAsync(); AutoOff(); }
+
+        private RemotePaddleKeyer? _remotePaddleKeyer;
+        private Button? _remotePaddleButton;
+        private Window? _remotePaddleWindow;
+        private int _remotePaddleWpm = 18;
+        private bool _remotePaddleStopping;
+
+        private static readonly IBrush PaddleOffBrush =
+            new SolidColorBrush(Color.FromRgb(45, 45, 45));
+
+        private static readonly IBrush PaddleOnBrush =
+            new SolidColorBrush(Color.FromRgb(20, 120, 70));
+
+        private static readonly IBrush PaddleErrorBrush =
+            new SolidColorBrush(Color.FromRgb(150, 40, 40));
+
+        private Button CreateRemotePaddleButton()
+        {
+            var button = new Button
+            {
+                Content = "Paddle",
+                FontSize = 11,
+                Width = 76,
+                Padding = new Thickness(2, 1),
+                Background = PaddleOffBrush,
+                HorizontalContentAlignment =
+                    HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                IsVisible = false
+            };
+
+            _remotePaddleButton = button;
+
+            ToolTip.SetTip(button,
+                "HaliKey MIDI remote CW paddle. Click again to stop.");
+
+            button.Click += (_, _) =>
+            {
+                if (_remotePaddleKeyer?.Running == true)
+                    StopRemotePaddle();
+                else
+                    OpenRemotePaddleWindow();
+
+                UpdateRemotePaddle();
+            };
+
+            return button;
+        }
+
+        private void StopRemotePaddle()
+        {
+            if (_remotePaddleKeyer?.Running == true)
+            {
+                _remotePaddleStopping = true;
+                _remotePaddleKeyer.RequestStop();
+            }
+        }
+
+        private void UpdateRemotePaddle()
+        {
+            System.Threading.Volatile.Write(
+                ref _remotePaddleWpm, _s.TxWpm);
+
+            var keyer = _remotePaddleKeyer;
+
+            if (keyer != null && !keyer.Running)
+            {
+                _remotePaddleKeyer = null;
+                _remotePaddleStopping = false;
+
+                if (!string.IsNullOrEmpty(keyer.Error))
+                {
+                    Log("PADDLE: " + keyer.Error);
+
+                    Flash("Paddle stopped: " + keyer.Error,
+                        6, error: true);
+                }
+
+                keyer = null;
+            }
+
+            if (_remotePaddleButton == null)
+                return;
+
+            var radio = _engine.Tci as IcomClient;
+
+            _remotePaddleButton.IsVisible =
+                radio?.SupportsSmartCw == true ||
+                keyer?.Running == true;
+
+            bool fault = radio?.RemotePaddleFault == true;
+            bool running = keyer?.Running == true;
+            bool ready = keyer?.Ready == true;
+
+            string label = fault ? "Paddle ERR" :
+                _remotePaddleStopping ? "Stopping" :
+                ready ? "Paddle ON" :
+                running ? "Starting" : "Paddle";
+
+            if (!Equals(_remotePaddleButton.Content, label))
+                _remotePaddleButton.Content = label;
+
+            _remotePaddleButton.Background =
+                fault ? PaddleErrorBrush :
+                ready ? PaddleOnBrush : PaddleOffBrush;
+        }
+
+        private void OpenRemotePaddleWindow()
+        {
+            if (_remotePaddleWindow != null)
+            {
+                _remotePaddleWindow.Activate();
+                return;
+            }
+
+            if (_engine.Tci is not IcomClient radio ||
+                !radio.SupportsSmartCw)
+            {
+                Flash("Connect IC-7760 first", 4, error: true);
+                return;
+            }
+
+            var win = new Window
+            {
+                Title = "CWK - Remote Paddle",
+                Width = 430,
+                Height = 385,
+                CanResize = false,
+                WindowStartupLocation =
+                    WindowStartupLocation.CenterOwner
+            };
+
+            _remotePaddleWindow = win;
+
+            var panel = new StackPanel
+            {
+                Margin = new Thickness(16),
+                Spacing = 7
+            };
+
+            var midiBox = new ComboBox
+            {
+                HorizontalAlignment =
+                    HorizontalAlignment.Stretch
+            };
+
+            var portBox = new ComboBox
+            {
+                HorizontalAlignment =
+                    HorizontalAlignment.Stretch
+            };
+
+            var modeBox = new ComboBox
+            {
+                ItemsSource = new[] { "Iambic A", "Iambic B" },
+                SelectedIndex = 0,
+                HorizontalAlignment =
+                    HorizontalAlignment.Stretch
+            };
+
+            var reverse = new CheckBox
+            {
+                Content = "Reverse paddles",
+                IsChecked = false
+            };
+
+            var status = new TextBlock
+            {
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 11,
+                Foreground = Brushes.Gray
+            };
+
+            var refresh = new Button
+            {
+                Content = "Refresh"
+            };
+
+            var start = new Button
+            {
+                Content = "Start Paddle",
+                Background = PaddleOnBrush
+            };
+
+            var devices =
+                new System.Collections.Generic.List<
+                    HaliKeyMidiInput.Device>();
+
+            void Refresh()
+            {
+                try
+                {
+                    devices = HaliKeyMidiInput.Devices()
+                        .Where(d => d.Name.IndexOf(
+                            "HaliKey",
+                            StringComparison.OrdinalIgnoreCase) >= 0)
+                        .ToList();
+
+                    midiBox.ItemsSource =
+                        devices.Select(d => d.Name).ToArray();
+
+                    midiBox.SelectedIndex =
+                        devices.Count == 1 ? 0 : -1;
+
+                    string catPort = radio.RemotePaddleCatPort;
+
+                    portBox.ItemsSource =
+                        System.IO.Ports.SerialPort.GetPortNames()
+                            .Where(port => !string.Equals(
+                                port, catPort,
+                                StringComparison.OrdinalIgnoreCase))
+                            .OrderBy(port => port)
+                            .ToArray();
+
+                    portBox.SelectedIndex = -1;
+
+                    status.Text = devices.Count == 0
+                        ? "HaliKey MIDI not found on this PC."
+                        : "Select IC-7760 Serial Port B (DTR).";
+
+                    start.IsEnabled = devices.Count > 0;
+                }
+                catch (Exception ex)
+                {
+                    status.Text = ex.Message;
+                    start.IsEnabled = false;
+                }
+            }
+
+            refresh.Click += (_, _) => Refresh();
+
+            start.Click += (_, _) =>
+            {
+                if (_remotePaddleKeyer?.Running == true)
+                    return;
+
+                if (!ReferenceEquals(_engine.Tci, radio) ||
+                    !radio.RemotePaddleStateAllowed ||
+                    radio.Trx)
+                {
+                    status.Text =
+                        "Use MAIN CW, with SPLIT, DUAL-W and XIT off.";
+                    return;
+                }
+
+                if (radio.RemotePaddleTxBlocked ||
+                    _engine.IcomMacroSequenceActive ||
+                    !_engine.TxQueueEmpty)
+                {
+                    status.Text = "CW transmission busy or fault.";
+                    return;
+                }
+
+                if (midiBox.SelectedIndex < 0 ||
+                    midiBox.SelectedIndex >= devices.Count)
+                {
+                    status.Text = "Select HaliKey MIDI.";
+                    return;
+                }
+
+                if (portBox.SelectedItem is not string port ||
+                    string.IsNullOrWhiteSpace(
+                        radio.RemotePaddleCatPort) ||
+                    string.Equals(
+                        port, radio.RemotePaddleCatPort,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    status.Text =
+                        "Select the separate CW keying port.";
+                    return;
+                }
+
+                try
+                {
+                    System.Threading.Volatile.Write(
+                        ref _remotePaddleWpm, _s.TxWpm);
+
+                    _remotePaddleStopping = false;
+
+                    _remotePaddleKeyer = new RemotePaddleKeyer(
+                        devices[midiBox.SelectedIndex].Id,
+                        port,
+                        () => System.Threading.Volatile.Read(
+                            ref _remotePaddleWpm),
+                        () => ReferenceEquals(_engine.Tci, radio) &&
+                              radio.RemotePaddleStateAllowed,
+                        () => !_engine.IcomMacroSequenceActive &&
+                              _engine.TxQueueEmpty &&
+                              radio.TryAcquireRemotePaddle(),
+                        radio.ReleaseRemotePaddle,
+                        reverse.IsChecked == true,
+                        modeBox.SelectedIndex == 1);
+
+                    UpdateRemotePaddle();
+                    win.Close();
+                }
+                catch (Exception ex)
+                {
+                    status.Text = ex.Message;
+                }
+            };
+
+            panel.Children.Add(new TextBlock
+            {
+                Text = "HaliKey MIDI device",
+                FontWeight = FontWeight.Bold
+            });
+            panel.Children.Add(midiBox);
+
+            panel.Children.Add(new TextBlock
+            {
+                Text = "CW keying port (DTR)",
+                FontWeight = FontWeight.Bold
+            });
+            panel.Children.Add(portBox);
+
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Keyer mode"
+            });
+            panel.Children.Add(modeBox);
+            panel.Children.Add(reverse);
+
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Speed follows CWK WPM",
+                Foreground = Brushes.Gray
+            });
+
+            panel.Children.Add(status);
+
+            var buttons = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 8
+            };
+
+            buttons.Children.Add(refresh);
+            buttons.Children.Add(start);
+            panel.Children.Add(buttons);
+
+            win.Content = panel;
+
+            win.Closed += (_, _) =>
+                _remotePaddleWindow = null;
+
+            Refresh();
+            win.Show(this);
+        }
+        private void StopTx()
+        {
+            _remotePaddleKeyer?.RequestCancelKeying();
+            _txSeq?.Cancel();
+            _ = _engine.Tci?.StopCwAsync();
+            AutoOff();
+        }
 
         /// <summary>Log QSO: finestra con i dati, poi ADIF a Log4OM via UDP e in coda al file .adi.</summary>
         private async void LogQso() => await LogQsoAsync(false);
@@ -3639,6 +4046,7 @@ private void PickCall(Avalonia.Point position)
 
             if (_catWasOnline && !cat)
             {
+                StopRemotePaddle();
                 StopTx();
                 Flash("CAT OFF: CW transmission cancelled", 5, error: true);
             }
@@ -4077,6 +4485,7 @@ private void PickCall(Avalonia.Point position)
         private void Tick()
         {
             _ticks++;
+            UpdateRemotePaddle();
             bool any = false;
             while (_engine.Rows.TryDequeue(out var row)) { _wf.Add(row.row, row.t); any = true; }
             while (_engine.DeepChars.TryDequeue(out var chars)) _wf.AddChars(chars);

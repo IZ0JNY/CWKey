@@ -626,7 +626,7 @@ namespace HfSunSdr.App
                     SubIqRequested || SubIqActive ||
                     SubSelected != false ||
                     !_mainKnown || !_txKnown ||
-                    _cwEnd > DateTime.UtcNow ||
+                    (RemotePaddleTxBlocked || _cwEnd > DateTime.UtcNow) ||
                     !IsRecent(System.Threading.Interlocked.Read(
                         ref _txSeenTick)) ||
                     hz < 1000000 || hz > 60000000)
@@ -702,7 +702,7 @@ namespace HfSunSdr.App
                 else if (Trx) blocked = "TX active";
                 else if (XfcBusy) blocked = "XFC busy";
                 else if (Xit) blocked = "XIT active";
-                else if (_cwEnd > DateTime.UtcNow) blocked = "CW tail";
+                else if ((RemotePaddleTxBlocked || _cwEnd > DateTime.UtcNow)) blocked = "CW tail";
                 else if (SubSelected == null) blocked = "SUB selection unknown";
                 else if (!_mainKnown) blocked = "MAIN frequency unknown";
                 else if (!_txKnown) blocked = "TX frequency unknown";
@@ -788,7 +788,7 @@ public Task<bool> SelectBandAsync(bool sub)
                 if (!Is7760 || !CatOnline || !Ready ||
                     Trx || XfcBusy ||
                     SubIqRequested || SubIqActive ||
-                    _cwEnd > DateTime.UtcNow ||
+                    (RemotePaddleTxBlocked || _cwEnd > DateTime.UtcNow) ||
                     !IsRecent(System.Threading.Interlocked.Read(ref _txSeenTick)) ||
                     SubSelected == null)
                     return Task.FromResult(false);
@@ -821,7 +821,7 @@ public Task<bool> SelectBandAsync(bool sub)
                 if (!Is7760 || !Connected || !Ready
                     || _port == null || hz <= 0
                     || Trx || Split || Xit || XfcBusy
-                    || _cwEnd > DateTime.UtcNow
+                    || (RemotePaddleTxBlocked || _cwEnd > DateTime.UtcNow)
                     || _subSel || !_mainKnown
                     || !_txKnown || _txHz != FreqA
                     || SubIqRequested != SubIqActive)
@@ -884,7 +884,7 @@ public Task<bool> SelectBandAsync(bool sub)
             {
                 if (on && (!Ready || Trx || !Split || DualWatch
                     || Xit || SubIqRequested || SubIqActive
-                    || _cwEnd > DateTime.UtcNow))
+                    || (RemotePaddleTxBlocked || _cwEnd > DateTime.UtcNow)))
                     return Task.FromResult(false);
 
                 _xfcRequested = on;
@@ -961,7 +961,7 @@ public Task<bool> SelectBandAsync(bool sub)
                 if (!Is7760 || !CatOnline || !Ready ||
                     Trx || Split || XfcBusy ||
                     SubIqRequested || SubIqActive ||
-                    _cwEnd > DateTime.UtcNow ||
+                    (RemotePaddleTxBlocked || _cwEnd > DateTime.UtcNow) ||
                     !IsRecent(System.Threading.Interlocked.Read(ref _txSeenTick)))
                     return Task.FromResult(false);
 
@@ -1049,12 +1049,70 @@ public Task<bool> SetModulationAsync(string mode)
         private readonly object _cwLock = new();
         private DateTime _cwEnd = DateTime.MinValue;
 
+        private volatile bool _remotePaddleClaimed;
+        private volatile bool _remotePaddleFault;
+        private DateTime _remotePaddleRxUntil = DateTime.MinValue;
+
+        public bool RemotePaddleTxBlocked =>
+            _remotePaddleClaimed || _remotePaddleFault;
+
+        public bool RemotePaddleFault => _remotePaddleFault;
+
+        public string RemotePaddleCatPort =>
+            _port?.PortName ?? "";
+
+        public bool RemotePaddleStateAllowed
+        {
+            get
+            {
+                return Is7760 &&
+                    CatOnline && Ready && IsCw &&
+                    !XfcBusy && !Xit &&
+                    !Split && !DualWatch &&
+                    SubSelected == false &&
+                    !SubIqActive && !SubIqRequested &&
+                    !_remotePaddleFault &&
+                    !_cts.IsCancellationRequested;
+            }
+        }
+
+        public bool TryAcquireRemotePaddle()
+        {
+            lock (_cwLock)
+            {
+                if (!RemotePaddleStateAllowed ||
+                    _remotePaddleClaimed ||
+                    _cwEnd > DateTime.UtcNow)
+                    return false;
+
+                _remotePaddleClaimed = true;
+                return true;
+            }
+        }
+
+        public void ReleaseRemotePaddle(bool released)
+        {
+            lock (_cwLock)
+            {
+                if (!released)
+                    _remotePaddleFault = true;
+
+                _remotePaddleClaimed = false;
+
+                _remotePaddleRxUntil =
+                    DateTime.UtcNow.AddMilliseconds(250);
+            }
+        }
+
         public bool CwRxDecodeBusy
         {
             get
             {
                 lock (_cwLock)
-                    return Trx || _cwEnd > DateTime.UtcNow;
+                    return Trx ||
+                        _remotePaddleClaimed ||
+                        _remotePaddleRxUntil > DateTime.UtcNow ||
+                        _cwEnd > DateTime.UtcNow;
             }
         }
         private Task _smartCwTail = Task.CompletedTask;
@@ -1073,6 +1131,7 @@ public Task<bool> SetModulationAsync(string mode)
             {
                 var port = _port;
                 if (port == null || !CatOnline || !Ready || XfcBusy ||
+                    RemotePaddleTxBlocked ||
                     _cts.IsCancellationRequested)
                     return Task.FromResult(false);
 
