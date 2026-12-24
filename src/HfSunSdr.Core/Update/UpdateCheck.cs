@@ -28,7 +28,7 @@ namespace HfSunSdr.Update
         public const string ReleasesPage = "https://github.com/" + Repo + (Brand.IsSideEdition ? "/releases" : "/releases/latest");
 
         /// <summary>Prefissi delle edizioni con release proprie: «mb1-v0.5.6» (SunKeyMB1), «flex-v0.5.6» (SunKey_Flex).</summary>
-        public static readonly string[] EditionPrefixes = { "mb1-", "flex-", "eesdr-", "icom-" };
+        public static readonly string[] EditionPrefixes = { "mb1-", "flex-", "eesdr-", "icom-", "ic705-" };
 
         /// <summary>Edizione di un tag: «mb1-», «flex-» o «» per SunKey.</summary>
         public static string EditionOf(string tag)

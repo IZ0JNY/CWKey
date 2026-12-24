@@ -41,11 +41,23 @@ namespace HfSunSdr.App
         /// </summary>
         public bool Ic7300 { get; }
 
-        public IcomClient(string port, bool ic7300 = false)
+        /// <summary>IC-705 (CWK for IC-705): stessa via dell'IC-7300 (<see cref="Ic7300"/> vero), indirizzo A4h; la sua porta USB è virtuale, quindi lo scope va sempre.</summary>
+        public bool Ic705 { get; }
+        /// <summary>Indirizzo CI-V di fabbrica della radio senza I/Q: 94h IC-7300, A4h IC-705.</summary>
+        /// <summary>IC-905 (CI-V ACh): come il 705 (niente scope, solo la fascia del filtro), frequenze di 6 byte sui 10 GHz.</summary>
+        public bool Ic905 { get; }
+        /// <summary>IC-9700 (CI-V A2h): come il 705, bande 2 m / 70 cm / 23 cm.</summary>
+        public bool Ic9700 { get; }
+        private byte NoIqAddr => Ic9700 ? CiV.Ic9700 : Ic905 ? CiV.Ic905 : Ic705 ? CiV.Ic705 : CiV.Ic7300;
+
+        public IcomClient(string port, bool ic7300 = false, bool ic705 = false, bool ic905 = false, bool ic9700 = false)
         {
             _portChoice = (port ?? "").Trim();
-            Ic7300 = ic7300;
-            if (ic7300) { Device = "IC-7300"; _addr = CiV.Ic7300; _scope.Row += OnScopeRow; }
+            Ic905 = ic905;
+            Ic9700 = ic9700;
+            Ic705 = ic705 || ic905;
+            Ic7300 = ic7300 || Ic705;
+            if (Ic7300) { Device = Ic9700 ? "IC-9700" : Ic905 ? "IC-905" : Ic705 ? "IC-705" : "IC-7300"; _addr = NoIqAddr; _scope.Row += OnScopeRow; }
             Status = Lang.T($"{M}: cerco la radio sulle porte USB", $"{M}: looking for the radio on the USB ports", $"{M}: buscando la radio en los puertos USB", $"{M} : recherche de la radio sur les ports USB", $"{M}: поиск трансивера на USB-портах", $"{M}: suche das Funkgerät an den USB-Ports");
         }
 
@@ -61,20 +73,43 @@ namespace HfSunSdr.App
         public event Action<string>? IqDriverMissing;
 
         public string LinkName => "CI-V";
-        public string Endpoint => _port != null ? $"{_port.PortName} {_port.BaudRate}" : (_portChoice.Length > 0 ? _portChoice : "auto");
+        public string Endpoint => NetHost.Length > 0 ? $"{NetHost}:{NetPort}" : _port != null ? $"{_port.PortName} {_port.BaudRate}" : (_portChoice.Length > 0 ? _portChoice : "auto");
         public string Status { get; private set; }
-        public bool Connected => _port != null || _usb != null;
+        public bool Connected => _port != null || _usb != null || _netUp;
+        /// <summary>CI-V raggiungibile: porta COM aperta o collegamento di rete pronto.</summary>
+        private bool Linked => _port != null || _netUp;
+
+        // ---- collegamento via rete (Wi-Fi / LAN), protocollo Icom aperto da wfview
+        /// <summary>Indirizzo IP della radio: se c'è, CWK si collega in rete invece che col cavo USB.</summary>
+        public string NetHost { get; init; } = "";
+        public int NetPort { get; init; } = IcomNet.DefaultPort;
+        public string NetUser { get; init; } = "";
+        public string NetPass { get; init; } = "";
+        private IcomNet? _net;
+        private volatile bool _netUp;
         public bool Ready => FreqA > 0;
         /// <summary>Il modello, dall'indirizzo CI-V che risponde o dal nome della presa IQ: IC-7610 (98h) o IC-7760 (B2h).</summary>
         public string Device { get; private set; } = "IC-7610/IC-7760";
         private string M => Device;
         /// <summary>Presa del cavo CI-V: [USB 1] sull'IC-7610, [USB B] sul controller dell'IC-7760.</summary>
-        private string CatSocket => Ic7300 ? "[USB]" : Device switch { "IC-7610" => "[USB 1]", "IC-7760" => "[USB B]", _ => "[USB 1]/[USB B]" };
+        private string CatSocket => Ic9700 ? "[USB]" : Ic905 ? "[USB-C]" : Ic705 ? "[micro USB]" : Ic7300 ? "[USB]" : Device switch { "IC-7610" => "[USB 1]", "IC-7760" => "[USB B]", _ => "[USB 1]/[USB B]" };
         /// <summary>Presa IQ (USB 3.0): [USB 2] sull'IC-7610, [USB] del deck RF sull'IC-7760.</summary>
         private string IqSocket => Device switch { "IC-7610" => "[USB 2]", "IC-7760" => "[USB] RF deck", _ => "[USB 2]/[USB] RF deck" };
         /// <summary>Indirizzo CI-V per i comandi sulla presa IQ (fisso: 98h IC-7610, B2h IC-7760).</summary>
         private byte _iqAddr = CiV.Ic7610;
         public long FreqA { get; private set; }
+        /// <summary>Transverter: oscillatore locale in Hz (0 = spento). CWK mostra, logga e sintonizza la frequenza vera = radio + offset.</summary>
+        public long XvtrOffset
+        {
+            get => _xvtr;
+            set { long d = value - _xvtr; if (d == 0) return; _xvtr = value; if (FreqA > 0) FreqA += d; if (FreqB > 0) FreqB += d; StateChanged?.Invoke(); }
+        }
+        private long _xvtr;
+        /// <summary>Byte BCD della frequenza: 6 per l'IC-905 sopra 5,85 GHz e per tutte da 10 GHz in su
+        /// (IC-9700 con il firmware SQ6EMM per i transverter, che dice la frequenza finale, per esempio 10368 MHz).</summary>
+        private int FreqLen(long hz) => (Ic905 && hz > 5_850_000_000L) || (Ic705 && hz >= 10_000_000_000L) ? 6 : 5;
+
+        private long Rf(ReadOnlySpan<byte> b) { long hz = CiV.BcdFreq(b); return hz > 0 ? hz + _xvtr : hz; }
         public long FreqB { get; private set; }
         public string Modulation { get; private set; } = "";
         public bool Trx { get; private set; }
@@ -96,6 +131,7 @@ namespace HfSunSdr.App
 
         public void Start()
         {
+            if (NetHost.Length > 0) { _loop ??= Task.Run(NetLoopAsync); return; }
             _loop ??= Task.Run(CatLoopAsync);
             if (Ic7300) StartSound();
             else _iqLoop ??= Task.Run(IqLoop);
@@ -178,7 +214,7 @@ namespace HfSunSdr.App
                         var others = new List<byte>();
                         var seen = new List<string>();
                         _idAddr = null;
-                        sp.Write(CiV.Frame(Ic7300 ? CiV.Ic7300 : CiV.Ic7610, 0x03), 0, 6);
+                        sp.Write(CiV.Frame(Ic7300 ? NoIqAddr : CiV.Ic7610, 0x03), 0, 6);
                         byte? found = Listen(sp, parser, 350, others, seen);
                         if (found == null && !Ic7300) { sp.Write(CiV.Frame(CiV.Ic7760, 0x03), 0, 6); found = Listen(sp, parser, 350, others, seen); }
                         if (found == null) { sp.Write(CiV.Frame(0x00, 0x19, 0x00), 0, 7); found = Listen(sp, parser, 350, others, seen); }
@@ -195,7 +231,7 @@ namespace HfSunSdr.App
                                 if (found != null) break;
                             }
                         // la radio ha detto il suo indirizzo con l'ID (19 00 xx): è una risposta vera, non un FA; la frequenza arriverà poi
-                        if (found == null && _idAddr is byte id && (Ic7300 ? id == CiV.Ic7300 : id == CiV.Ic7610 || id == CiV.Ic7760))
+                        if (found == null && _idAddr is byte id && (Ic7300 ? id == NoIqAddr : id == CiV.Ic7610 || id == CiV.Ic7760))
                         {
                             Trace?.Invoke($"{M}: su {name} la radio dice il suo indirizzo {id:X2}h (ID) ma non ha risposto alla frequenza: la uso lo stesso");
                             found = id;
@@ -269,8 +305,8 @@ namespace HfSunSdr.App
             }, ct);
             Send(0x14, 0x09);   // pitch CW
             Send(0x14, 0x0C);   // velocità del keyer
-            bool scope = Ic7300 && sp.BaudRate >= 57600;
-            if (Ic7300)
+            bool scope = Ic7300 && !Ic705 && sp.BaudRate >= 57600;   // IC-705: il panorama è solo la fascia del filtro, lo scope della radio non serve
+            if (Ic7300 && !Ic705)
             {
                 if (scope) { Send(0x27, 0x10, 0x01); Send(0x27, 0x11, 0x01); Trace?.Invoke($"{M}: scope via CI-V acceso a {sp.BaudRate} baud"); }
                 else Write(Lang.T($"{M}: per il panorama metti nella radio MENU › SET › Connectors › CI-V › «CI-V USB Port» = «Unlink from [REMOTE]» e «CI-V USB Baud Rate» = 115200 (adesso {sp.BaudRate} baud)",
@@ -290,10 +326,82 @@ namespace HfSunSdr.App
                 if (!Ic7300) Send(0x07, 0xD2);
                 if (Is7760 && !Trx && tick % 4 == 0) Send(0x07, 0xC2);
                 if (tick % 4 == 0) { Send(0x04); Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split || Is7760) Send(0x1C, 0x03); }
-                if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (scope) Send(0x27, 0x11, 0x01); }
+                if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (scope) Send(0x27, 0x11, 0x01); if (Ic705) Send(0x16, 0x47); }
                 tick++;
                 await Task.Delay(250, ct);
                 if ((DateTime.UtcNow - _lastRx).TotalSeconds > 6) throw new Exception(Lang.T("la radio non risponde più sulla porta COM", "the radio stopped answering on the COM port", "la radio ha dejado de responder en el puerto COM", "la radio ne répond plus sur le port COM", "трансивер перестал отвечать на COM-порту", "das Funkgerät antwortet nicht mehr am COM-Port"));
+            }
+        }
+
+        // ================================================================ CI-V e audio in rete (Wi-Fi / LAN)
+
+        private async Task NetLoopAsync()
+        {
+            var ct = _cts.Token;
+            string lastErr = "";
+            while (!ct.IsCancellationRequested)
+            {
+                var net = new IcomNet(NetHost, NetPort, NetUser, NetPass) { ClientName = "CWK" };
+                var parser = new CiV.Parser();
+                net.Civ += d => { foreach (var f in parser.Feed(d)) OnFrame(f); };
+                net.Audio += (x, n, rate) => OnAudio(x, n);
+                net.Log += l => Write($"{M}: {l}");
+                _net = net;
+                try
+                {
+                    Status = Lang.T($"{M}: cerco la radio in rete su {NetHost}", $"{M}: looking for the radio on the network at {NetHost}", $"{M}: buscando la radio en la red en {NetHost}", $"{M} : recherche de la radio sur le réseau à {NetHost}", $"{M}: поиск трансивера в сети по адресу {NetHost}", $"{M}: suche das Funkgerät im Netzwerk auf {NetHost}");
+                    Changed();
+                    net.Start();
+                    var t0 = DateTime.UtcNow;
+                    while (!net.CivOpen && net.Error.Length == 0 && (DateTime.UtcNow - t0).TotalSeconds < 15) await Task.Delay(100, ct);
+                    if (!net.CivOpen)
+                    {
+                        string msg = net.Error.Length > 0 ? $"{M}: {net.Error}"
+                            : net.LastHeard == DateTime.MinValue
+                                ? Lang.T($"{M} non risponde in rete su {NetHost} (radio accesa e nella stessa rete? Network Control = ON?)", $"{M} does not answer on the network at {NetHost} (radio on and in the same network? Network Control = ON?)", $"{M} no responde en la red en {NetHost} (¿radio encendida y en la misma red? ¿Network Control = ON?)", $"{M} ne répond pas sur le réseau à {NetHost} (radio allumée et sur le même réseau ? Network Control = ON ?)", $"{M} не отвечает в сети по адресу {NetHost} (трансивер включён и в той же сети? Network Control = ON?)", $"{M} antwortet nicht im Netzwerk auf {NetHost} (Funkgerät an und im selben Netz? Network Control = ON?)")
+                                : Lang.T($"{M}: la radio risponde in rete ma non apre il CI-V (fase: {net.Stage})", $"{M}: the radio answers on the network but does not open CI-V (stage: {net.Stage})", $"{M}: la radio responde en la red pero no abre el CI-V", $"{M} : la radio répond sur le réseau mais n'ouvre pas le CI-V", $"{M}: трансивер отвечает в сети, но не открывает CI-V", $"{M}: das Funkgerät antwortet im Netzwerk, öffnet aber CI-V nicht");
+                        Status = msg;
+                        if (msg != lastErr) { lastErr = msg; Write(msg); }
+                        Changed();
+                    }
+                    else
+                    {
+                        if (net.RadioCiv != 0) _addr = net.RadioCiv;
+                        _netUp = true;
+                        lastErr = "";
+                        Status = Lang.T($"{M} collegato in rete su {NetHost} (CI-V {_addr:X2}h)", $"{M} connected over the network at {NetHost} (CI-V {_addr:X2}h)", $"{M} conectada por red en {NetHost} (CI-V {_addr:X2}h)", $"{M} connectée par le réseau à {NetHost} (CI-V {_addr:X2}h)", $"{M} подключён по сети, {NetHost} (CI-V {_addr:X2}h)", $"{M} über Netzwerk verbunden auf {NetHost} (CI-V {_addr:X2}h)");
+                        Write(Status);
+                        Changed();
+                        _lastRx = DateTime.UtcNow;
+                        Send(0x14, 0x09);
+                        Send(0x14, 0x0C);
+                        int tick = 0;
+                        while (!ct.IsCancellationRequested)
+                        {
+                            Send(0x03);
+                            if (tick % 4 == 0) { Send(0x04); Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split) Send(0x1C, 0x03); }
+                            if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (Ic705) Send(0x16, 0x47); }
+                            tick++;
+                            await Task.Delay(250, ct);
+                            if ((DateTime.UtcNow - _lastRx).TotalSeconds > 6) throw new Exception(Lang.T("la radio non risponde più in rete", "the radio stopped answering on the network", "la radio ha dejado de responder en la red", "la radio ne répond plus sur le réseau", "трансивер перестал отвечать в сети", "das Funkgerät antwortet nicht mehr im Netzwerk"));
+                        }
+                    }
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex)
+                {
+                    string msg = $"{M}: {ex.Message}";
+                    Status = msg;
+                    if (msg != lastErr) { lastErr = msg; Write(msg); }
+                }
+                _netUp = false;
+                _net = null;
+                try { net.Dispose(); } catch { }
+                FreqA = 0;
+                if (AudioActive) AudioActive = false;
+                Changed();
+                // utente o password sbagliati: si riprova più piano
+                try { await Task.Delay(net.Error.Length > 0 && !net.LoggedIn ? 10000 : 3000, ct); } catch { break; }
             }
         }
 
@@ -312,7 +420,8 @@ namespace HfSunSdr.App
         private void Send(byte cmd, params byte[] data)
         {
             var sp = _port;
-            if (sp == null) return;
+            var net = _net;
+            if (sp == null && (net == null || !_netUp)) return;
             var f = CiV.Frame(_addr, cmd, data);
             _lastCmd = BitConverter.ToString(f).Replace('-', ' ');
             lock (_txLock)
@@ -320,7 +429,7 @@ namespace HfSunSdr.App
                 // un comando ogni 20 ms: comandi attaccati possono far perdere le risposte (IC-7610 di IK5ZUL)
                 var wait = 20 - (DateTime.UtcNow - _lastSend).TotalMilliseconds;
                 if (wait > 0) Thread.Sleep((int)Math.Ceiling(wait));
-                try { sp.Write(f, 0, f.Length); } catch { }
+                try { if (sp != null) sp.Write(f, 0, f.Length); else net!.SendCiv(f); } catch { }
                 _lastSend = DateTime.UtcNow;
             }
         }
@@ -330,7 +439,7 @@ namespace HfSunSdr.App
             if (f.From == CiV.Pc) return;                   // eco dei nostri comandi
             if (f.To != CiV.Pc && f.To != 0x00) return;
             // solo la radio trovata: altri indirizzi sulla stessa porta (l'A4h che risponde FA con l'IC-7760) si ignorano
-            if (_port != null && f.From != _addr) return;
+            if (Linked && f.From != _addr) return;
             // un «FA» non vuol dire che la radio ci ascolta: se arrivano solo FA, dopo 6 s si cerca di nuovo la radio
             if (f.Cmd != CiV.Ng) _lastRx = DateTime.UtcNow;
             bool changed = false;
@@ -363,7 +472,7 @@ namespace HfSunSdr.App
                 case 0x03:
                     // la frequenza «di lavoro» è quella della banda selezionata: con il Sub selezionato non è il VFO A (Main)
                     if (_subSel || Is7760 && _mainKnown) break;
-                    if (f.Data.Length >= 5) { long hz = CiV.BcdFreq(f.Data.AsSpan(0, 5)); if (hz > 0 && hz != FreqA) { _aBefore = FreqA; _aChangedAt = DateTime.UtcNow; FreqA = hz; changed = true; } }
+                    if (f.Data.Length >= 5) { long hz = Rf(f.Data.AsSpan(0, Ic705 && f.Data.Length >= 6 ? 6 : 5)); if (hz > 0 && hz != FreqA) { _aBefore = FreqA; _aChangedAt = DateTime.UtcNow; FreqA = hz; changed = true; } }
                     break;
                 case 0x01:
                 case 0x04:
@@ -386,7 +495,7 @@ namespace HfSunSdr.App
                     else if (f.Sub == 0x03 && f.Data.Length >= 6)
                     {
                         // frequenza di trasmissione: in split è la riga rossa, qualunque sia la banda o il VFO che la radio usa per trasmettere
-                        long hz = CiV.BcdFreq(f.Data.AsSpan(1, 5));
+                        long hz = Rf(f.Data.AsSpan(1, Ic705 && f.Data.Length >= 7 ? 6 : 5));
                         if (hz > 0)
                         {
                             if (!_txKnown || hz != _txHz) Trace?.Invoke($"{M}: split, TX su {hz} Hz (1C 03); banda Sub (25 01) {_subHz} Hz");
@@ -394,6 +503,13 @@ namespace HfSunSdr.App
                             System.Threading.Interlocked.Exchange(ref _txSeenTick, Environment.TickCount64);
                             if (Split && hz != FreqB) { FreqB = hz; changed = true; }
                         }
+                    }
+                    break;
+                case 0x16:
+                    if (f.Data.Length >= 2 && f.Data[0] == 0x47 && f.Data[1] <= 2)
+                    {
+                        if (f.Data[1] != _bkIn) Trace?.Invoke($"{M}: break-in {f.Data[1] switch { 0 => "spento", 1 => "semi", _ => "full" }}");
+                        _bkIn = f.Data[1];
                     }
                     break;
                 case 0x14:
@@ -408,7 +524,7 @@ namespace HfSunSdr.App
                 case 0x25:
                     if (f.Data.Length >= 6)
                     {
-                        long hz = CiV.BcdFreq(f.Data.AsSpan(1, 5));
+                        long hz = Rf(f.Data.AsSpan(1, Ic705 && f.Data.Length >= 7 ? 6 : 5));
                         if (hz > 0)
                         {
                             if (f.Data[0] == 0x01)
@@ -442,21 +558,24 @@ namespace HfSunSdr.App
 
         public Task<bool> SetFreqAAsync(long hz)
         {
+            long show = hz; hz -= _xvtr;
             if (hz <= 0) return Task.FromResult(false);
             if (Is7760) { var d = new byte[6]; d[0] = 0x00; Array.Copy(CiV.FreqBcd(hz), 0, d, 1, 5); Send(0x25, d); }   // banda Main
-            else Send(0x05, CiV.FreqBcd(hz));
-            FreqA = hz;
-            return Task.FromResult(_port != null);
+            else Send(0x05, CiV.FreqBcd(hz, FreqLen(hz)));
+            FreqA = show;
+            return Task.FromResult(Linked);
         }
 
         /// <summary>Frequenza di trasmissione in split: il VFO non selezionato (comando 25 01).</summary>
         public Task<bool> SetFreqBAsync(long hz)
         {
+            long show = hz; hz -= _xvtr;
             if (hz <= 0) return Task.FromResult(false);
-            var d = new byte[6]; d[0] = 0x01; Array.Copy(CiV.FreqBcd(hz), 0, d, 1, 5);
+            int fl = FreqLen(hz);
+            var d = new byte[1 + fl]; d[0] = 0x01; Array.Copy(CiV.FreqBcd(hz, fl), 0, d, 1, fl);
             Send(0x25, d);
-            FreqB = hz;
-            return Task.FromResult(_port != null);
+            FreqB = show;
+            return Task.FromResult(Linked);
         }
 
         private static readonly bool SubIqRxTestOnly = false;
@@ -478,7 +597,7 @@ namespace HfSunSdr.App
                 return Task.FromResult(false);
             if (!Is7760 || !Ready || Trx || Split || !DualWatch
                 || !IqActive || !_subIqActive || !_subIqRequested
-                || _port == null || hz <= 0
+                || !Linked || hz <= 0
                 || _subSel || !_mainKnown
                 || !_txKnown || _txHz != FreqA
                 || FreqA == SubRxHz)
@@ -493,7 +612,7 @@ namespace HfSunSdr.App
 
         public Task<bool> SetDualWatchAsync(bool on)
         {
-            if (!Ready || Trx || !Is7760 || _port == null)
+            if (!Ready || Trx || !Is7760 || !Linked)
                 return Task.FromResult(false);
 
             Send(0x07, (byte)(on ? 0xC1 : 0xC0));
@@ -503,7 +622,7 @@ namespace HfSunSdr.App
 
         public Task<bool> SetSplitAsync(bool on)
         {
-            if (Is7760 && (!Ready || Trx || _port == null))
+            if (Is7760 && (!Ready || Trx || !Linked))
                 return Task.FromResult(false);
 
             if (Is7760 && on && !Split)
@@ -511,14 +630,14 @@ namespace HfSunSdr.App
 
             Send(0x0F, (byte)(on ? 1 : 0));
             Split = on;
-            return Task.FromResult(_port != null);
+            return Task.FromResult(Linked);
         }
 
         /// <summary>XIT della radio (ΔTX, comandi 21 00 e 21 02); il programma usa lo split, qui serve solo a spegnerlo.</summary>
         public Task<bool> SetXitAsync(bool on, int hz)
         {
             if (!on) Send(0x21, 0x02, 0x00);
-            return Task.FromResult(_port != null);
+            return Task.FromResult(Linked);
         }
 
         public bool SupportsSmartCw => Is7760;
@@ -546,7 +665,7 @@ namespace HfSunSdr.App
 
         public Task<bool> SetBothCwFil3Async()
         {
-            if (!Is7760 || !Ready || Trx || _port == null)
+            if (!Is7760 || !Ready || Trx || !Linked)
                 return Task.FromResult(false);
 
             Send(0x26, 0x00, 0x03, 0x00, 0x03);
@@ -558,10 +677,10 @@ public Task<bool> SetModulationAsync(string mode)
         {
             if (string.IsNullOrWhiteSpace(mode)) return Task.FromResult(false);
             Send(0x06, CiV.ModeCode(mode));
-            return Task.FromResult(_port != null);
+            return Task.FromResult(Linked);
         }
 
-        public Task<bool> SetTrxAsync(bool tx) { Send(0x1C, 0x00, (byte)(tx ? 1 : 0)); return Task.FromResult(_port != null); }
+        public Task<bool> SetTrxAsync(bool tx) { Send(0x1C, 0x00, (byte)(tx ? 1 : 0)); return Task.FromResult(Linked); }
 
         public Task<bool> SetCwMacrosSpeedAsync(int wpm)
         {
@@ -569,7 +688,7 @@ public Task<bool> SetModulationAsync(string mode)
             var d = new byte[3]; d[0] = 0x0C; Array.Copy(CiV.Level(CiV.WpmToLevel(wpm)), 0, d, 1, 2);
             Send(0x14, d);
             CwMacrosSpeed = wpm;
-            return Task.FromResult(_port != null);
+            return Task.FromResult(Linked);
         }
 
         private bool _delayNoted;
@@ -584,6 +703,8 @@ public Task<bool> SetModulationAsync(string mode)
         // ---------------------------------------------------------------- macro CW (comando 17)
 
         private CancellationTokenSource? _cwCts;
+        /// <summary>Break-in della radio (16 47): 0 spento, 1 semi, 2 full, -1 non ancora letto.</summary>
+        private int _bkIn = -1;
         private readonly object _cwLock = new();
         private DateTime _cwEnd = DateTime.MinValue;
 
@@ -594,7 +715,7 @@ public Task<bool> SetModulationAsync(string mode)
         /// </summary>
         public Task<bool> SendCwAsync(string text)
         {
-            if (_port == null) return Task.FromResult(false);
+            if (!Linked) return Task.FromResult(false);
             var chunks = CiV.CwChunks(text);
             if (chunks.Count == 0) return Task.FromResult(false);
             int wpm = CwMacrosSpeed > 0 ? CwMacrosSpeed : 25;
@@ -610,6 +731,16 @@ public Task<bool> SetModulationAsync(string mode)
                 foreach (var c in chunks) total += Units(c) * unitMs;
                 _cwEnd = start.AddMilliseconds(total);
             }
+            // IC-705/905/9700: con il break-in spento la radio prende il testo ma non va in trasmissione (IC-9700 di DL5FCW):
+            // si accende il semi break-in, come se lo facesse l'operatore
+            if (Ic705 && _bkIn == 0)
+            {
+                Send(0x16, 0x47, 0x01); _bkIn = 1;
+                // subito dopo, l'IC-9700 di DL5FCW ha rifiutato (FA) il primo testo: gli si lascia il tempo di cambiare
+                Thread.Sleep(300);
+                Write(Lang.T($"{M}: break-in spento, acceso il semi break-in (BK-IN) per trasmettere il CW", $"{M}: break-in was off, semi break-in (BK-IN) turned on to send CW", $"{M}: break-in apagado, activado el semi break-in (BK-IN) para transmitir CW", $"{M} : break-in coupé, semi break-in (BK-IN) activé pour émettre le CW", $"{M}: break-in был выключен, включён полу-break-in (BK-IN) для передачи CW", $"{M}: Break-in war aus, Semi-Break-in (BK-IN) eingeschaltet, um CW zu senden"));
+            }
+            Trace?.Invoke($"{M}: CW con il comando 17, break-in {(_bkIn switch { 0 => "spento", 1 => "semi", 2 => "full", _ => "?" })}, {chunks.Count} pezzi");
             foreach (var c in chunks) Send(0x17, System.Text.Encoding.ASCII.GetBytes(c));
             _ = Task.Run(async () =>
             {
@@ -661,7 +792,7 @@ public Task<bool> SetModulationAsync(string mode)
             Send(0x17, 0xFF);
             lock (_cwLock) { _cwCts?.Cancel(); _cwCts = null; _cwEnd = DateTime.MinValue; }
             try { CwQueueEmpty?.Invoke(); } catch { }
-            return Task.FromResult(_port != null);
+            return Task.FromResult(Linked);
         }
 
         public Task<bool> SpotAsync(string call, long hz, uint argb = 0xFF22A447, string text = "") => Task.FromResult(false);
@@ -934,7 +1065,8 @@ public Task<bool> SetModulationAsync(string mode)
 
         public void Dispose()
         {
-            if (Ic7300 && _port != null) Send(0x27, 0x11, 0x00);
+            if (Ic7300 && !Ic705 && _port != null) Send(0x27, 0x11, 0x00);
+            _net?.Dispose(); _net = null;
             _sound?.Dispose(); _sound = null;
             _cts.Cancel();
             try { _loop?.Wait(1500); } catch { }

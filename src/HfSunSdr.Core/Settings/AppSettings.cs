@@ -31,7 +31,14 @@ namespace HfSunSdr.Settings
         /// <summary>Icom IC-7610 / IC-7760: CI-V sulla porta COM del cavo USB (IC-7610 presa USB 1, IC-7760 presa USB B del controller) e IQ dalla presa USB 3.0 (IC-7610 USB 2, IC-7760 USB del deck RF (USB 3.0, driver FTDI D3XX).</summary>
         public bool IsIcom => string.Equals(Radio, "icom", StringComparison.OrdinalIgnoreCase) || IsIc7300;
         /// <summary>Icom IC-7300: CI-V e audio dallo stesso cavo USB, nessuna uscita I/Q.</summary>
-        public bool IsIc7300 => string.Equals(Radio, "ic7300", StringComparison.OrdinalIgnoreCase);
+        /// <summary>Anche l'IC-705 (CWK for IC-705) va per la stessa via dell'IC-7300.</summary>
+        public bool IsIc7300 => string.Equals(Radio, "ic7300", StringComparison.OrdinalIgnoreCase) || IsIc705 || IsIc905 || IsIc9700;
+        /// <summary>Icom IC-705 (solo in CWK for IC-705): come l'IC-7300, con l'indirizzo CI-V A4h.</summary>
+        public bool IsIc705 => string.Equals(Radio, "ic705", StringComparison.OrdinalIgnoreCase);
+        /// <summary>Icom IC-905 (CWK for IC-705 / IC-905): CI-V ACh, solo VHF/UHF/SHF.</summary>
+        public bool IsIc905 => string.Equals(Radio, "ic905", StringComparison.OrdinalIgnoreCase);
+        /// <summary>Icom IC-9700: CI-V A2h, 2 m / 70 cm / 23 cm.</summary>
+        public bool IsIc9700 => string.Equals(Radio, "ic9700", StringComparison.OrdinalIgnoreCase);
         /// <summary>Thetis (TCI): Hermes Lite 2, ANAN, Red Pitaya. Serve Thetis 2.10.3.13 o più recente per audio, IQ e macro CW via TCI.</summary>
         public bool IsThetis => string.Equals(Radio, "thetis", StringComparison.OrdinalIgnoreCase);
         /// <summary>Un altro programma con server TCI (deskHPSDR, piHPSDR, Quisk, AetherSDR…).</summary>
@@ -42,6 +49,15 @@ namespace HfSunSdr.Settings
         public static int DefaultTciPort(string radioKey) => radioKey is "thetis" or "tci" ? 50001 : 40001;
         /// <summary>Icom: porta COM del CI-V; vuota = la cerca da sola fra le porte presenti.</summary>
         public string IcomPort { get; set; } = "";
+        /// <summary>CWK for IC-705/905/9700: collegamento via rete (Wi-Fi dell'IC-705, LAN di IC-905 e IC-9700) invece del cavo USB.</summary>
+        public bool IcomNet { get; set; }
+        /// <summary>Indirizzo IP (o nome) della radio in rete.</summary>
+        public string IcomHost { get; set; } = "";
+        /// <summary>Porta di controllo del server di rete della radio (di serie 50001).</summary>
+        public int IcomNetPort { get; set; } = 50001;
+        /// <summary>Utente e password del server di rete della radio (Network User).</summary>
+        public string IcomUser { get; set; } = "";
+        public string IcomPass { get; set; } = "";
         /// <summary>Yaesu FTDX10: CAT sulla «Enhanced COM Port» del cavo USB e audio dal suo «USB Audio CODEC» (niente IQ).</summary>
         public bool IsFtdx10 => string.Equals(Radio, "ftdx10", StringComparison.OrdinalIgnoreCase);
         /// <summary>FTDX10: porta COM del CAT; vuota = la cerca da sola.</summary>
@@ -58,13 +74,47 @@ namespace HfSunSdr.Settings
         public int YaesuKeyerMemory { get; set; } = 1;
         /// <summary>FTDX10 / IC-7300: scheda audio della radio ("" = automatica: preferisce «USB Audio CODEC»).</summary>
         public string AudioDevice { get; set; } = "";
+        /// <summary>Bande dei transverter (CWK for IC-705 / IC-905 / IC-9700): per ognuna un offset (oscillatore locale, MHz) che ognuno scrive come vuole in ⚙ › Connessione, e l'IF.</summary>
+        public static readonly string[] XvtrBandNames = { "1,2 GHz", "5,7 GHz", "10 GHz", "24 GHz", "47 GHz", "76 GHz", "122 GHz", "134 GHz", "241 GHz", "2,4 GHz" };
+        /// <summary>Ordine in cui si mostrano le bande (la 2,4 GHz è stata aggiunta in fondo agli elenchi salvati, ma va dopo la 1,2).</summary>
+        public static readonly int[] XvtrOrder = { 0, 9, 1, 2, 3, 4, 5, 6, 7, 8 };
+        public static readonly double[] XvtrBandMHz = { 1296, 5760, 10368, 24048, 47088, 76032, 122250, 134928, 241920, 2320 };
+        /// <summary>Offset suggerito: inizio banda CW − IF (per esempio 10368 − 144 = 10224).</summary>
+        public static double XvtrSuggested(int band, int ifMHz) => XvtrBandMHz[Math.Clamp(band, 0, XvtrBandMHz.Length - 1)] - ifMHz;
+        public double[] XvtrLo { get; set; } = { 1152, 5616, 10224, 23904, 46944, 75888, 122106, 134784, 241776, 2176 };
+        public int[] XvtrIf { get; set; } = { 144, 144, 144, 144, 144, 144, 144, 144, 144, 144 };
+        /// <summary>Bande dei transverter abilitate (spunta in ⚙ › Connessione): solo queste compaiono accanto al tasto XVTR.</summary>
+        public bool[] XvtrUse { get; set; } = { false, false, true, false, false, false, false, false, false, false };
+        public bool XvtrBandUsed(int i) => XvtrUse != null && i >= 0 && i < XvtrUse.Length && XvtrUse[i];
+        /// <summary>Banda del tasto XVTR (indice in XvtrBandNames), scelta in ⚙ › Connessione.</summary>
+        public int XvtrBand { get; set; } = 2;
+        /// <summary>Ultima frequenza usata per banda («40m», «2m»…; «xv2» = transverter 10 GHz): ci tornano i tasti banda.</summary>
+        public System.Collections.Generic.Dictionary<string, long>? BandLast { get; set; }
+        /// <summary>Tasto XVTR acceso.</summary>
+        public bool XvtrOn { get; set; }
+        int Xb => Math.Clamp(XvtrBand, 0, XvtrBandNames.Length - 1);
+        public double XvtrLoMHz => XvtrLo != null && Xb < XvtrLo.Length && XvtrLo[Xb] > 0 ? XvtrLo[Xb] : XvtrSuggested(Xb, XvtrIfMHz);
+        public int XvtrIfMHz => XvtrIf != null && Xb < XvtrIf.Length && XvtrIf[Xb] > 0 ? XvtrIf[Xb] : 144;
+        /// <summary>IF ammesse per il tasto XVTR (Ivan): solo 144 e 432 MHz (2 m e 70 cm), su tutte le radio.</summary>
+        public static bool XvtrIfAllowed(long ifHz, bool ic705)
+        {
+            string b = HfSunSdr.Logging.Adif.Band(ifHz);
+            return b == "2m" || b == "70cm";
+        }
+        public long XvtrIfHz => XvtrIfMHz * 1_000_000L;
+        /// <summary>Nome della banda IF come lo vede l'utente: «2m» (144) o «70cm» (432); la frequenza esatta la dà l'offset.</summary>
+        public static string XvtrIfName(int ifMHz) => ifMHz >= 400 ? "70cm" : "2m";
+        /// <summary>Offset in uso, in Hz (0 = tasto XVTR spento).</summary>
+        public long XvtrOffsetHz => XvtrOn && XvtrLoMHz > 0 && XvtrLoMHz < 300000 ? (long)Math.Round(XvtrLoMHz * 1e6) : 0;
+        /// <summary>Testo dell'offset, per esempio «10223,995 MHz (IF 144)».</summary>
+        public string XvtrLabel => $"{XvtrBandNames[Xb]} +{XvtrLoMHz.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)} MHz (IF {XvtrIfName(XvtrIfMHz)})";
         /// <summary>Radio con IQ o TCI: non il FTDX10.</summary>
         public bool IsTciRadio => !IsFlex && !IsIcom && !IsFtdx10;
         /// <summary>La porta CAT per l'amplificatore lavora solo con la radio MB1 scelta e la porta accesa.</summary>
         public bool CatActive => IsMb1 && CatEnabled;
         /// <summary>Le radio nell'ordine dei menu (prima apertura e ⚙ › Connessione).</summary>
-        public static readonly string[] RadioKeys = Brand.OnlyIcom ? new[] { "icom", "ic7300" } : Brand.OnlyFlex ? new[] { "flex" } : new[] { "sunsdr", "mb1", "flex", "icom", "ic7300", "ftdx10", "thetis", "tci" };
-        public static string[] RadioNames => new[] { Lang.T("SunSDR con ExpertSDR3 (TCI)", "SunSDR with ExpertSDR3 (TCI)", "SunSDR con ExpertSDR3 (TCI)", "SunSDR avec ExpertSDR3 (TCI)", "SunSDR с ExpertSDR3 (TCI)", "SunSDR mit ExpertSDR3 (TCI)"), Lang.T("SunSDR MB1 (TCI + CAT per l'amplificatore)", "SunSDR MB1 (TCI + CAT for the amplifier)", "SunSDR MB1 (TCI + CAT para el amplificador)", "SunSDR MB1 (TCI + CAT pour l'amplificateur)", "SunSDR MB1 (TCI + CAT для усилителя)", "SunSDR MB1 (TCI + CAT für die Endstufe)"), "FlexRadio (SmartSDR)", "Icom IC-7610 / IC-7760 (USB)", "Icom IC-7300 (USB)", "Yaesu FTDX10 (USB, CAT)", "Hermes Lite 2 / ANAN / Red Pitaya (Thetis, TCI)", Lang.T("Altro programma con server TCI", "Other program with a TCI server", "Otro programa con servidor TCI", "Autre programme avec serveur TCI", "Другая программа с сервером TCI", "Anderes Programm mit TCI-Server") }.Skip(Brand.OnlyIcom ? 3 : Brand.OnlyFlex ? 2 : 0).Take(Brand.OnlyIcom ? 2 : Brand.OnlyFlex ? 1 : Brand.OnlyExpertSdr ? 2 : RadioKeys.Length).ToArray();
+        public static readonly string[] RadioKeys = Brand.OnlyIc705 ? new[] { "ic705", "ic905", "ic9700" } : Brand.OnlyIcom ? new[] { "icom", "ic7300" } : Brand.OnlyFlex ? new[] { "flex" } : new[] { "sunsdr", "mb1", "flex", "icom", "ic7300", "ftdx10", "thetis", "tci" };
+        public static string[] RadioNames => Brand.OnlyIc705 ? new[] { "Icom IC-705", "Icom IC-905", "Icom IC-9700" } : new[] { Lang.T("SunSDR con ExpertSDR3 (TCI)", "SunSDR with ExpertSDR3 (TCI)", "SunSDR con ExpertSDR3 (TCI)", "SunSDR avec ExpertSDR3 (TCI)", "SunSDR с ExpertSDR3 (TCI)", "SunSDR mit ExpertSDR3 (TCI)"), Lang.T("SunSDR MB1 (TCI + CAT per l'amplificatore)", "SunSDR MB1 (TCI + CAT for the amplifier)", "SunSDR MB1 (TCI + CAT para el amplificador)", "SunSDR MB1 (TCI + CAT pour l'amplificateur)", "SunSDR MB1 (TCI + CAT для усилителя)", "SunSDR MB1 (TCI + CAT für die Endstufe)"), "FlexRadio (SmartSDR)", "Icom IC-7610 / IC-7760 (USB)", "Icom IC-7300 (USB)", "Yaesu FTDX10 (USB, CAT)", "Hermes Lite 2 / ANAN / Red Pitaya (Thetis, TCI)", Lang.T("Altro programma con server TCI", "Other program with a TCI server", "Otro programa con servidor TCI", "Autre programme avec serveur TCI", "Другая программа с сервером TCI", "Anderes Programm mit TCI-Server") }.Skip(Brand.OnlyIcom ? 3 : Brand.OnlyFlex ? 2 : 0).Take(Brand.OnlyIcom ? 2 : Brand.OnlyFlex ? 1 : Brand.OnlyExpertSdr ? 2 : RadioKeys.Length).ToArray();
         public int RadioIndex => Math.Max(0, Array.IndexOf(RadioKeys, (Radio ?? "").ToLowerInvariant()));
 
         public string TciHost { get; set; } = "127.0.0.1";
@@ -456,9 +506,12 @@ namespace HfSunSdr.Settings
             try { s = File.Exists(path) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Json) ?? new() : new(); }
             catch { s = new(); }
             if (fromMb1) { s.Radio = "mb1"; s.CatEnabled = true; }
+            // CWK for IC-705/905/9700: rete, XVTR e memorie delle bande stanno anche in un file suo, perché le altre
+            // edizioni di CWK (stessa cartella, stesso settings.json) non li conoscono e salvando li perdono
+            if (Brand.OnlyIc705) Ic705Extra.Apply(path, s);
             // CWK for EESDR: solo SunSDR e SunSDR MB1; una radio di un'altra famiglia (impostazioni di CWKey) torna SunSDR
             if (Brand.OnlyExpertSdr && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) is not (0 or 1)) s.Radio = "sunsdr";
-            if (Brand.OnlyIcom && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) < 0) s.Radio = "icom";
+            if (Brand.OnlyIcom && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) < 0) s.Radio = RadioKeys[0];
             if (Brand.OnlyFlex) s.Radio = "flex";
             if (newSession) { s.SpotServerPort = FreeSpotPort(); s.WinX = double.NaN; s.WinY = double.NaN; }
             var def = DefaultMacros();
@@ -523,7 +576,81 @@ namespace HfSunSdr.Settings
         public void Save(string? path = null)
         {
             path ??= SettingsFile;
-            try { File.WriteAllText(path, JsonSerializer.Serialize(this, Json)); } catch { }
+            try
+            {
+                string text = JsonSerializer.Serialize(this, Json);
+                if (Brand.OnlyIc705) text = Ic705Extra.KeepShared(path, text);
+                File.WriteAllText(path, text);
+            }
+            catch { }
+            if (Brand.OnlyIc705) Ic705Extra.Save(path, this);
+        }
+
+        /// <summary>Le impostazioni che solo CWK for IC-705/905/9700 conosce, in settings-ic705.json accanto a settings.json.</summary>
+        private sealed class Ic705Extra
+        {
+            public bool IcomNet { get; set; }
+            public string IcomHost { get; set; } = "";
+            public int IcomNetPort { get; set; } = 50001;
+            public string IcomUser { get; set; } = "";
+            public string IcomPass { get; set; } = "";
+            public double[]? XvtrLo { get; set; }
+            public int[]? XvtrIf { get; set; }
+            public bool[]? XvtrUse { get; set; }
+            public int XvtrBand { get; set; } = 2;
+            public bool XvtrOn { get; set; }
+            public System.Collections.Generic.Dictionary<string, long>? BandLast { get; set; }
+            // collegamento della radio (porta COM, scheda audio, modello): proprio di questa edizione, così
+            // CWK for ICOM (per esempio con un IC-7300) e CWK for IC-705/905/9700 sullo stesso PC non si rubano la porta
+            public string? Radio { get; set; }
+            public string? IcomPort { get; set; }
+            public string? AudioDevice { get; set; }
+
+            /// <summary>Le impostazioni di collegamento che questa edizione non scrive in settings.json (le altre edizioni le leggono da lì).</summary>
+            private static readonly string[] SharedKeys = { nameof(AppSettings.Radio), nameof(AppSettings.IcomPort), nameof(AppSettings.AudioDevice) };
+
+            /// <summary>Rimette in settings.json il collegamento che c'era (di un'altra edizione), al posto del nostro.</summary>
+            public static string KeepShared(string settingsPath, string text)
+            {
+                if (!File.Exists(settingsPath)) return text;
+                var old = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(settingsPath)) as System.Text.Json.Nodes.JsonObject;
+                var now = System.Text.Json.Nodes.JsonNode.Parse(text) as System.Text.Json.Nodes.JsonObject;
+                if (old == null || now == null) return text;
+                foreach (string k in SharedKeys)
+                    if (old.TryGetPropertyValue(k, out var v)) now[k] = v?.DeepClone();
+                return now.ToJsonString(Json);
+            }
+
+            private static string FileFor(string settingsPath) => Path.Combine(Path.GetDirectoryName(settingsPath) ?? "", "settings-ic705.json");
+
+            public static void Save(string settingsPath, AppSettings s)
+            {
+                var x = new Ic705Extra { IcomNet = s.IcomNet, IcomHost = s.IcomHost, IcomNetPort = s.IcomNetPort, IcomUser = s.IcomUser, IcomPass = s.IcomPass,
+                    XvtrLo = s.XvtrLo, XvtrIf = s.XvtrIf, XvtrUse = s.XvtrUse, XvtrBand = s.XvtrBand, XvtrOn = s.XvtrOn, BandLast = s.BandLast,
+                    Radio = s.Radio, IcomPort = s.IcomPort, AudioDevice = s.AudioDevice };
+                try { File.WriteAllText(FileFor(settingsPath), JsonSerializer.Serialize(x, Json)); } catch { }
+            }
+
+            public static void Apply(string settingsPath, AppSettings s)
+            {
+                string f = FileFor(settingsPath);
+                Ic705Extra? x = null;
+                try { if (File.Exists(f)) x = JsonSerializer.Deserialize<Ic705Extra>(File.ReadAllText(f), Json); } catch { }
+                // porta mai salvata da noi e settings.json di un'altra edizione (per esempio IC-7300 di CWK for ICOM):
+                // quella porta non è della nostra radio, meglio cercarla da soli
+                if (x?.IcomPort == null && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) < 0) s.IcomPort = "";
+                if (x == null) return;
+                s.IcomNet = x.IcomNet; s.IcomHost = x.IcomHost ?? ""; s.IcomNetPort = x.IcomNetPort > 0 ? x.IcomNetPort : 50001;
+                s.IcomUser = x.IcomUser ?? ""; s.IcomPass = x.IcomPass ?? "";
+                if (x.XvtrLo is { Length: > 0 }) s.XvtrLo = x.XvtrLo;
+                if (x.XvtrIf is { Length: > 0 }) s.XvtrIf = x.XvtrIf;
+                if (x.XvtrUse is { Length: > 0 }) s.XvtrUse = x.XvtrUse;
+                s.XvtrBand = x.XvtrBand; s.XvtrOn = x.XvtrOn;
+                if (x.BandLast != null) s.BandLast = x.BandLast;
+                if (x.Radio != null) s.Radio = x.Radio;
+                if (x.IcomPort != null) s.IcomPort = x.IcomPort;
+                if (x.AudioDevice != null) s.AudioDevice = x.AudioDevice;
+            }
         }
     }
 }

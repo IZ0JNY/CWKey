@@ -76,6 +76,7 @@ namespace HfSunSdr.App
         private readonly Engine _engine;
         private readonly HWaterfall _wf = new();
         private readonly Slider _white = new() { Minimum = 0, Maximum = 100, Width = 70, MinHeight = 0, Height = 20, Padding = new Thickness(0), Margin = new Thickness(0, -6, 0, -6), VerticalAlignment = VerticalAlignment.Center };
+        private readonly Slider _white2 = new() { Minimum = 0, Maximum = 100, Width = 70, MinHeight = 0, Height = 20, Padding = new Thickness(0), Margin = new Thickness(0, -6, 0, -6), VerticalAlignment = VerticalAlignment.Center };
         private LayoutTransformControl? _zoomHost;
         private readonly TextBox _tx, _call;
         private readonly SelectableTextBlock _rx;
@@ -151,6 +152,7 @@ namespace HfSunSdr.App
         private readonly Panel _decodePanel, _skimPanel;
         private readonly MacroEditor _macroPanel;
         private readonly BandStrip _strip = new() { Height = 64 };
+        private StackPanel _lumSk = null!;
         private readonly List<(long hz, string call, DateTime utc)> _reports = new();
         // schema dei 599 (spaziatura, direzione, dove ascolterà dopo)
         private readonly HfSunSdr.Spots.Pileup599 _pile = new();
@@ -280,7 +282,7 @@ namespace HfSunSdr.App
             ToolTip.SetTip(gear, Lang.T("Impostazioni", "Settings", "Configuración", "Paramètres", "Настройки", "Einstellungen"));
             gear.Click += async (_, _) =>
             {
-                var old = (_s.Radio, _s.TciHost, _s.TciPort, _s.Receiver, _s.FlexHost, _s.FlexPort, _s.FlexSlice, _s.DaxChannel, _s.IcomPort, (_s.YaesuCatPort, _s.YaesuBaud, _s.YaesuKeyPort, _s.YaesuKeyRts, _s.YaesuPtt, _s.YaesuKeyerMemory, _s.AudioDevice));
+                var old = (_s.Radio, _s.TciHost, _s.TciPort, _s.Receiver, _s.FlexHost, _s.FlexPort, _s.FlexSlice, _s.DaxChannel, _s.IcomPort, (_s.YaesuCatPort, _s.YaesuBaud, _s.YaesuKeyPort, _s.YaesuKeyRts, _s.YaesuPtt, _s.YaesuKeyerMemory, _s.AudioDevice), (_s.IcomNet, _s.IcomHost, _s.IcomUser, _s.IcomPass, _s.IcomNetPort));
                 var oldCat = (_s.CatActive, _s.CatPort, _s.CatBaud, _s.CatId, _s.CatAutoSend);
                 string oldScp = _s.ScpPath, oldLang = _s.Language, oldLog = LogFilePath();
                 int oldIq = _s.IqRate;
@@ -293,7 +295,7 @@ namespace HfSunSdr.App
                     ApplySettings();
                     _macroPanel.Reload();
                     ApplySpotPlaces();
-                    if (old != (_s.Radio, _s.TciHost, _s.TciPort, _s.Receiver, _s.FlexHost, _s.FlexPort, _s.FlexSlice, _s.DaxChannel, _s.IcomPort, (_s.YaesuCatPort, _s.YaesuBaud, _s.YaesuKeyPort, _s.YaesuKeyRts, _s.YaesuPtt, _s.YaesuKeyerMemory, _s.AudioDevice))) { if (_engine.Tci != null) _engine.Connect(); }
+                    if (old != (_s.Radio, _s.TciHost, _s.TciPort, _s.Receiver, _s.FlexHost, _s.FlexPort, _s.FlexSlice, _s.DaxChannel, _s.IcomPort, (_s.YaesuCatPort, _s.YaesuBaud, _s.YaesuKeyPort, _s.YaesuKeyRts, _s.YaesuPtt, _s.YaesuKeyerMemory, _s.AudioDevice), (_s.IcomNet, _s.IcomHost, _s.IcomUser, _s.IcomPass, _s.IcomNetPort))) { if (_engine.Tci != null) _engine.Connect(); }
                     // nuova larghezza di banda dello skimmer: subito, senza spegnerlo e riaccenderlo
                     else if (oldIq != _s.IqRate && _engine.SkimmerOn) _engine.SetSkimmer(true);
                     _engine.StartSpotServer();
@@ -358,7 +360,9 @@ namespace HfSunSdr.App
                 FontSize = 11,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(4, 0, 0, 0),
-                IsEnabled = false
+                IsEnabled = false,
+                // l'IC-705 non ha il Dual Watch
+                IsVisible = !HfSunSdr.Brand.OnlyIc705
             };
             ToolTip.SetTip(_dualWatch, "Dual Watch ON / OFF");
             _dualWatch.Click += async (_, _) =>
@@ -511,13 +515,22 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _wf.Seconds = s.WaterfallSeconds;
             _wf.White = s.WaterfallWhite;
             _white.Value = s.WaterfallWhite;
-            _wf.ViewChanged += () => { _s.WaterfallSeconds = _wf.Seconds; _s.Intensity = _wf.Intensity; _s.WaterfallWhite = _wf.White; _white.Value = _wf.White; _dirty = true; };
-            _white.PropertyChanged += (_, e) =>
+            _white2.Value = s.WaterfallWhite; _strip.Brightness = s.WaterfallWhite;
+            _wf.ViewChanged += () => { _s.WaterfallSeconds = _wf.Seconds; _s.Intensity = _wf.Intensity; _s.WaterfallWhite = _wf.White; _white.Value = _wf.White; _white2.Value = _wf.White; _strip.Brightness = _wf.White; _strip.InvalidateVisual(); _dirty = true; };
+            // ☀ luminosità: lo stesso valore per la cascata della decodifica e per il panorama dello skimmer (due cursori legati)
+            void SetLum(double v)
             {
-                if (e.Property != RangeBase.ValueProperty || Math.Abs(_white.Value - _wf.White) < 0.5) return;
-                _wf.White = Math.Round(_white.Value); _s.WaterfallWhite = _wf.White; _dirty = true; _wf.InvalidateVisual();
-            };
-            ToolTip.SetTip(_white, Lang.T("Bianco dei segnali forti nella cascata: a sinistra i picchi restano verdi e non abbagliano, a destra arrivano al bianco (anche Maiusc + rotella sulla cascata)", "White of strong signals in the waterfall: to the left peaks stay green and do not dazzle, to the right they reach white (also Shift + wheel on the waterfall)", "Blanco de las señales fuertes en la cascada: hacia la izquierda los picos se quedan verdes y no deslumbran, hacia la derecha llegan al blanco (también Mayús + rueda sobre la cascada)", "Blanc des signaux forts dans la cascade : vers la gauche les pics restent verts et n'éblouissent pas, vers la droite ils atteignent le blanc (aussi Maj + molette sur la cascade)", "Белый у сильных сигналов на водопаде: влево пики остаются зелёными и не слепят, вправо доходят до белого (также Shift + колесо на водопаде)", "Weiß starker Signale im Wasserfall: nach links bleiben Spitzen grün und blenden nicht, nach rechts werden sie weiß (auch Umschalt + Mausrad auf dem Wasserfall)"));
+                v = Math.Round(v);
+                if (Math.Abs(v - _wf.White) < 0.5 && Math.Abs(v - _strip.Brightness) < 0.5) return;
+                _wf.White = v; _strip.Brightness = v; _s.WaterfallWhite = v; _dirty = true;
+                if (Math.Abs(_white.Value - v) >= 0.5) _white.Value = v;
+                if (Math.Abs(_white2.Value - v) >= 0.5) _white2.Value = v;
+                _wf.InvalidateVisual(); _strip.InvalidateVisual();
+            }
+            _white.PropertyChanged += (_, e) => { if (e.Property == RangeBase.ValueProperty) SetLum(_white.Value); };
+            _white2.PropertyChanged += (_, e) => { if (e.Property == RangeBase.ValueProperty) SetLum(_white2.Value); };
+            ToolTip.SetTip(_white, Lang.T("Luminosità: a sinistra più scuro, a destra più acceso (vale per la cascata e per il panorama dello skimmer; anche Maiusc + rotella sulla cascata)", "Brightness: darker to the left, brighter to the right (for the waterfall and the skimmer panorama; also Shift + wheel on the waterfall)", "Brillo: a la izquierda más oscuro, a la derecha más luminoso (para la cascada y el panorama del skimmer; también Mayús + rueda sobre la cascada)", "Luminosité : à gauche plus sombre, à droite plus lumineux (pour la cascade et le panorama du skimmer ; aussi Maj + molette sur la cascade)", "Яркость: влево темнее, вправо ярче (для водопада и панорамы скиммера; также Shift + колесо на водопаде)", "Helligkeit: nach links dunkler, nach rechts heller (für Wasserfall und Skimmer-Panorama; auch Umschalt + Mausrad auf dem Wasserfall)"));
+            ToolTip.SetTip(_white2, Lang.T("Luminosità: a sinistra più scuro, a destra più acceso (vale per la cascata e per il panorama dello skimmer; anche Maiusc + rotella sulla cascata)", "Brightness: darker to the left, brighter to the right (for the waterfall and the skimmer panorama; also Shift + wheel on the waterfall)", "Brillo: a la izquierda más oscuro, a la derecha más luminoso (para la cascada y el panorama del skimmer; también Mayús + rueda sobre la cascada)", "Luminosité : à gauche plus sombre, à droite plus lumineux (pour la cascade et le panorama du skimmer ; aussi Maj + molette sur la cascade)", "Яркость: влево темнее, вправо ярче (для водопада и панорамы скиммера; также Shift + колесо на водопаде)", "Helligkeit: nach links dunkler, nach rechts heller (für Wasserfall und Skimmer-Panorama; auch Umschalt + Mausrad auf dem Wasserfall)"));
             _wf.FrequencyClicked += async hz =>
             {
                 if (_engine.Receiver.AuroraOn)
@@ -650,6 +663,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _skimOn.Click += (_, _) => SetSkimmerOn(_skimOn.IsChecked == true);
             DockPanel.SetDock(_skimOn, Dock.Right);
             skBar.Children.Add(_skimOn);
+            var lumSk = _lumSk = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            lumSk.Children.Add(new TextBlock { Text = "☀", FontSize = 11, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center });
+            lumSk.Children.Add(_white2);
+            DockPanel.SetDock(lumSk, Dock.Right);
+            skBar.Children.Add(lumSk);
             _onlyNew = new ToggleButton { Content = "New only", IsChecked = s.SkimOnlyNew, FontSize = 10, Padding = new Thickness(6, 1), Margin = new Thickness(0, 0, 3, 0) };
             ToolTip.SetTip(_onlyNew, Lang.T("Mostra solo i nominativi mai collegati e quelli collegati su un'altra banda (niente doppi), secondo il tuo log", "Shows only callsigns never worked and those worked on another band (no dupes), from your log", "Muestra solo los indicativos nunca trabajados y los trabajados en otra banda (sin duplicados), según tu log", "N'affiche que les indicatifs jamais contactés et ceux contactés sur une autre bande (sans doublons), d'après votre log", "Показывает только ещё не сработанные позывные и сработанные на другом диапазоне (без повторов), по вашему журналу", "Zeigt nur nie gearbeitete Rufzeichen und auf anderem Band gearbeitete (keine Dupes), laut deinem Log"));
             _onlyNew.Click += (_, _) => { _s.SkimOnlyNew = _onlyNew.IsChecked == true; _dirty = true; UpdateSkimmer(); };
@@ -724,6 +742,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             skBar.Children.Add(skimInfo);
             var sp = new DockPanel { IsVisible = false };
             DockPanel.SetDock(skBar, Dock.Top);
+            // IC-705 / 905 / 9700: il panorama è solo la fascia del filtro (circa 3 kHz), quindi lo si fa alto
+            if (HfSunSdr.Brand.OnlyIc705) _strip.Height = 200;
             DockPanel.SetDock(_strip, Dock.Top);
             DockPanel.SetDock(_info599, Dock.Top);
             sp.Children.Add(skBar);
@@ -896,6 +916,28 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     ("12m", 24900000),
                     ("10m", 28025000), ("6m", 50095000)
                 };
+                // IC-705 / IC-905: 2 m e 70 cm per tutte e due; 23 cm … 3 cm solo per l'IC-905, che non ha le HF (inizio del segmento CW)
+                // CWK for IC-705/905/9700 (Ivan, 2026-12-20): un tasto banda torna all'ultima frequenza usata su quella banda;
+                // la prima volta va all'inizio esatto della banda (niente +25/+50 kHz)
+                if (HfSunSdr.Brand.OnlyIc705)
+                    bands = [("160m", 1810000), ("80m", 3500000), ("40m", 7000000), ("30m", 10100000), ("20m", 14000000), ("17m", 18068000),
+                             ("15m", 21000000), ("12m", 24890000), ("10m", 28000000), ("6m", 50000000),
+                             ("2m", 144000000), ("70cm", 432000000), ("23cm", 1296000000), ("13cm", 2320000000), ("6cm", 5760000000), ("3cm", 10368000000)];
+                if (HfSunSdr.Brand.OnlyIc705)
+                    new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) =>
+                    {
+                        // memoria per banda: l'ultima frequenza vera usata (con XVTR acceso, per banda del transverter)
+                        if (_engine.Tci is not IcomClient im || !im.Ready || im.Trx || im.FreqA <= 0) return;
+                        string key = _s.XvtrOn && im.XvtrOffset != 0 ? "xv" + _s.XvtrBand : HfSunSdr.Logging.Adif.Band(im.FreqA);
+                        if (key.Length == 0) return;
+                        // transverter: solo se la frequenza è davvero nella banda scelta (durante un cambio di banda no)
+                        if (key.StartsWith("xv") && !XvNear(im.FreqA, _s.XvtrBand)) return;
+                        _s.BandLast ??= new();
+                        if (!_s.BandLast.TryGetValue(key, out long old) || old != im.FreqA) { _s.BandLast[key] = im.FreqA; _dirty = true; }
+                    }).Start();
+                static bool ForIc905(long hz) => hz >= 144000000;
+                static bool ForIc705(long hz) => hz < 1000000000;
+                static bool ForIc9700(long hz) => hz >= 144000000 && hz < 2000000000;
 
                 foreach (var band in bands)
                 {
@@ -912,16 +954,21 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     button.Click += async (_, _) =>
                     {
                         if (_engine.Tci is not IcomClient icom
-                            || !icom.SupportsSmartCw
+                            || !(icom.SupportsSmartCw || (HfSunSdr.Brand.OnlyIc705 && icom.Ic705))
                             || !icom.Ready || icom.Trx
                             || icom.Split || icom.Xit
                             || _s.XitOn || _xitSplit
                             || SubIqGuard)
                             return;
 
+                        if (HfSunSdr.Brand.OnlyIc705 && !(_s.IsIc9700 ? ForIc9700(hz) : _s.IsIc905 ? ForIc905(hz) : ForIc705(hz))) return;
+                        // un tasto banda porta la radio sulla sua banda: il transverter si spegne
+                        if (HfSunSdr.Brand.OnlyIc705 && _s.XvtrOn) { _s.XvtrOn = false; _dirty = true; icom.XvtrOffset = 0; }
                         _afcHold = DateTime.UtcNow.AddSeconds(3);
                         SelfQsy();
-                        await icom.SetFreqAAsync(hz);
+                        long go = hz;
+                        if (HfSunSdr.Brand.OnlyIc705 && _s.BandLast != null && _s.BandLast.TryGetValue(band.Label, out long last) && HfSunSdr.Logging.Adif.Band(last) == HfSunSdr.Logging.Adif.Band(hz)) go = last;
+                        await icom.SetFreqAAsync(go);
                     };
 
                     button.Width = 38;
@@ -940,12 +987,100 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     new DispatcherTimer(TimeSpan.FromMilliseconds(250),
                         DispatcherPriority.Background, (_, _) =>
                     {
+                        if (HfSunSdr.Brand.OnlyIc705) button.IsVisible = (_s.IsIc9700 ? ForIc9700(hz) : _s.IsIc905 ? ForIc905(hz) : ForIc705(hz));
                         button.Background = _engine.Tci?.Ready == true
                             && string.Equals(CurrentBand(), bandName, StringComparison.OrdinalIgnoreCase)
                             ? activeBrush : normalBrush;
                     }).Start();
 
                     bandRow.Children.Add(button);
+                }
+
+                // transverter: un tasto XVTR che accende o spegne il transverter scelto in ⚙ › Connessione.
+                // Acceso, la frequenza mostrata, loggata e sintonizzata è quella vera (radio + oscillatore locale)
+                if (HfSunSdr.Brand.OnlyIc705)
+                {
+                    var xv = new Button { Content = "XVTR", FontSize = 11, MinWidth = 50, Padding = new Thickness(4, 1), HorizontalContentAlignment = HorizontalAlignment.Center,
+                        Foreground = new SolidColorBrush(Color.FromRgb(190, 215, 235)), BorderBrush = new SolidColorBrush(Color.FromRgb(64, 92, 116)) };
+                    var xvOn = new SolidColorBrush(Color.FromRgb(190, 110, 20));
+                    var xvOffBrush = new SolidColorBrush(Color.FromRgb(36, 60, 82));
+                    var xvWrong = new SolidColorBrush(Color.FromRgb(150, 30, 30));
+                    xv.Background = xvOffBrush;
+                    // XVTR acceso: accanto compaiono i tasti delle bande dei transverter (offset in ⚙ › Connessione); quello in uso si illumina
+                    var xvBands = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, IsVisible = _s.XvtrOn };
+                    var xvBtn = new Button[HfSunSdr.Settings.AppSettings.XvtrBandNames.Length];
+                    foreach (int i in HfSunSdr.Settings.AppSettings.XvtrOrder)
+                    {
+                        int b = i;
+                        xvBtn[i] = new Button { Content = HfSunSdr.Settings.AppSettings.XvtrBandNames[i].Replace(" GHz", "G"), FontSize = 11, MinWidth = 34, Padding = new Thickness(4, 1), HorizontalContentAlignment = HorizontalAlignment.Center,
+                            Foreground = new SolidColorBrush(Color.FromRgb(190, 215, 235)), BorderBrush = new SolidColorBrush(Color.FromRgb(64, 92, 116)), Background = xvOffBrush };
+                        // un tasto banda del transverter porta anche la radio sulla sua IF, all'inizio CW della banda
+                        // (10G con offset 10224: radio su 144,050, CWK mostra 10368,050), come i tasti banda della radio
+                        xvBtn[i].Click += async (_, _) =>
+                        {
+                            _s.XvtrBand = b; _s.XvtrOn = true; _dirty = true;
+                            if (_engine.Tci is not IcomClient icom || !icom.Ready || icom.Trx || icom.Split || icom.Xit || _s.XitOn || _xitSplit || SubIqGuard) return;
+                            long lo = _s.XvtrOffsetHz, ifHz = _s.XvtrIfHz;
+                            if (lo <= 0) return;
+                            long realHz = (long)Math.Round(HfSunSdr.Settings.AppSettings.XvtrBandMHz[b] * 1e6);   // la prima volta: inizio esatto (Ivan: 10368,000)
+                            if (_s.BandLast != null && _s.BandLast.TryGetValue("xv" + b, out long lastXv) && XvNear(lastXv, b)) realHz = lastXv; // poi l'ultima usata
+                            long radioHz = realHz - lo;
+                            // con un offset fuori dal solito la frequenza cade fuori dall'IF: allora la radio va all'inizio dell'IF
+                            if (HfSunSdr.Logging.Adif.Band(radioHz) != HfSunSdr.Logging.Adif.Band(ifHz)) radioHz = ifHz;
+                            _afcHold = DateTime.UtcNow.AddSeconds(3);
+                            SelfQsy();
+                            icom.XvtrOffset = 0;          // la frequenza si manda «nuda» (IF); il controllo ogni 250 ms rimette l'offset appena la radio è sull'IF
+                            await icom.SetFreqAAsync(radioHz);
+                        };
+                        xvBands.Children.Add(xvBtn[i]);
+                    }
+                    xv.Click += (_, _) =>
+                    {
+                        _s.XvtrOn = !_s.XvtrOn; _dirty = true;
+                        _afcHold = DateTime.UtcNow.AddSeconds(3);
+                        SelfQsy();
+                    };
+                    string tip = "";
+                    new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) =>
+                    {
+                        long lo = _s.XvtrOffsetHz;
+                        // il transverter si accende solo con la radio sulla sua IF (stessa banda): altrimenti resta spento e il tasto è rosso
+                        long ifHz = _s.XvtrIfHz;
+                        // IF ammesse: solo 144 e 432 MHz
+                        bool wrongIf = lo != 0 && !HfSunSdr.Settings.AppSettings.XvtrIfAllowed(ifHz, _s.IsIc705);
+                        if (!wrongIf && lo != 0 && ifHz > 0 && _engine.Tci is IcomClient ir && ir.Ready && ir.FreqA > 0)
+                        {
+                            long radioHz = ir.FreqA - ir.XvtrOffset;
+                            wrongIf = HfSunSdr.Logging.Adif.Band(radioHz) != HfSunSdr.Logging.Adif.Band(ifHz) || HfSunSdr.Logging.Adif.Band(ifHz) == "";
+                        }
+                        long use = wrongIf ? 0 : lo;
+                        if (_engine.Tci is IcomClient ic && ic.XvtrOffset != use) ic.XvtrOffset = use;
+                        xv.Background = _s.XvtrOn ? xvOn : xvOffBrush; // XVTR acceso = arancione; il rosso (IF sbagliata) va sul tasto della banda
+                        xvBands.IsVisible = _s.XvtrOn;
+                        // solo le bande spuntate in ⚙ › Connessione; se quella in uso non è spuntata si passa alla prima spuntata
+                        if (!_s.XvtrBandUsed(_s.XvtrBand))
+                            foreach (int i in HfSunSdr.Settings.AppSettings.XvtrOrder) if (_s.XvtrBandUsed(i)) { _s.XvtrBand = i; _dirty = true; break; }
+                        for (int i = 0; i < xvBtn.Length; i++) xvBtn[i].IsVisible = _s.XvtrBandUsed(i);
+                        for (int i = 0; i < xvBtn.Length; i++)
+                        {
+                            var probe = new HfSunSdr.Settings.AppSettings { XvtrLo = _s.XvtrLo, XvtrIf = _s.XvtrIf, XvtrBand = i };
+                            var bb = i == _s.XvtrBand ? (wrongIf ? xvWrong : xvOn) : xvOffBrush;
+                            if (xvBtn[i].Background != bb) xvBtn[i].Background = bb;
+                            ToolTip.SetTip(xvBtn[i], probe.XvtrLabel);
+                        }
+                        string name = _s.XvtrLabel;
+                        string t = wrongIf
+                            ? Lang.T($"XVTR {name}: spento, porta la radio sui {HfSunSdr.Settings.AppSettings.XvtrIfName((int)(ifHz / 1_000_000))}", $"XVTR {name}: off, tune the radio to {HfSunSdr.Settings.AppSettings.XvtrIfName((int)(ifHz / 1_000_000))}", $"XVTR {name}: apagado, lleva la radio a {HfSunSdr.Settings.AppSettings.XvtrIfName((int)(ifHz / 1_000_000))}", $"XVTR {name} : éteint, mettez la radio sur {HfSunSdr.Settings.AppSettings.XvtrIfName((int)(ifHz / 1_000_000))}", $"XVTR {name}: выключен, переведите трансивер на {HfSunSdr.Settings.AppSettings.XvtrIfName((int)(ifHz / 1_000_000))}", $"XVTR {name}: aus, Funkgerät auf {HfSunSdr.Settings.AppSettings.XvtrIfName((int)(ifHz / 1_000_000))} stellen")
+                            : Lang.T($"Transverter {name}: un clic lo accende o lo spegne; acceso, accanto scegli la banda (1,2G … 241G). Acceso, CWK mostra, logga e sintonizza la frequenza vera (radio + oscillatore). L'offset si imposta in ⚙ › Connessione",
+                                     $"Transverter {name}: one click turns it on or off; when on, pick the band next to it (1,2G … 241G). On, CWK shows, logs and tunes the real frequency (radio + oscillator). Set the offset in ⚙ › Connection",
+                                     $"Transverter {name}: un clic lo enciende o lo apaga; encendido, al lado eliges la banda (1,2G … 241G). Encendido, CWK muestra, registra y sintoniza la frecuencia real (radio + oscilador). El offset se ajusta en ⚙ › Conexión",
+                                     $"Transverter {name} : un clic l'active ou le désactive ; activé, choisissez la bande à côté (1,2G … 241G). Activé, CWK affiche, enregistre et accorde la vraie fréquence (radio + oscillateur). L'offset se règle dans ⚙ › Connexion",
+                                     $"Трансвертер {name}: щелчок включает или выключает; при включении рядом выбирается диапазон (1,2G … 241G). Включён — CWK показывает, записывает и настраивает реальную частоту (трансивер + гетеродин). Смещение задаётся в ⚙ › Подключение",
+                                     $"Transverter {name}: ein Klick schaltet ein oder aus; eingeschaltet daneben das Band wählen (1,2G … 241G). Ein: CWK zeigt, loggt und stimmt die echte Frequenz ab (Funkgerät + Oszillator). Offset in ⚙ › Verbindung");
+                        if (t != tip) { tip = t; ToolTip.SetTip(xv, t); }
+                    }).Start();
+                    bandRow.Children.Add(xv);
+                    bandRow.Children.Add(xvBands);
                 }
 
                 var spanRow = new StackPanel
@@ -987,7 +1122,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     Margin = new Thickness(6, 0, 6, 3)
                 };
 
-                bandRow.Width = 480;
+                bandRow.Width = HfSunSdr.Brand.OnlyIc705 ? 680 : 480;
                 controlRow.Children.Add(bandRow);
                 spanRow.Margin = new Thickness(16, 0, 0, 0);
                 controlRow.Children.Add(spanRow);
@@ -1028,7 +1163,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     VerticalAlignment = VerticalAlignment.Center
                 });
 
-                foreach (var b in new[] { _onlyCq, _onlyNew, _skimOn })
+                foreach (var b in new[] { _onlyCq, _onlyNew, _onlyCalls, _skimOn })
                 {
                     skBar.Children.Remove(b);
                     b.Margin = new Thickness(0);
@@ -1036,6 +1171,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     b.FontSize = 11;
                     toolRow.Children.Add(b);
                 }
+                // il ☀ dello skimmer nella stessa riga, dopo ON: così non si sovrappone ai tasti
+                skBar.Children.Remove(_lumSk);
+                _lumSk.Margin = new Thickness(8, 0, 0, 0);
+                toolRow.Children.Add(_lumSk);
 
                 skBar.Children.Remove(skimInfo);
 
@@ -1396,7 +1535,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             rx.Aurora.Decoder.FixedWpm = _s.FixedRxWpm;
             _wf.PitchHz = _s.PitchHz;
             _wf.Intensity = _s.Intensity;
-            _wf.White = _s.WaterfallWhite; _white.Value = _s.WaterfallWhite;
+            _wf.White = _s.WaterfallWhite; _white.Value = _s.WaterfallWhite; _white2.Value = _s.WaterfallWhite; _strip.Brightness = _s.WaterfallWhite;
             _wf.InvalidateVisual();
             ApplyZoom();
             _afc.IsChecked = _s.AutoCenter;
@@ -2401,7 +2540,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var ic73 = _engine.Tci as IcomClient;
             if (ic73 is { Ic7300: false }) ic73 = null;
             long scopeHalf = ic73?.ScopeHalfSpan ?? 0;
-            foreach (var (b, h) in _spanButtons) { b.IsVisible = ic7300; b.IsChecked = scopeHalf > 0 ? h == scopeHalf : h == _scopeWanted; }
+            foreach (var (b, h) in _spanButtons) { b.IsVisible = ic7300 && !HfSunSdr.Brand.OnlyIc705; b.IsChecked = scopeHalf > 0 ? h == scopeHalf : h == _scopeWanted; }
             var sk = _engine.Skimmer;
             if (sk == null && _s.IsFtdx10) { _skimInfo.Text = Lang.T("FTDX10: niente I/Q dalla radio, skimmer non disponibile", "FTDX10: no I/Q from the radio, skimmer not available", "FTDX10: sin I/Q de la radio, skimmer no disponible", "FTDX10 : pas d'I/Q de la radio, skimmer indisponible", "FTDX10: нет I/Q от трансивера, скиммер недоступен", "FTDX10: kein I/Q vom Funkgerät, Skimmer nicht verfügbar"); return; }
             if (sk == null) { _skimInfo.Text = _engine.Tci?.Ready == true ? Lang.T("attendo il flusso IQ…", "waiting for the IQ stream…", "esperando el flujo IQ…", "en attente du flux IQ…", "ожидание потока IQ…", "warte auf den IQ-Stream…") : Lang.T("radio non collegata", "radio not connected", "radio no conectada", "radio non connectée", "трансивер не подключён", "Funkgerät nicht verbunden"); return; }
@@ -2490,10 +2629,14 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _strip.ClusterSpots.Clear();
             // IC-7300: il panorama è lo scope della radio (se arriva), non lo spettro dello skimmer
             var scope = ic73?.Scope is { } scv && (DateTime.UtcNow - scv.at).TotalSeconds < 3 ? scv : ((float[] row, long lo, long hi, DateTime at)?)null;
+            // CWK for IC-705 (Ivan, 2026-12-20): il panorama mostra solo la fascia che si decodifica davvero (l'audio del filtro, ~3 kHz)
+            var pass = HfSunSdr.Brand.OnlyIc705 && ic73 != null ? PassbandRow(ic73, sk, _engine.LastSkimmerRow) : null;
+            if (HfSunSdr.Brand.OnlyIc705) scope = pass;
             long panLo = scope?.lo ?? sk.CenterHz - sk.SampleRate / 2, panHi = scope?.hi ?? sk.CenterHz + sk.SampleRate / 2;
             if (_s.ClusterOn && _engine.Cluster is { } cl)
                 foreach (var sp in cl.Spots(panLo, panHi)) _strip.ClusterSpots.Add((sp.FrequencyHz, sp.Call));
-            if (scope is { } sv) _strip.SetSpectrum(sv.row, (sv.lo + sv.hi) / 2, (int)((sv.hi - sv.lo) / 0.96));
+            if (pass is { } pv) _strip.SetSpectrum(pv.row, (pv.lo + pv.hi) / 2, (int)(pv.hi - pv.lo));
+            else if (scope is { } sv) _strip.SetSpectrum(sv.row, (sv.lo + sv.hi) / 2, (int)((sv.hi - sv.lo) / 0.96));
             else if (_engine.LastSkimmerRow is { } row) _strip.SetSpectrum(row, sk.CenterHz, sk.SampleRate);
             if (_engine.Tci is { } tci)
             {
@@ -2516,6 +2659,26 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _skimInfo.Text = ic73 != null
                 ? Lang.T($"{_rows.Count} stazioni · decodifica nel filtro (~3 kHz)", $"{_rows.Count} stations · decoding in the filter (~3 kHz)", $"{_rows.Count} estaciones · decodificación en el filtro (~3 kHz)", $"{_rows.Count} stations · décodage dans le filtre (~3 kHz)", $"{_rows.Count} станций · декодирование в фильтре (~3 кГц)", $"{_rows.Count} Stationen · Dekodierung im Filter (~3 kHz)") + (scope == null ? Lang.T(" · scope non ricevuto", " · no scope data", " · sin datos del scope", " · pas de données du scope", " · нет данных спектроскопа", " · keine Scope-Daten") : "")
                 : Lang.T($"{_rows.Count} stazioni · {sk.SampleRate / 1000} kHz · {chans.Count} segnali", $"{_rows.Count} stations · {sk.SampleRate / 1000} kHz · {chans.Count} signals", $"{_rows.Count} estaciones · {sk.SampleRate / 1000} kHz · {chans.Count} señales", $"{_rows.Count} stations · {sk.SampleRate / 1000} kHz · {chans.Count} signaux", $"{_rows.Count} станций · {sk.SampleRate / 1000} кГц · {chans.Count} сигналов", $"{_rows.Count} Stationen · {sk.SampleRate / 1000} kHz · {chans.Count} Signale") + (HfSunSdr.Brand.NewEngine ? Lang.T("  (motore potenziato)", "  (enhanced engine)", "  (motor mejorado)", "  (moteur renforcé)", "  (усиленный движок)", "  (verstärkte Engine)") : deepN > 0 ? $" ({deepN} DeepCW)" : "") + (logs > 0 ? Lang.T($" · {logs} log collegati", $" · {logs} loggers connected", $" · {logs} programas de log conectados", $" · {logs} logiciels de log connectés", $" · подключено журналов: {logs}", $" · {logs} Logprogramme verbunden") : "");
+        }
+
+        /// <summary>
+        /// CWK for IC-705: dallo spettro dello skimmer (tutta la larghezza dell'audio convertito in IQ) solo la fascia del filtro:
+        /// l'audio 0…3 kHz cade da VFO − pitch a VFO − pitch + 3 kHz (in CW-R al contrario), con 250 Hz di margine per parte.
+        /// </summary>
+        private static (float[] row, long lo, long hi, DateTime at)? PassbandRow(IcomClient radio, HfSunSdr.Dsp.Skimmer sk, float[]? row)
+        {
+            if (row == null || row.Length < 16 || radio.FreqA <= 0 || sk.SampleRate <= 0) return null;
+            int pitch = radio.CwPitchHz > 0 ? radio.CwPitchHz : 600;
+            long lo = radio.IsCwLower ? radio.FreqA + pitch - 3000 : radio.FreqA - pitch;
+            lo -= 250;
+            long hi = lo + 3500;
+            int n = row.Length;
+            double first = sk.CenterHz - sk.SampleRate / 2.0, binHz = (double)sk.SampleRate / n;
+            int i0 = (int)Math.Floor((lo - first) / binHz), i1 = (int)Math.Ceiling((hi - first) / binHz);
+            if (i0 < 0 || i1 > n || i1 - i0 < 8) return null;
+            var part = new float[i1 - i0];
+            Array.Copy(row, i0, part, 0, part.Length);
+            return (part, (long)Math.Round(first + i0 * binHz), (long)Math.Round(first + i1 * binHz), DateTime.UtcNow);
         }
 
         /// <summary>Il file .adi dei QSO: quello scelto in ⚙ oppure Documenti › CWKey › cwkey.adi.</summary>
@@ -2573,7 +2736,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         {
             if (_s.IsFtdx10) return Ftdx10Text.Hint;
             if (_s.IsIc7300)
-                return Lang.T("IC-7300 non trovato: cavo USB sulla presa [USB] della radio? (passa sopra per l'aiuto)", "IC-7300 not found: USB cable on the radio [USB] socket? (hover for help)", "IC-7300 no encontrada: ¿cable USB en la toma [USB] de la radio? (pasa el ratón para ayuda)", "IC-7300 introuvable : câble USB sur la prise [USB] de la radio ? (survolez pour l'aide)", "IC-7300 не найден: USB-кабель в разъёме [USB] трансивера? (наведите для подсказки)", "IC-7300 nicht gefunden: USB-Kabel an der Buchse [USB] des Funkgeräts? (Maus darüber für Hilfe)");
+                return HfSunSdr.Brand.M(Lang.T("IC-7300 non trovato: cavo USB sulla presa [USB] della radio? (passa sopra per l'aiuto)", "IC-7300 not found: USB cable on the radio [USB] socket? (hover for help)", "IC-7300 no encontrada: ¿cable USB en la toma [USB] de la radio? (pasa el ratón para ayuda)", "IC-7300 introuvable : câble USB sur la prise [USB] de la radio ? (survolez pour l'aide)", "IC-7300 не найден: USB-кабель в разъёме [USB] трансивера? (наведите для подсказки)", "IC-7300 nicht gefunden: USB-Kabel an der Buchse [USB] des Funkgeräts? (Maus darüber für Hilfe)"));
             if (_s.IsIcom)
                 return Lang.T("Icom non trovato: cavo USB sulla presa [USB 1] (IC-7610) o [USB B] (IC-7760)? (passa sopra per l'aiuto)", "Icom not found: USB cable on the [USB 1] (IC-7610) or [USB B] (IC-7760) socket? (hover for help)", "Icom no encontrada: ¿cable USB en la toma [USB 1] (IC-7610) o [USB B] (IC-7760)? (pasa el ratón para ayuda)", "Icom introuvable : câble USB sur la prise [USB 1] (IC-7610) ou [USB B] (IC-7760) ? (survolez pour l'aide)", "Icom не найден: USB-кабель в разъёме [USB 1] (IC-7610) или [USB B] (IC-7760)? (наведите для подсказки)", "Icom nicht gefunden: USB-Kabel an Buchse [USB 1] (IC-7610) oder [USB B] (IC-7760)? (Maus darüber für Hilfe)");
             if (_s.IsFlex)
@@ -2593,6 +2756,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         private string ConnectionHelp(bool connected)
         {
             if (_s.IsFtdx10) return Ftdx10Text.Steps;
+            if (_s.IsIc9700) return Ic7300Text.Ic9700Steps + Ic7300Text.Limit;
+            if (_s.IsIc905) return Ic7300Text.Ic905Steps + Ic7300Text.Limit;
+            if (_s.IsIc705) return Ic7300Text.Ic705Steps + Ic7300Text.Limit;
             if (_s.IsIc7300)
                 return Lang.T($"1. Accendi la radio e collega il cavo USB alla presa [USB] sul retro (driver «USB Driver» di Icom installato).\n2. Nella radio: MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} trova da solo la porta COM e la scheda audio «USB Audio CODEC».\n4. Per le macro CW metti il break-in (BK-IN) su SEMI o FULL.\n\n", $"1. Switch on the radio and connect the USB cable to the [USB] socket on the back (Icom \"USB Driver\" installed).\n2. In the radio: MENU › SET › Connectors › CI-V › \"CI-V USB Port\" = Unlink from [REMOTE], \"CI-V USB Baud Rate\" = 115200; \"ACC/USB Output Select\" = AF.\n3. {HfSunSdr.Brand.Name} finds the COM port and the \"USB Audio CODEC\" sound card by itself.\n4. For CW macros set break-in (BK-IN) to SEMI or FULL.\n\n", $"1. Enciende la radio y conecta el cable USB a la toma [USB] de detrás (controlador «USB Driver» de Icom instalado).\n2. En la radio: MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} encuentra por sí solo el puerto COM y la tarjeta de sonido «USB Audio CODEC».\n4. Para las macros CW pon el break-in (BK-IN) en SEMI o FULL.\n\n", $"1. Allumez la radio et branchez le câble USB sur la prise [USB] à l'arrière (pilote Icom «USB Driver» installé).\n2. Dans la radio : MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200 ; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} trouve tout seul le port COM et la carte son «USB Audio CODEC».\n4. Pour les macros CW mettez le break-in (BK-IN) sur SEMI ou FULL.\n\n", $"1. Включите трансивер и подключите USB-кабель к разъёму [USB] на задней панели (установлен драйвер Icom «USB Driver»).\n2. В трансивере: MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} сам найдёт COM-порт и звуковую карту «USB Audio CODEC».\n4. Для CW-макросов установите break-in (BK-IN) в SEMI или FULL.\n\n", $"1. Schalte das Funkgerät ein und verbinde das USB-Kabel mit der Buchse [USB] auf der Rückseite (Icom-Treiber «USB Driver» installiert).\n2. Im Funkgerät: MENU › SET › Connectors › CI-V › «CI-V USB Port» = Unlink from [REMOTE], «CI-V USB Baud Rate» = 115200; «ACC/USB Output Select» = AF.\n3. {HfSunSdr.Brand.Name} findet den COM-Port und die Soundkarte «USB Audio CODEC» selbst.\n4. Für CW-Makros stelle Break-in (BK-IN) auf SEMI oder FULL.\n\n") + Ic7300Text.Limit;
             if (_s.IsIcom)
@@ -2621,6 +2787,13 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         }
 
         /// <summary>Banda su cui si sta ascoltando (dal VFO A).</summary>
+        /// <summary>Frequenza vera dentro la banda del transverter (±1 %).</summary>
+        private static bool XvNear(long hz, int band)
+        {
+            double c = HfSunSdr.Settings.AppSettings.XvtrBandMHz[Math.Clamp(band, 0, HfSunSdr.Settings.AppSettings.XvtrBandMHz.Length - 1)] * 1e6;
+            return Math.Abs(hz - c) < c * 0.01;
+        }
+
         private string CurrentBand() => HfSunSdr.Logging.Adif.Band(_engine.Tci?.FreqA ?? 0);
 
         /// <summary>Colore di un nominativo secondo il log: nuovo, collegato su un'altra banda, doppio; null con i colori spenti.</summary>

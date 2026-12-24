@@ -30,9 +30,15 @@ namespace HfSunSdr.Icom
         public const byte Ic7760 = 0xB2;
         /// <summary>Indirizzo CI-V di fabbrica dell'IC-7300.</summary>
         public const byte Ic7300 = 0x94;
+        /// <summary>Indirizzo CI-V di fabbrica dell'IC-705.</summary>
+        public const byte Ic705 = 0xA4;
+        /// <summary>IC-905: indirizzo CI-V ACh (frequenze di 6 byte da 5,85 GHz in su, banda dei 10 GHz).</summary>
+        public const byte Ic905 = 0xAC;
+        /// <summary>IC-9700: indirizzo CI-V A2h (2 m, 70 cm, 23 cm).</summary>
+        public const byte Ic9700 = 0xA2;
 
         /// <summary>Il modello dall'indirizzo CI-V di fabbrica; un indirizzo cambiato dall'utente lascia il nome com'era.</summary>
-        public static string ModelName(byte addr, string fallback) => addr switch { Ic7610 => "IC-7610", Ic7760 => "IC-7760", Ic7300 => "IC-7300", _ => fallback };
+        public static string ModelName(byte addr, string fallback) => addr switch { Ic7610 => "IC-7610", Ic7760 => "IC-7760", Ic7300 => "IC-7300", Ic705 => "IC-705", Ic905 => "IC-905", Ic9700 => "IC-9700", _ => fallback };
 
         public static byte[] Frame(byte to, byte cmd, params byte[] data)
         {
@@ -55,11 +61,14 @@ namespace HfSunSdr.Icom
         }
 
         /// <summary>Frequenza in Hz → 5 byte BCD (prima i 10/1 Hz).</summary>
-        public static byte[] FreqBcd(long hz)
+        public static byte[] FreqBcd(long hz) => FreqBcd(hz, 5);
+
+        /// <summary>Frequenza in Hz → n byte BCD (IC-905 sui 10 GHz: 6 byte).</summary>
+        public static byte[] FreqBcd(long hz, int n)
         {
-            hz = Math.Clamp(hz, 0, 9_999_999_999L);
-            var b = new byte[5];
-            for (int i = 0; i < 5; i++)
+            hz = Math.Clamp(hz, 0, n >= 6 ? 999_999_999_999L : 9_999_999_999L);
+            var b = new byte[n];
+            for (int i = 0; i < n; i++)
             {
                 int lo = (int)(hz % 10); hz /= 10;
                 int hi = (int)(hz % 10); hz /= 10;

@@ -127,3 +127,40 @@ def cover_pro_html(lang, base):
 <div class="cards">{cards}</div>
 <div class="foot"><span>{t['foot']}</span><b>github.com/IZ0JNY/CWKey</b></div>
 </div>"""
+
+
+# Copertina di CWK for IC-705 / IC-905 / IC-9700 (1.9): stesso stile
+T_IC705 = {
+ 'it': dict(sub='Manuale utente', ver='Versione 1.9', tag="Il CW di IC-705, IC-905 e IC-9700. Anche per microondisti.",
+   lead="Decodifica DeepCW con il motore potenziato, skimmer delle stazioni nel filtro, panorama della fascia decodificata, Contest, Pile Up, DX Alert e keyer con macro.",
+   radios='Per la tua radio', eds=['IC-705 · HF … 70 cm', 'IC-905 · 2 m … 10 GHz', 'IC-9700 · 2 m … 23 cm', 'XVTR fino a 241 GHz'],
+   stats=[('1', 'cavo USB, niente altro'), ('3', 'radio Icom, CI-V trovato da solo'), ('3,5 kHz', 'di panorama, tutto decodificato'), ('6', 'lingue')],
+   cards=[('DECODIFICA', 'Una stazione, lettera per lettera'), ('SKIMMER', 'Le stazioni nel filtro in una lista'), ('MACRO', 'Il keyer della radio da F1 a F8')],
+   foot='Sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL · con IC8TEM · DeepCW di e04 · schermate con radio simulata'),
+ 'en': dict(sub='User manual', ver='Version 1.9', tag='CW for the IC-705, IC-905 and IC-9700. For microwave operators too.',
+   lead="DeepCW decoding with the enhanced engine, a skimmer of the stations in the filter, a panorama of the decoded range, Contest, Pile Up, DX Alert and a keyer with macros.",
+   radios='For your radio', eds=['IC-705 · HF … 70 cm', 'IC-905 · 2 m … 10 GHz', 'IC-9700 · 2 m … 23 cm', 'XVTR up to 241 GHz'],
+   stats=[('1', 'USB cable, nothing else'), ('3', 'Icom radios, CI-V found by itself'), ('3.5 kHz', 'of panorama, all decoded'), ('6', 'languages')],
+   cards=[('DECODE', 'One station, letter by letter'), ('SKIMMER', 'The stations in the filter in one list'), ('MACROS', 'The radio keyer from F1 to F8')],
+   foot='Developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL · with IC8TEM · DeepCW by e04 · screenshots with simulated radio'),
+}
+
+def cover_ic705_html(lang, base):
+    t = T_IC705.get(lang, T_IC705['en'])
+    img = lambda n: f'file://{base}/manual/ic705/{lang}/{n}.png'
+    nav = ''.join(f'<span>{n}</span>' for n in NAV)
+    tabs = ''.join(f'<span>{r}</span>' for r in t['eds'])
+    stats = ''.join(f'<div class="stat"><b>{a}</b><span>{b}</span></div>' for a, b in t['stats'])
+    imgs = ['ic705-decodifica', 'ic705-skimmer', 'ic705-trasmissione']
+    cards = ''.join(f'<div class="card"><img src="{img(imgs[i])}"><div><i>{k}</i><p>{v}</p></div></div>' for i, (k, v) in enumerate(t['cards']))
+    return f"""<div class="cover">
+<div class="nav"><div class="brand">IZ<span>Ø</span>JNY · JI<span>Ø</span>VIF</div><div class="links">{nav}</div></div>
+<div class="hero"><div class="kicker">{t['sub']} · {t['ver']}</div>
+<h1 class="ct" style="font-size:40pt;white-space:nowrap">CWK <span style="color:#ffc439">705 · 905 · 9700</span></h1><div class="morse">-.-. .-- -.-   --... ----- .....</div>
+<div class="tag">{t['tag']}</div><p class="lead">{t['lead']}</p>
+<div class="rlabel">{t['radios']}</div><div class="tabs">{tabs}</div></div>
+<div class="shot"><img src="{img('ic705-skimmer')}"></div>
+<div class="stats">{stats}</div>
+<div class="cards">{cards}</div>
+<div class="foot"><span>{t['foot']}</span><b>github.com/IZ0JNY/CWKey</b></div>
+</div>"""

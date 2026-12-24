@@ -694,34 +694,36 @@ public static class Manual
     }
 
     /// <summary>Prova dell'IC-7300 con una radio finta (porta COM pty) e audio da un file (CWKEY_TEST_AUDIO): UiShot ic7300sim cartella porta</summary>
-    public static void SimIc7300(string dir, string port)
+    public static void SimIc7300(string dir, string port, string radio = "ic7300", string lang = "it")
     {
         Directory.CreateDirectory(dir);
-        Lang.English = false;
+        Lang.Code = lang;
         AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
         // impostazioni e prima apertura con l'IC-7300 scelto (la nota sul limite)
         {
-            var s0 = new AppSettings { MyCall = "IZ0JNY", FirstRunDone = true, Radio = "ic7300", CheckUpdates = false, UiScale = 1 };
+            var s0 = new AppSettings { MyCall = "IZ0JNY", FirstRunDone = true, Radio = radio, CheckUpdates = false, UiScale = 1 };
             var set = new SettingsWindow(s0);
             set.Show();
             Run(0.5);
             set.Height = 600; Run(0.3);
             var tc = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<TabControl>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(set)));
             tc.SelectedIndex = 1; Run(0.4);
-            Save(set, dir, "ic7300-impostazioni");
+            Save(set, dir, radio + "-impostazioni");
             var cbs = System.Linq.Enumerable.ToList(System.Linq.Enumerable.OfType<ComboBox>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(set)));
             cbs[0].IsDropDownOpen = true; Run(0.4);
-            Save(set, dir, "ic7300-elenco-radio");
+            Save(set, dir, radio + "-elenco-radio");
             cbs[0].IsDropDownOpen = false;
             set.Close();
-            var fr = new FirstRunWindow(new AppSettings { MyCall = "IZ0JNY", Radio = "ic7300" });
+            var fr = new FirstRunWindow(new AppSettings { MyCall = "IZ0JNY", Radio = radio });
             fr.Show();
             Run(0.5);
-            Save(fr, dir, "ic7300-prima-apertura");
+            Save(fr, dir, radio + "-prima-apertura");
             fr.Close();
         }
-        var s = new AppSettings { MyCall = "IZ0JNY", FirstRunDone = true, Radio = "ic7300", IcomPort = port, IqRate = 96000, CheckUpdates = false, UiScale = 1, WinW = 900, WinH = 600, ClusterOn = false, ContestMode = false };
+        var s = new AppSettings { MyCall = "IZ0JNY", FirstRunDone = true, Radio = radio, IcomPort = port, IqRate = 96000, CheckUpdates = false, UiScale = 1, WinW = 900, WinH = 600, ClusterOn = false, ContestMode = false };
         s.LocalizeMacroNames();
+        // CWK_NET=1: collegamento in rete alla radio finta fakenet.py (127.0.0.1:50001, utente ivan, password segreta)
+        if (Environment.GetEnvironmentVariable("CWK_NET") == "1") { s.IcomNet = true; s.IcomHost = "127.0.0.1"; s.IcomUser = "ivan"; s.IcomPass = Environment.GetEnvironmentVariable("CWK_NETPASS") ?? "segreta"; }
         var w = new MainWindow(s);
         w.Show();
         Run(3);
@@ -735,26 +737,156 @@ public static class Manual
         Info("3 s");
         Run(25);
         Info("28 s");
-        Save(w, dir, "ic7300-decodifica");
+        Save(w, dir, radio + "-decodifica");
+        if (Environment.GetEnvironmentVariable("CWK_LUM") == "1")
+        {
+            // prova luminosità della cascata: intensità (Ctrl + rotella) e bianco (☀ / Maiusc + rotella)
+            var wf = F<HfSunSdr.App.HWaterfall>(w, "_wf");
+            var w1s = F<Avalonia.Controls.Slider>(w, "_white");
+            foreach (var (ii, ww, tag) in new[] { (50.0, 0.0, "lum0"), (50.0, 100.0, "lum100"), (50.0, 40.0, "normale") })
+            {
+                wf.Intensity = ii; w1s.Value = ww; wf.InvalidateVisual(); Run(1.5);
+                Save(w, dir, radio + "-lum-" + tag);
+            }
+            wf.White = 40;
+            foreach (var bt in System.Linq.Enumerable.OfType<Avalonia.Controls.Primitives.ToggleButton>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))
+                if (bt.Content as string == "Skimmer") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Run(1.5);
+            var w2 = F<Avalonia.Controls.Slider>(w, "_white2");
+            foreach (var (v, tag) in new[] { (0.0, "sk-lum0"), (100.0, "sk-lum100"), (40.0, "sk-lum40") })
+            {
+                w2.Value = v; Run(1.5);
+                Save(w, dir, radio + "-" + tag);
+            }
+            var w1 = F<Avalonia.Controls.Slider>(w, "_white");
+            Console.WriteLine($"cursori legati: _white={w1.Value} _white2={w2.Value} wf={wf.White}");
+        }
         typeof(MainWindow).GetMethod("ShowTab", Bf)!.Invoke(w, new object[] { 1 });
         Run(30);
         Info("58 s");
         if (eng.Skimmer != null) foreach (var ch in eng.Skimmer.Channels) Console.WriteLine($"   skimmer {ch.FrequencyHz} «{ch.Text}»");
-        Save(w, dir, "ic7300-skimmer");
+        Save(w, dir, radio + "-skimmer");
         // tasto ±50 kHz: lo scope della radio si allarga
         foreach (var (b, h) in F<System.Collections.Generic.List<(Avalonia.Controls.Primitives.ToggleButton b, int half)>>(w, "_spanButtons"))
             if (h == 50000) b.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
         Run(3);
         Info("span 50");
-        Save(w, dir, "ic7300-skimmer-50k");
+        Save(w, dir, radio + "-skimmer-50k");
         typeof(MainWindow).GetMethod("ShowTab", Bf)!.Invoke(w, new object[] { 0 });
         typeof(MainWindow).GetMethod("SendText", Bf)!.Invoke(w, new object[] { "CQ TEST DE IZ0JNY |SK|" });
         Run(1);
-        Save(w, dir, "ic7300-trasmissione");
+        Save(w, dir, radio + "-trasmissione");
         _ = eng.Tci!.SetFreqAAsync(14_030_000);
         Run(1.5);
         Info("freq 14030");
-        Console.WriteLine("ok ic7300sim");
+        // tasto RX BAND 40m: la radio deve andare su 7025 kHz
+        foreach (var bt in System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))
+            if (bt.Content as string == "40m") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Run(2);
+        Info("tasto 40m");
+        Save(w, dir, radio + "-banda-40m");
+        foreach (var bt in System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))
+            if (bt.Content as string == "2m") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Run(2);
+        Info("tasto 2m");
+        Save(w, dir, radio + "-banda-2m");
+        foreach (var bt in System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))
+            if (bt.Content as string == "70cm") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Run(2);
+        Info("tasto 70cm");
+        Save(w, dir, radio + "-banda-70cm");
+        foreach (var lb in new[] { "23cm", "3cm" })
+        {
+            foreach (var bt in System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))
+                if (bt.Content as string == lb) bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Run(2);
+            Info("tasto " + lb);
+            Save(w, dir, radio + "-banda-" + lb);
+        }
+        // transverter dei 10 GHz con la radio sui 2 m: frequenza vera = radio + 10224 MHz
+        if (radio is "ic9700" or "ic705" or "ic905")
+        {
+            foreach (var bt in System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))
+                if (bt.Content as string == "2m") bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Run(1.5);
+            var xs = F<AppSettings>(w, "_s");
+            xs.XvtrUse = new[] { false, false, true, true, true, false, false, false, false, true }; xs.XvtrBand = 2; xs.XvtrOn = true;
+            Run(2);
+            Info("XVTR 10 GHz");
+            Save(w, dir, radio + "-xvtr-10ghz");
+            _ = eng.Tci!.SetFreqAAsync(10_368_100_000);
+            Run(2);
+            Info("XVTR clic 10368.100");
+            // radio sui 23 cm: il transverter con IF 144 non si accende
+            xs.XvtrOn = false; Run(1);
+            _ = eng.Tci!.SetFreqAAsync(1_296_050_000); Run(1.5);
+            xs.XvtrOn = true; Run(2);
+            Info("XVTR IF sbagliata (radio 1296)");
+            Save(w, dir, radio + "-xvtr-if-sbagliata");
+            // tasti banda del transverter: la radio va sull'IF (24G: 24048,050 − 23904 = 144,050; 2,4G: 2320,050 − 2176)
+            foreach (var lb in new[] { "24G", "2,4G", "10G" })
+            {
+                foreach (var bt in System.Linq.Enumerable.ToList(System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w))))
+                    if (bt.Content as string == lb) bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+                Run(2.5);
+                Info("XVTR tasto " + lb);
+            }
+            Save(w, dir, radio + "-xvtr-tasto-10g");
+            if (Environment.GetEnvironmentVariable("CWK_ALLXV") == "1")
+            {
+                // prova di tutti i tasti del transverter: radio prima su un'altra banda, poi clic; deve andare sull'IF
+                xs.XvtrUse = new[] { true, true, true, true, true, true, true, true, true, true };
+                Run(1);
+                foreach (int ifm in new[] { 144, 432 })
+                {
+                Console.WriteLine($"GIRO IF {ifm}");
+                xs.XvtrIf = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Repeat(ifm, 10));
+                xs.XvtrLo = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(System.Linq.Enumerable.Range(0, 10), k => AppSettings.XvtrSuggested(k, ifm)));
+                foreach (int bi in AppSettings.XvtrOrder)
+                {
+                    string lb = AppSettings.XvtrBandNames[bi].Replace(" GHz", "G");
+                    xs.XvtrOn = false; Run(0.6);
+                    _ = eng.Tci!.SetFreqAAsync(ifm == 144 ? 432_100_000 : 144_100_000); Run(1.5);
+                    xs.XvtrOn = true; Run(0.6);
+                    foreach (var bt in System.Linq.Enumerable.ToList(System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w))))
+                        if (bt.Content as string == lb) bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+                    Run(2.5);
+                    var ic = (HfSunSdr.App.IcomClient)eng.Tci!;
+                    Console.WriteLine($"TASTO {lb,-5} CWK mostra {ic.FreqA} Hz, radio (IF) {ic.FreqA - ic.XvtrOffset} Hz, offset {ic.XvtrOffset}");
+                }
+                }
+                Save(w, dir, radio + "-xvtr-tutti");
+                // memoria per banda: torna all'ultima frequenza usata
+                void Click(string lb) { foreach (var bt in System.Linq.Enumerable.ToList(System.Linq.Enumerable.OfType<Avalonia.Controls.Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)))) if (bt.Content as string == lb) bt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent)); Run(2.5); }
+                var icm = (HfSunSdr.App.IcomClient)eng.Tci!;
+                xs.XvtrIf = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Repeat(144, 10));
+                xs.XvtrLo = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(System.Linq.Enumerable.Range(0, 10), k => AppSettings.XvtrSuggested(k, 144)));
+                xs.BandLast = null;
+                Click("10G"); Console.WriteLine($"MEMORIA 10G prima volta: {icm.FreqA}");
+                _ = icm.SetFreqAAsync(10_368_123_000); Run(2);
+                Click("24G"); Console.WriteLine($"MEMORIA 24G prima volta: {icm.FreqA}");
+                Click("10G"); Console.WriteLine($"MEMORIA 10G di nuovo (atteso 10368123000): {icm.FreqA}");
+                string b1 = radio == "ic705" ? "40m" : "2m", b2 = radio == "ic705" ? "20m" : "70cm";
+                Click(b1); Console.WriteLine($"MEMORIA {b1} prima volta: {icm.FreqA}");
+                long tune = icm.FreqA + 12_340;
+                _ = icm.SetFreqAAsync(tune); Run(2);
+                Click(b2); Console.WriteLine($"MEMORIA {b2} prima volta: {icm.FreqA}");
+                Click(b1); Console.WriteLine($"MEMORIA {b1} di nuovo (atteso {tune}): {icm.FreqA}");
+            }
+            xs.IcomPort = "COM4"; var set = new SettingsWindow(xs); set.Show(); Run(0.5); set.Height = 700; Run(0.3);
+            var tc = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<TabControl>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(set)));
+            tc.SelectedIndex = 1; Run(0.4);
+            Save(set, dir, radio + "-xvtr-impostazioni"); set.Close();
+            if (Environment.GetEnvironmentVariable("CWK_NETPREV") == "1")
+            {
+                var ns = new AppSettings { MyCall = "IZ0JNY", FirstRunDone = true, Radio = radio, CheckUpdates = false, UiScale = 1, IcomNet = true, IcomHost = "192.168.1.50", IcomUser = "iz0jny", IcomPass = "segreta" };
+                var nset = new SettingsWindow(ns); nset.Show(); Run(0.5); nset.Height = 700; Run(0.3);
+                var ntc = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<TabControl>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(nset)));
+                ntc.SelectedIndex = 1; Run(0.4);
+                Save(nset, dir, radio + "-rete-impostazioni"); nset.Close();
+            }
+        }
+        Console.WriteLine($"ok {radio}sim");
         Environment.Exit(0);
     }
 

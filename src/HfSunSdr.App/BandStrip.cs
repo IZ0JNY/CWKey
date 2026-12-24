@@ -35,6 +35,8 @@ namespace HfSunSdr.App
         public List<(long hz, string call, DateTime utc)> Reports { get; } = new();
         /// <summary>Dove probabilmente il DX ascolterà dopo (schema dei 599); 0 = nessuna previsione.</summary>
         public long NextHz { get; set; }
+        /// <summary>Luminosità del panorama 0…100 (cursore ☀): più alta = segnali più alti e più accesi.</summary>
+        public double Brightness { get; set; } = 40;
         /// <summary>Colore di un nominativo secondo il proprio log; null = colore di sempre.</summary>
         public Func<string, IBrush?>? CallColor { get; set; }
         private static readonly IBrush BgBrush = new LinearGradientBrush
@@ -131,6 +133,7 @@ namespace HfSunSdr.App
                 var copy = (float[])_row.Clone();
                 Array.Sort(copy);
                 float floor = copy[n / 2], top = Math.Max(floor + 25, copy[n - 1]);
+                double gain = Math.Pow(2, (Math.Clamp(Brightness, 0, 100) - 40) / 30);
                 var geo = new StreamGeometry();
                 using (var g = geo.Open())
                 {
@@ -142,15 +145,18 @@ namespace HfSunSdr.App
                         float v = float.MinValue;
                         for (int k = Math.Max(0, k0); k < Math.Min(n, k1); k++) v = Math.Max(v, _row[k]);
                         if (v == float.MinValue) v = floor;
-                        double y = h - 4 - Math.Clamp((v - floor) / (top - floor), 0, 1) * (h - 18);
+                        double y = h - 4 - Math.Clamp((v - floor) / (top - floor) * gain, 0, 1) * (h - 18);
                         g.LineTo(new Point(x, y));
                     }
                     g.LineTo(new Point(w, h));
                     g.EndFigure(true);
                 }
                 // riempimento sfumato (più acceso in alto) e traccia con un leggero alone
-                ctx.DrawGeometry(FillBrush, GlowPen, geo);
-                ctx.DrawGeometry(null, LinePen, geo);
+                using (ctx.PushOpacity(0.45 + 0.55 * Math.Clamp(Brightness, 0, 100) / 100))
+                {
+                    ctx.DrawGeometry(FillBrush, GlowPen, geo);
+                    ctx.DrawGeometry(null, LinePen, geo);
+                }
             }
             // stazioni
             var stPen = new Pen(new SolidColorBrush(Color.FromArgb(160, 140, 230, 255)), 1);

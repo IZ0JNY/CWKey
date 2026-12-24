@@ -66,7 +66,15 @@ are at the end of this file.
    recente accanto al programma o in Documenti › CWKey ha la precedenza.
    A copy is bundled to check callsigns; a newer cty.dat next to the program takes precedence.
 
-9. Riferimenti usati senza copiare codice / references used, no code copied:
+9. wfview — https://gitlab.com/eliggett/wfview — Copyright (C) Elliott H. Liggett W6EL e/and
+   Phil Taylor M0VSE — GNU GPL v3.0 (come CWK / same as CWK, file LICENSE.txt).
+   Il collegamento in rete alle radio Icom (Wi-Fi / LAN, src/HfSunSdr.Core/Icom/IcomNet.cs) segue il
+   protocollo UDP aperto e documentato da wfview: tipi e campi dei pacchetti (packettypes.h), login,
+   token, flussi CI-V e audio (icomudp*.cpp), tabella di codifica di utente e password.
+   The Icom network link (Wi-Fi / LAN, IcomNet.cs) follows the UDP protocol opened and documented by
+   wfview: packet types and fields, login, token, CI-V and audio streams, user/password encoding table.
+
+10. Riferimenti usati senza copiare codice / references used, no code copied:
    - Specifica TCI 2.1 / TCI 2.1 specification — https://github.com/ExpertSDR3/TCI
      Copyright (c) 2021 EE (Expert Electronics) — MIT License.
    - ic7610ftdi — https://github.com/df7cb/ic7610ftdi — Copyright (C) 2023 Christoph Berg DF7CB

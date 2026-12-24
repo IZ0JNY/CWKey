@@ -36,6 +36,18 @@ namespace HfSunSdr
         public const bool IsSideEdition = true;
         /// <summary>Elenco delle radio ridotto ai SunSDR (prime due voci di AppSettings.RadioKeys).</summary>
         public const bool OnlyExpertSdr = true;
+#elif IC705
+        /// <summary>CWK for IC-705 (dalla 1.4): l'edizione ICOM con la sola Icom IC-705 (CI-V A4h e audio sul cavo USB, niente I/Q).</summary>
+        public const string Name = "CWK for IC-705 / IC-905 / IC-9700";
+        public const bool IsMB1 = false;
+        public const string TagPrefix = "ic705-v";
+        public const string SettingsFolder = "HF-Sun-SDR";
+        public const string AdiFile = "cwkey.adi";
+        public const string OldAdiPath = "SunKey/sunkey.adi";
+        public const string FileName = "CWK-IC705-905-9700";
+        public const string DocsFolder = "CWKey";
+        public const bool IsSideEdition = true;
+        public const bool OnlyExpertSdr = false;
 #elif ICOM
         public const string Name = "CWK for ICOM";
         public const bool IsMB1 = false;
@@ -95,6 +107,14 @@ namespace HfSunSdr
 #else
         public const bool OnlyIcom = false;
 #endif
+#if IC705
+        /// <summary>Solo IC-705: nei testi dell'IC-7300 (stessa via: CI-V e audio USB, scope via CI-V) il modello diventa IC-705.</summary>
+        public const bool OnlyIc705 = true;
+#else
+        public const bool OnlyIc705 = false;
+#endif
+        /// <summary>Testi scritti per l'IC-7300: nell'edizione IC-705 parlano dell'IC-705.</summary>
+        public static string M(string s) => OnlyIc705 ? s.Replace("IC-7300", "IC-705 / IC-905 / IC-9700") : s;
 #if FLEX
         public const bool OnlyFlex = true;
 #else
@@ -114,7 +134,9 @@ namespace HfSunSdr
         /// <summary>Testi con «CWKey» scritto dentro: nelle altre edizioni diventa il loro nome (CWK for EESDR).</summary>
         public static string N(string s) => Name == "CWKey" ? s : s.Replace("CWKey", Name);
         /// <summary>«sviluppato da …» sotto il nome e nel titolo: dalla 1.3 (CWK for EESDR) Ivan IZ0JNY e Yasu JI0VIF.</summary>
-        public static string DevelopedBy => OnlyExpertSdr || OnlyIcom || OnlyFlex
+        public static string DevelopedBy => OnlyIc705
+            ? Lang.T("sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL", "developed by Ivan IZ0JNY, Yasu JI0VIF and Daniel DA6NEL", "desarrollado por Ivan IZ0JNY, Yasu JI0VIF y Daniel DA6NEL", "développé par Ivan IZ0JNY, Yasu JI0VIF et Daniel DA6NEL", "разработчики Ivan IZ0JNY, Yasu JI0VIF и Daniel DA6NEL", "entwickelt von Ivan IZ0JNY, Yasu JI0VIF und Daniel DA6NEL")
+            : OnlyExpertSdr || OnlyIcom || OnlyFlex
             ? Lang.T("sviluppato da Ivan IZ0JNY e Yasu JI0VIF", "developed by Ivan IZ0JNY and Yasu JI0VIF", "desarrollado por Ivan IZ0JNY y Yasu JI0VIF", "développé par Ivan IZ0JNY et Yasu JI0VIF", "разработчики Ivan IZ0JNY и Yasu JI0VIF", "entwickelt von Ivan IZ0JNY und Yasu JI0VIF")
             : Lang.T("sviluppato da IZ0JNY", "developed by IZ0JNY", "desarrollado por IZ0JNY", "développé par IZ0JNY", "разработчик IZ0JNY", "entwickelt von IZ0JNY");
         /// <summary>Il collegamento con la radio: TCI o l'API di SmartSDR.</summary>

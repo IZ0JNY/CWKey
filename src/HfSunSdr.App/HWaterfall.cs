@@ -173,7 +173,7 @@ namespace HfSunSdr.App
                 // scala automatica: il nero poco sopra il rumore, il bianco al picco dei segnali (al più 80 dB sopra),
                 // così un segnale fortissimo non diventa una macchia bianca; l'intensità sposta il nero (±10 dB)
                 float range = (float)Math.Clamp(_top - 4, 20, 80);
-                float offset = (float)(4 + (50 - Intensity) * 0.2), scale = 255f / range;
+                float offset = (float)(4 + (50 - Intensity) * 0.2 + (40 - White) * 0.35), scale = 255f / range; // ☀ luminosità: sposta il nero di ±20 dB
                 // tetto della tavolozza: con poco bianco i picchi si fermano su verde e giallo (la scala si comprime,
                 // i segni deboli restano dove sono)
                 int cap = (int)Math.Round(185 + 70 * Math.Clamp(White, 0, 100) / 100);
@@ -282,7 +282,7 @@ namespace HfSunSdr.App
             _pending.RemoveAll(p => p.t <= lastFinal);
             Letters(_pending, grey);
             // velocità e intensità
-            var info = new FormattedText(Lang.T($"{Seconds:0} s  bianco {White:0}%", $"{Seconds:0} s  white {White:0}%", $"{Seconds:0} s  blanco {White:0}%", $"{Seconds:0} s  blanc {White:0}%", $"{Seconds:0} с  белый {White:0}%", $"{Seconds:0} s  Weiß {White:0}%"), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, tf, 9, mut);
+            var info = new FormattedText(Lang.T($"{Seconds:0} s  ☀ {White:0}%", $"{Seconds:0} s  ☀ {White:0}%", $"{Seconds:0} s  ☀ {White:0}%", $"{Seconds:0} s  ☀ {White:0}%", $"{Seconds:0} с  ☀ {White:0}%", $"{Seconds:0} s  ☀ {White:0}%"), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, tf, 9, mut);
             ctx.DrawText(info, new Point(w - info.Width - 3, 2));
         }
 
