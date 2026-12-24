@@ -17,22 +17,3 @@ dopo Apri file: vivo True
 menu Start: True
 impostazioni di CWK intatte: True
 dallo zip: titolo [CWK Aurora 1.0], vivo True
-installer 47395843 byte, zip 46820865 byte
-installazione 1: codice 0, exe presente True
-avvio 1: titolo [CWK Aurora 1.0], vivo True, memoria 171 MB
-chiusura 1: uscito True, codice 0
-impostazioni 1: {"Radio":"ic905","Host":"192.0.2.7","TxWpm":17}
-installazione 2: codice 0, exe presente True
-avvio 2: titolo [CWK Aurora 1.0], vivo True, memoria 169 MB
-chiusura 2: uscito True, codice 0
-impostazioni 2: {"Radio":"ic905","Host":"192.0.2.7","TxWpm":17}
-dopo Apri file: vivo True
-   CWK-Aurora.exe 52109046
-   language.ini 22
-   LICENSE.txt 34906
-   THIRD-PARTY-NOTICES.txt 35779
-   unins000.dat 3938
-   unins000.exe 4395976
-menu Start: True
-impostazioni di CWK intatte: True
-dallo zip: titolo [CWK Aurora 1.0], vivo True
