@@ -19,7 +19,7 @@
     <BaseOutputPath>bin-old\</BaseOutputPath>
   </PropertyGroup>
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-old/**;bin-old/**;obj-icom/**;bin-icom/**;obj-flex/**;bin-flex/**;obj-ic705/**;bin-ic705/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-old/**;bin-old/**;obj-icom/**;bin-icom/**;obj-flex/**;bin-flex/**;obj-ic705/**;bin-ic705/**;obj-aurora/**;bin-aurora/**</DefaultItemExcludes>
   </PropertyGroup>
   <!-- CWK for IC-705 / IC-905 (1.4 solo 705, dalla 1.5 anche 905): solo Icom IC-705 e IC-905, è l'edizione ICOM con IC705 in più: dotnet publish ... -p:Edition=IC705 -->
   <PropertyGroup Condition="'$(Edition)' == 'IC705'">
@@ -38,5 +38,10 @@
     <DefineConstants>$(DefineConstants);FLEX</DefineConstants>
     <BaseIntermediateOutputPath>obj-flex\</BaseIntermediateOutputPath>
     <BaseOutputPath>bin-flex\</BaseOutputPath>
+  </PropertyGroup>
+  <!-- CWK Aurora (src/HfSunSdr.Aurora): il motore senza i dati che non usa (nominativi, prefissi, libreria IQ del 7610): dotnet publish src/HfSunSdr.Aurora ... -p:Edition=AURORA -->
+  <PropertyGroup Condition="'$(Edition)' == 'AURORA'">
+    <BaseIntermediateOutputPath>obj-aurora\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-aurora\</BaseOutputPath>
   </PropertyGroup>
 </Project>

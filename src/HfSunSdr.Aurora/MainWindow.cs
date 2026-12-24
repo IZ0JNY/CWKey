@@ -1,4 +1,4 @@
-// CW via aurora: decodificatore per il CW a spettro allargato
+// CWK Aurora: decodificatore per il CW a spettro allargato
 // Copyright (C) 2026 IZ0JNY
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -22,8 +22,8 @@ namespace HfSunSdr.Aurora
     /// <summary>L'unica finestra: collegamento, cascata con la banda B, testo unico e una riga per trasmettere.</summary>
     public sealed class MainWindow : Window
     {
-        /// <summary>Nome provvisorio: lo sceglie Ivan.</summary>
-        public const string ProgramName = "CW via aurora";
+        /// <summary>Nome scelto da Ivan (24/12/2026).</summary>
+        public const string ProgramName = "CWK Aurora";
         private static readonly int[] Widths = { 0, 200, 300, 500, 700, 1000, 1500, 2000 };
         private static readonly FontFamily Mono = new("Consolas, Menlo, DejaVu Sans Mono, monospace");
         private static readonly IBrush Band = new SolidColorBrush(Color.FromRgb(120, 255, 190)), Grey = new SolidColorBrush(Color.FromRgb(125, 135, 150)),
@@ -47,7 +47,7 @@ namespace HfSunSdr.Aurora
         {
             _s = s;
             Engine = new AuroraEngine(s);
-            Title = ProgramName;
+            Title = $"{ProgramName} {typeof(MainWindow).Assembly.GetName().Version?.ToString(2)}";
             Width = s.Width; Height = s.Height; MinWidth = 640; MinHeight = 320;
             FontSize = 13;
             Background = Brushes.Black;
@@ -125,12 +125,18 @@ namespace HfSunSdr.Aurora
 
         private void Send()
         {
-            string t = (_tx.Text ?? "").Trim().ToUpperInvariant();
-            if (t.Length == 0 || Engine.Radio is not { Ready: true } r) return;
+            if (SendText(_tx.Text ?? "")) _tx.Text = "";
+        }
+
+        /// <summary>Trasmette il testo in CW, se la radio è collegata.</summary>
+        public bool SendText(string text)
+        {
+            string t = text.Trim().ToUpperInvariant();
+            if (t.Length == 0 || Engine.Radio is not { Ready: true } r) return false;
             _ = r.SetCwMacrosSpeedAsync(_s.TxWpm);
             _ = r.SendCwAsync(t);
             _echo.Text = "TX › ";
-            _tx.Text = "";
+            return true;
         }
 
         private void Stop() => _ = Engine.Radio?.StopCwAsync();
@@ -141,7 +147,7 @@ namespace HfSunSdr.Aurora
             {
                 var a = Engine.LastAudio(60);
                 if (a.Length == 0) return;
-                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "CW-Aurora");
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "CWK-Aurora");
                 Directory.CreateDirectory(dir);
                 string f = Path.Combine(dir, $"aurora-{DateTime.UtcNow:yyyy-MM-dd-HHmmss}.wav");
                 WavFile.WriteMono16(f, a, AuroraEngine.Rate);

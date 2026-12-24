@@ -1,4 +1,4 @@
-// CW via aurora: decodificatore per il CW a spettro allargato
+// CWK Aurora: decodificatore per il CW a spettro allargato
 // Copyright (C) 2026 IZ0JNY
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -32,7 +32,7 @@ namespace HfSunSdr.Aurora
         public int RadioIndex => Math.Max(0, Array.IndexOf(RadioKeys, Radio));
 
         public static string? FileOverride { get; set; }
-        private static string FilePath => FileOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create), "CW-Aurora", "settings.json");
+        private static string FilePath => FileOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create), "CWK-Aurora", "settings.json");
 
         public static AuroraSettings Load()
         {

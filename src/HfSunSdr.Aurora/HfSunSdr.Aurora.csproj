@@ -2,6 +2,8 @@
   <!-- programma a parte, leggero, solo per il CW via aurora: stesso motore (Core) e stesso collegamento Icom di CWK 705 / 905 / 9700 -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <AssemblyName>CWK-Aurora</AssemblyName>
+    <Version>1.0</Version>
     <RootNamespace>HfSunSdr.Aurora</RootNamespace>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>

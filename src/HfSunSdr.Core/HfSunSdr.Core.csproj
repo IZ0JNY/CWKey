@@ -15,12 +15,12 @@
   <ItemGroup>
     <EmbeddedResource Include="..\..\models\model_narrow.onnx" LogicalName="DeepCw.model_narrow.onnx" />
     <!-- prefissi DXCC (cty.dat di AD1C, country-files.com) per controllare i nominativi -->
-    <EmbeddedResource Include="..\..\data\cty.dat" LogicalName="Cty.cty.dat" />
+    <EmbeddedResource Condition="'$(Edition)' != 'AURORA'" Include="..\..\data\cty.dat" LogicalName="Cty.cty.dat" />
     <!-- lingue da file (per esempio il romeno): vedi LangFile in Lang.cs -->
     <EmbeddedResource Include="Lang\*.txt" LogicalName="Lang.%(Filename).txt" />
     <!-- database nominativi (Super Check Partial) dato da IZ0JNY: alla prima partenza va nella cartella delle impostazioni -->
-    <EmbeddedResource Include="..\..\data\SCP.DB" LogicalName="Scp.SCP.DB" />
+    <EmbeddedResource Condition="'$(Edition)' != 'AURORA'" Include="..\..\data\SCP.DB" LogicalName="Scp.SCP.DB" />
     <!-- Icom IC-7610: libreria FTDI D3XX a 64 bit (FTD3XX.dll 1.3.0.4) per la presa IQ [USB 2], usata se il sistema non ne ha una -->
-    <EmbeddedResource Include="..\..\packaging\ftdi\FTD3XX.dll" LogicalName="CWKey.FTD3XX.dll" />
+    <EmbeddedResource Condition="'$(Edition)' != 'AURORA'" Include="..\..\packaging\ftdi\FTD3XX.dll" LogicalName="CWKey.FTD3XX.dll" />
   </ItemGroup>
 </Project>

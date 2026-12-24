@@ -1,4 +1,4 @@
-// CW via aurora: decodificatore per il CW a spettro allargato
+// CWK Aurora: decodificatore per il CW a spettro allargato
 // Copyright (C) 2026 IZ0JNY
 // SPDX-License-Identifier: GPL-3.0-or-later
 

@@ -1,0 +1,72 @@
+name: CWK Aurora - zip, installer, prova su Windows (temporaneo)
+on:
+  push:
+    branches: [claude/project-thread-uv2h8d]
+    paths: ['.github/workflows/prova-aurora.yml']
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Compila, installer e zip
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          New-Item -ItemType Directory -Force test | Out-Null
+          dotnet publish src/HfSunSdr.Aurora -c Release -r win-x64 -o publish-aurora -p:Edition=AURORA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item LICENSE publish-aurora/LICENSE.txt
+          Copy-Item THIRD-PARTY-NOTICES.txt publish-aurora/
+          & $iscc "/DMyVersion=1.0" "/DSrcDir=..\..\publish-aurora" "packaging\windows\CWK-Aurora.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "dist-installer\CWK-Aurora-Setup.exe" "test\CWK-Aurora-Setup.exe" -Force
+          Compress-Archive -Path "publish-aurora\CWK-Aurora.exe" -DestinationPath "test\CWK-Aurora.zip" -Force
+      - name: Installa, avvia, reinstalla
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          New-Item -ItemType Directory -Force esito-aurora | Out-Null
+          $out = "esito-aurora/esito.txt"
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("esito-aurora/$n.png") }
+          $cwk = Join-Path $env:APPDATA "HF-Sun-SDR"; New-Item -ItemType Directory -Force $cwk | Out-Null
+          '{"Radio":"icom","MyCall":"IZ0JNY"}' | Set-Content (Join-Path $cwk "settings.json")
+          $prima = (Get-FileHash (Join-Path $cwk "settings.json")).Hash
+          $d = Join-Path $env:APPDATA "CWK-Aurora"; New-Item -ItemType Directory -Force $d | Out-Null
+          $set = Join-Path $d "settings.json"
+          '{"Radio":"ic905","Host":"192.0.2.7","TxWpm":17}' | Set-Content $set
+          "installer $((Get-Item test\CWK-Aurora-Setup.exe).Length) byte, zip $((Get-Item test\CWK-Aurora.zip).Length) byte" | Tee-Object -Append $out
+          $dir = "C:\Program Files\CWK Aurora"; $exe = "$dir\CWK-Aurora.exe"
+          foreach ($giro in 1, 2) {
+            $s = Start-Process test\CWK-Aurora-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LANG=it" -Wait -PassThru
+            "installazione ${giro}: codice $($s.ExitCode), exe presente $(Test-Path $exe)" | Tee-Object -Append $out
+            $p = Start-Process $exe -PassThru
+            Start-Sleep 20
+            Shot "avvio-$giro"
+            $p.Refresh(); "avvio ${giro}: titolo [$($p.MainWindowTitle)], vivo $(-not $p.HasExited), memoria $([int]($p.WorkingSet64/1MB)) MB" | Tee-Object -Append $out
+            $p.CloseMainWindow() | Out-Null; $p.WaitForExit(10000) | Out-Null
+            "chiusura ${giro}: uscito $($p.HasExited), codice $($p.ExitCode)" | Tee-Object -Append $out
+            "impostazioni ${giro}: $((Get-Content $set -Raw | ConvertFrom-Json | Select-Object Radio,Host,TxWpm | ConvertTo-Json -Compress))" | Tee-Object -Append $out
+          }
+          Get-ChildItem $dir | ForEach-Object { "   $($_.Name) $($_.Length)" } | Tee-Object -Append $out
+          "menu Start: $(Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\CWK Aurora.lnk")" | Tee-Object -Append $out
+          "impostazioni di CWK intatte: $((Get-FileHash (Join-Path $cwk 'settings.json')).Hash -eq $prima)" | Tee-Object -Append $out
+          Expand-Archive test\CWK-Aurora.zip -DestinationPath prova-zip -Force
+          $p = Start-Process prova-zip\CWK-Aurora.exe -PassThru; Start-Sleep 15; $p.Refresh()
+          "dallo zip: titolo [$($p.MainWindowTitle)], vivo $(-not $p.HasExited)" | Tee-Object -Append $out
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          exit 0
+      - name: Salva nel ramo
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A -f esito-aurora test/CWK-Aurora.zip test/CWK-Aurora-Setup.exe
+          git commit -m "CWK Aurora: zip, installer e prova dalla macchina Windows [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-uv2h8d && git push origin HEAD:claude/project-thread-uv2h8d && break; sleep 5; done

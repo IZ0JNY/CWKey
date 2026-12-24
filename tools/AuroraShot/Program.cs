@@ -15,6 +15,8 @@ using HfSunSdr.Aurora;
 using HfSunSdr.Dsp;
 using HfSunSdr.Rig;
 
+// AuroraShot sim usb|net uscita.png secondi porta radio: il collegamento Icom vero con la radio simulata (fake905.py, fakenet.py)
+if (args[0] == "sim") { Sim(args); Environment.Exit(0); }
 var (x, rate) = WavFile.ReadMono(args[0]);
 double tail = args.Length > 2 ? double.Parse(args[2], CultureInfo.InvariantCulture) : 4;
 AuroraSettings.FileOverride = Path.Combine(Path.GetTempPath(), "aurora-shot.json");
@@ -46,6 +48,26 @@ var sw = new SettingsWindow(new AuroraSettings());
 Big(sw, new Size(420, 0)); sw.SizeToContent = SizeToContent.Height; sw.Show(); Run(0.6);
 Save(sw, Path.ChangeExtension(args[1], null) + "-collegamento.png");
 Environment.Exit(0);
+
+void Sim(string[] a)
+{
+    AuroraSettings.FileOverride = Path.Combine(Path.GetTempPath(), "aurora-sim.json");
+    AppBuilder.Configure<AuroraApp>().UseSkia().WithInterFont().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+    Lang.Code = "it";
+    var m = new MainWindow(new AuroraSettings { Radio = a[5], Net = a[1] == "net", ComPort = a[4], Host = "127.0.0.1", User = "ivan", Password = "segreta" });
+    m.Show();
+    m.ToggleConnection();
+    Run(double.Parse(a[3], CultureInfo.InvariantCulture));
+    Save(m, a[2]);
+    var r = m.Engine.Radio!;
+    Console.WriteLine($"stato: {r.Status}; radio {r.Device}; frequenza {r.FreqA}; modo {r.Modulation}; pronta {r.Ready}; audio {m.Engine.LastAudio(60).Length / (double)AuroraEngine.Rate:0.0} s");
+    m.SendText("TEST DE IZ0JNY");
+    Run(3);
+    r.StopCwAsync().Wait(2000);
+    Run(1);
+    m.Close();
+    Run(1);
+}
 
 /// <summary>Radio finta: l'audio è una registrazione, poi silenzio.</summary>
 sealed class FileRadio(float[] x, int rate) : IRadio
