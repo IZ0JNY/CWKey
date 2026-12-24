@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- programma a parte, leggero, solo per il CW via aurora: stesso motore (Core) e stesso collegamento Icom di CWK 705 / 905 / 9700 -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>HfSunSdr.Aurora</RootNamespace>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\packaging\icon.ico</ApplicationIcon>
+    <TieredPGO>true</TieredPGO>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.3" />
+    <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+  </ItemGroup>
+  <!-- gli stessi file di CWK, non copie: una correzione vale per tutti e due -->
+  <ItemGroup>
+    <Compile Include="..\HfSunSdr.App\IcomClient.cs" Link="Shared\IcomClient.cs" />
+    <Compile Include="..\HfSunSdr.App\CatSerial.cs" Link="Shared\CatSerial.cs" />
+    <Compile Include="..\HfSunSdr.App\SoundIn.cs" Link="Shared\SoundIn.cs" />
+    <Compile Include="..\HfSunSdr.App\HWaterfall.cs" Link="Shared\HWaterfall.cs" />
+    <EmbeddedResource Include="..\..\packaging\icon.png" LogicalName="icon.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HfSunSdr.Core\HfSunSdr.Core.csproj" />
+  </ItemGroup>
+</Project>
