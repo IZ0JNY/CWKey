@@ -26,3 +26,6 @@ bin-ic705/
 obj-ic705/
 bin-aurora/
 obj-aurora/
+# manuale CWK Aurora: su GitHub solo quando lo dice Ivan (sorgente nei file del progetto)
+docs/CWK-Aurora-*
+docs/manual/aurora/

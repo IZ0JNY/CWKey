@@ -454,7 +454,7 @@ public static class Manual
     {
         Directory.CreateDirectory(dir);
         int port = 40786;
-        using var sim = new TciSimulator(port) { Text = "CQ CQ DE GD6ICR GD6ICR K", Wpm = 16, PitchHz = 1150, SnrDb = 12, AuroraSpreadHz = 600, Frequency = 144_050_000, FrequencyB = 144_050_000, Modulation = "cw" };
+        using var sim = new TciSimulator(port) { Text = "CQ CQ DE IK0ABC IK0ABC K", Wpm = 16, PitchHz = 1150, SnrDb = 12, AuroraSpreadHz = 600, Frequency = 144_050_000, FrequencyB = 144_050_000, Modulation = "cw" };
         sim.Start();
         AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
         Lang.Code = "it";

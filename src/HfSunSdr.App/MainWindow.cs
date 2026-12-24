@@ -577,7 +577,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             foreach (var mb in new TemplatedControl[] { _hunt, _pileBtn, _contest, _b599 }) mb.FontSize = 10;
             _modeBox.Children.AddRange(new Control[] { _hunt, _pileBtn, _contest, _b599 });
             _modeHostDecode.Children.Add(_modeBox);
-            // modalità AURORA (con Mike GD6ICR): CW a spettro allargato; sempre spenta all'avvio
+            // modalità AURORA: CW a spettro allargato; sempre spenta all'avvio
             _aurora = new ToggleButton { Content = "AURORA", Padding = new Thickness(6, 1), FontSize = 10, Margin = new Thickness(3, 0, 0, 0) };
             ToolTip.SetTip(_aurora, Lang.T("Modalità AURORA: decodifica il CW riflesso dall'aurora, dove la nota è un soffio largo invece di un tono. Il CW normale resta com'è: si spegne con un altro clic", "AURORA mode: decodes CW reflected by the aurora, where the note is a wide hiss instead of a tone. Normal CW is unchanged: click again to turn it off", "Modo AURORA: decodifica el CW reflejado por la aurora, donde la nota es un soplido ancho en vez de un tono. El CW normal no cambia: otro clic lo desactiva", "Mode AURORA : décode la CW réfléchie par l'aurore, où la note est un souffle large au lieu d'une tonalité. La CW normale ne change pas : un autre clic le désactive", "Режим AURORA: декодирует CW, отражённый от полярного сияния, где вместо тона слышно широкое шипение. Обычный CW не меняется: выключается ещё одним щелчком", "Modus AURORA: dekodiert CW, das an der Aurora reflektiert wird, wo der Ton ein breites Rauschen ist. Normales CW bleibt unverändert: ein weiterer Klick schaltet aus"));
             _aurora.Click += (_, _) => SetAurora(_aurora.IsChecked == true);
@@ -598,7 +598,6 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _auroraBar.Children.Add(_auroraWidth);
             _auroraBar.Children.Add(_auroraInfo);
             _auroraBar.Children.Add(new TextBlock { Text = "⚠ " + Lang.T("Filtro della radio largo (2-3 kHz), AGC lenta o spenta", "Wide radio filter (2-3 kHz), AGC slow or off", "Filtro de la radio ancho (2-3 kHz), AGC lento o apagado", "Filtre de la radio large (2-3 kHz), AGC lent ou coupé", "Широкий фильтр радио (2-3 кГц), АРУ медленная или выключена", "Breites Funkgerätefilter (2-3 kHz), AGC langsam oder aus"), FontSize = 10, Foreground = Brushes.Gold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
-            _auroraBar.Children.Add(new TextBlock { Text = Lang.T("in collaborazione con Mike GD6ICR", "in collaboration with Mike GD6ICR", "en colaboración con Mike GD6ICR", "en collaboration avec Mike GD6ICR", "в сотрудничестве с Mike GD6ICR", "in Zusammenarbeit mit Mike GD6ICR"), FontSize = 10, Foreground = Brushes.LightGray, VerticalAlignment = VerticalAlignment.Center });
             // cascata | bordo da trascinare | livello | testo
             var dp = new Grid { RowDefinitions = new RowDefinitions($"{s.WaterfallHeight.ToString(CultureInfo.InvariantCulture)},5,Auto,*") };
             var split = new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)), MinHeight = 5 };

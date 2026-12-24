@@ -104,11 +104,9 @@ namespace HfSunSdr.Aurora
             DockPanel.SetDock(txRight, Dock.Right);
             var tx = new DockPanel { Margin = new Thickness(8, 4), Children = { txRight, _tx } };
 
-            // ultima riga: stato e collaborazione
+            // ultima riga: stato
             _status = T("", Soft, 11); _echo = T("", Amber, 11);
-            var credit = T(Lang.T("in collaborazione con Mike GD6ICR", "in collaboration with Mike GD6ICR"), Soft, 11);
-            DockPanel.SetDock(credit, Dock.Right);
-            var foot = new DockPanel { Margin = new Thickness(10, 2, 10, 6), Children = { credit, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { _status, _echo } } } };
+            var foot = new DockPanel { Margin = new Thickness(10, 2, 10, 6), Children = { new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { _status, _echo } } } };
 
             var g = new Grid { RowDefinitions = new RowDefinitions("Auto,3*,Auto,2*,Auto,Auto") };
             void Put(Control c, int r) { Grid.SetRow(c, r); g.Children.Add(c); }

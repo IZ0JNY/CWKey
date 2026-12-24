@@ -17,7 +17,7 @@ namespace HfSunSdr.Cli
     /// <summary>Prove della modalità AURORA sul simulatore: errore sui caratteri contro classico e DeepCW attuali.</summary>
     internal static class BenchAurora
     {
-        private const string Lead = "VVV VVV ", Msg = "CQ CQ DE GD6ICR GD6ICR PSE K UR RST 55A 55A QTH ROMA 73 TU";
+        private const string Lead = "VVV VVV ", Msg = "CQ CQ DE IK0ABC IK0ABC PSE K UR RST 55A 55A QTH ROMA 73 TU";
 
         private static double D(Dictionary<string, string> o, string k, double def) =>
             o.TryGetValue(k, out var v) && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out double x) ? x : def;

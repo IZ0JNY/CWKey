@@ -59,7 +59,7 @@ def flow(L):
     return ''.join(o) + '</svg>'
 
 SNR = [15, 12, 9, 6, 3]
-CER = [('c', [72.7, 99.7, 99.7, 99.7, 99.7], SOFT), ('u', [0.0, 0.0, 0.6, 2.3, 51.1], BLUE)]
+CER = [('c', [74.7, 100, 100, 100, 100], SOFT), ('u', [0.0, 0.0, 0.0, 2.9, 54.0], BLUE)]
 def errors(L):
     X = lambda i: 70 + i * 125; Y = lambda v: 30 + (100 - v) * 2
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 285" {F}>']

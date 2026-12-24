@@ -10,7 +10,7 @@ namespace HfSunSdr.Tests
     /// <summary>Modalità AURORA sul simulatore: CW moltiplicato per un soffio largo B, più rumore bianco.</summary>
     public class AuroraTests
     {
-        private const string Msg = "CQ CQ DE GD6ICR GD6ICR PSE K UR RST 55A 55A QTH ROMA 73 TU";
+        private const string Msg = "CQ CQ DE IK0ABC IK0ABC PSE K UR RST 55A 55A QTH ROMA 73 TU";
 
         private static (string text, AuroraDetector det) Decode(float[] x, Action<AuroraDetector>? setup = null)
         {
@@ -120,14 +120,14 @@ namespace HfSunSdr.Tests
         public void The_beginning_is_read_again_once_the_band_is_known()
         {
             // senza preambolo: il nominativo passa mentre la banda si sta ancora cercando
-            var x = new AuroraSynth { SpreadHz = 300, Wpm = 16, SnrDb = 12, CenterHz = 1900, Seed = 3 }.Generate("GD6ICR DE IZ0JNY IZ0JNY K");
+            var x = new AuroraSynth { SpreadHz = 300, Wpm = 16, SnrDb = 12, CenterHz = 1900, Seed = 3 }.Generate("IK0ABC DE IZ0JNY IZ0JNY K");
             var d = new AuroraDetector();
             int rewound = 0; var sb = new StringBuilder();
             d.Rewound += _ => { rewound++; sb.Clear(); };
             d.Decoder.Text += t => sb.Append(t);
             d.Process(x, x.Length);
             Assert.Equal(1, rewound);
-            Assert.True(Helpers.ErrorRate("GD6ICR DE IZ0JNY IZ0JNY K", Helpers.Normalize(sb.ToString())) < 0.15, sb.ToString());
+            Assert.True(Helpers.ErrorRate("IK0ABC DE IZ0JNY IZ0JNY K", Helpers.Normalize(sb.ToString())) < 0.15, sb.ToString());
         }
 
         [Fact]
@@ -185,7 +185,7 @@ namespace HfSunSdr.Tests
                 return sb.ToString();
             }
             string off = Run(false);
-            Assert.Contains("GD6ICR", off);
+            Assert.Contains("IK0ABC", off);
             Assert.Equal(off, Run(true));
         }
     }
