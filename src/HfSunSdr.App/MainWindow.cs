@@ -1552,7 +1552,47 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var txRight = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Margin = new Thickness(3, 0, 0, 0) };
 
             if (HfSunSdr.Brand.OnlyIcom)
-                txRight.Children.Add(CreateRemotePaddleButton());
+            {
+                var midiPaddle = CreateRemotePaddleButton();
+
+                midiPaddle.Margin = new Thickness(0, 0, 3, 0);
+
+                txRight.Spacing = 2;
+                txRight.Margin = new Thickness(2, 0, 0, 0);
+
+                _call!.MinWidth = 0;
+                _call.Width = 98;
+
+                _nameBox.MinWidth = 0;
+                _nameBox.Width = 74;
+
+                _rstBox.MinWidth = 0;
+                _rstBox.Width = 55;
+
+                _myRstBox.MinWidth = 0;
+                _myRstBox.Width = 55;
+
+                DockPanel.SetDock(midiPaddle, Dock.Left);
+                txRow.Children.Add(midiPaddle);
+
+                foreach (var b in new[] { log, stop })
+                {
+                    b.Width = 62;
+                    b.Height = 24;
+                    b.MinWidth = 0;
+                    b.MinHeight = 0;
+                    b.Padding = new Thickness(3, 1);
+
+                    b.HorizontalContentAlignment =
+                        HorizontalAlignment.Center;
+
+                    b.VerticalContentAlignment =
+                        VerticalAlignment.Center;
+
+                    b.VerticalAlignment =
+                        VerticalAlignment.Center;
+                }
+            }
             var wpmLabel = new TextBlock { Text = "WPM", FontSize = 10, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center };
             // freccette sopra e sotto il numero, dentro la casella WPM: ▲ +1, ▼ −1 (tenendo premuto continua); la rotella c'era già
             _txWpm.MinHeight = 34; _txWpm.Height = 34; _txWpm.VerticalAlignment = VerticalAlignment.Center; _txWpm.VerticalContentAlignment = VerticalAlignment.Center;
@@ -3315,12 +3355,17 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
         private RemotePaddleKeyer? _remotePaddleKeyer;
         private Button? _remotePaddleButton;
+        private TextBlock? _remotePaddleLabel;
+        private Avalonia.Controls.Shapes.Path? _remotePaddlePcIcon;
         private Window? _remotePaddleWindow;
         private int _remotePaddleWpm = 18;
         private bool _remotePaddleStopping;
 
         private static readonly IBrush PaddleOffBrush =
-            new SolidColorBrush(Color.FromRgb(45, 45, 45));
+            new SolidColorBrush(Color.FromRgb(24, 24, 24));
+
+        private static readonly IBrush PaddleAccentBrush =
+            new SolidColorBrush(Color.FromRgb(245, 203, 54));
 
         private static readonly IBrush PaddleOnBrush =
             new SolidColorBrush(Color.FromRgb(20, 120, 70));
@@ -3330,23 +3375,76 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
         private Button CreateRemotePaddleButton()
         {
+            var icon = new Avalonia.Controls.Shapes.Path
+            {
+                Data = Avalonia.Media.Geometry.Parse(
+                    "M 1,2 L 15,2 L 15,11 L 1,11 Z " +
+                    "M 8,11 L 8,14 M 4,14 L 12,14"),
+
+                Stroke = PaddleAccentBrush,
+                StrokeThickness = 1.4,
+                Width = 14,
+                Height = 14,
+                Stretch = Avalonia.Media.Stretch.Uniform,
+
+                VerticalAlignment =
+                    VerticalAlignment.Center
+            };
+
+            var label = new TextBlock
+            {
+                Text = "MIDI Paddle",
+                FontSize = 11,
+                FontWeight = FontWeight.Bold,
+                Foreground = PaddleAccentBrush,
+                VerticalAlignment =
+                    VerticalAlignment.Center
+            };
+
+            var content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 4,
+                VerticalAlignment =
+                    VerticalAlignment.Center
+            };
+
+            content.Children.Add(icon);
+            content.Children.Add(label);
+
+            _remotePaddlePcIcon = icon;
+            _remotePaddleLabel = label;
+
             var button = new Button
             {
-                Content = "Paddle",
-                FontSize = 11,
-                Width = 76,
-                Padding = new Thickness(2, 1),
+                Content = content,
+                Width = 110,
+                Height = 24,
+                MinWidth = 0,
+                MinHeight = 0,
+                Padding = new Thickness(3, 1),
+                Foreground = PaddleAccentBrush,
                 Background = PaddleOffBrush,
+                BorderBrush = PaddleAccentBrush,
+                BorderThickness = new Thickness(1),
+
                 HorizontalContentAlignment =
                     HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
+
+                VerticalContentAlignment =
+                    VerticalAlignment.Center,
+
+                VerticalAlignment =
+                    VerticalAlignment.Center,
+
                 IsVisible = false
             };
 
             _remotePaddleButton = button;
 
             ToolTip.SetTip(button,
-                "HaliKey MIDI remote CW paddle. Click again to stop.");
+                "Optional MIDI paddle. Not required for normal CW operation. " +
+                "Click to configure; click again to stop.");
 
             button.Click += (_, _) =>
             {
@@ -3406,17 +3504,36 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             bool running = keyer?.Running == true;
             bool ready = keyer?.Ready == true;
 
-            string label = fault ? "Paddle ERR" :
-                _remotePaddleStopping ? "Stopping" :
-                ready ? "Paddle ON" :
-                running ? "Starting" : "Paddle";
+            string label = fault ? "MIDI ERR" :
+                _remotePaddleStopping ? "MIDI Stopping" :
+                ready ? "MIDI Paddle ON" :
+                running ? "MIDI Starting" : "MIDI Paddle";
 
-            if (!Equals(_remotePaddleButton.Content, label))
-                _remotePaddleButton.Content = label;
+            bool active = ready && !_remotePaddleStopping;
+
+            IBrush foreground = fault
+                ? Brushes.White
+                : active ? Brushes.Black : PaddleAccentBrush;
+
+            if (_remotePaddleLabel != null)
+            {
+                if (_remotePaddleLabel.Text != label)
+                    _remotePaddleLabel.Text = label;
+
+                _remotePaddleLabel.Foreground = foreground;
+            }
+
+            if (_remotePaddlePcIcon != null)
+                _remotePaddlePcIcon.Stroke = foreground;
+
+            _remotePaddleButton.Foreground = foreground;
 
             _remotePaddleButton.Background =
                 fault ? PaddleErrorBrush :
-                ready ? PaddleOnBrush : PaddleOffBrush;
+                active ? PaddleAccentBrush : PaddleOffBrush;
+
+            _remotePaddleButton.BorderBrush =
+                fault ? PaddleErrorBrush : PaddleAccentBrush;
         }
 
         private void OpenRemotePaddleWindow()
