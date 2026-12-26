@@ -707,7 +707,7 @@ namespace HfSunSdr.App
                 else if (!_mainKnown) blocked = "MAIN frequency unknown";
                 else if (!_txKnown) blocked = "TX frequency unknown";
                 else if (SubIqRequested != SubIqActive) blocked = "SUB IQ transition";
-                else if (deltaHz == 0 || Math.Abs(deltaHz) > 10000) blocked = "Invalid delta";
+                else if (deltaHz == 0 || deltaHz < -60000000L || deltaHz > 60000000L) blocked = "Invalid delta";
 
                 if (blocked != null)
                 {
@@ -724,7 +724,7 @@ namespace HfSunSdr.App
                 {
                     long hz = SubRxHz + deltaHz;
 
-                    if (!sub || hz <= 0 || hz == FreqA)
+                    if (!sub || hz <= 0 || hz > 60000000L || hz == FreqA)
                     {
                         Trace?.Invoke("WHEEL BLOCK: SUB IQ target invalid");
                         return Task.FromResult(false);

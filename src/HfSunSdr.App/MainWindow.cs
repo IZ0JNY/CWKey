@@ -727,6 +727,44 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 long wheelDelta = 0;
                 bool wheelSub = false;
 
+                static long DigitWheelStep(
+                    TextBlock field, PointerWheelEventArgs e)
+                {
+                    string text = field.Text ?? "";
+                    int point = text.IndexOf('.');
+
+                    if (point < 1 || point != text.Length - 3)
+                        return 10;
+
+                    double x = e.GetPosition(field).X -
+                        field.Padding.Left;
+
+                    for (int i = 0; i < text.Length; i++)
+                    {
+                        if (!char.IsAsciiDigit(text[i]))
+                            continue;
+
+                        foreach (var rect in
+                            field.TextLayout.HitTestTextRange(i, 1))
+                        {
+                            if (x < rect.Left || x >= rect.Right)
+                                continue;
+
+                            long digitStep = 10;
+
+                            for (int j = i + 1; j < text.Length; j++)
+                            {
+                                if (char.IsAsciiDigit(text[j]))
+                                    digitStep *= 10;
+                            }
+
+                            return digitStep;
+                        }
+                    }
+
+                    return 10;
+                }
+
                 async System.Threading.Tasks.Task WheelTuneAsync(
                     bool sub, PointerWheelEventArgs e)
                 {
@@ -746,7 +784,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                     long step =
                         (e.KeyModifiers & KeyModifiers.Control) != 0 ? 1000 :
-                        (e.KeyModifiers & KeyModifiers.Shift) != 0 ? 100 : 10;
+                        (e.KeyModifiers & KeyModifiers.Shift) != 0 ? 100 :
+                        DigitWheelStep(
+                            sub ? _subFreqValue : _mainFreqValue, e);
 
                     long delta = e.Delta.Y > 0 ? step : -step;
 
@@ -754,7 +794,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         wheelDelta = 0;
 
                     wheelSub = sub;
-                    wheelDelta = Math.Clamp(wheelDelta + delta, -10000L, 10000L);
+                    wheelDelta = Math.Clamp(wheelDelta + delta, -60000000L, 60000000L);
 
                     long generation = ++wheelGeneration;
                     bool split = radio.Split;
@@ -797,10 +837,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     await WheelTuneAsync(true, e);
 
                 ToolTip.SetTip(_mainFreqValue,
-                    "Click: select MAIN | Wheel: 10 Hz | Shift: 100 Hz | Ctrl: 1 kHz");
+                    "Click: select MAIN | Wheel over digit | Shift: 100 Hz | Ctrl: 1 kHz");
 
                 ToolTip.SetTip(_subFreqValue,
-                    "Click: select SUB | Wheel: 10 Hz | Shift: 100 Hz | Ctrl: 1 kHz");
+                    "Click: select SUB | Wheel over digit | Shift: 100 Hz | Ctrl: 1 kHz");
 
                 _mainFreqValue.PointerPressed += async (_, e) =>
                 {
@@ -1443,7 +1483,34 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 macros.Children.Add(b);
             }
             _tx = new TextBox { Watermark = Lang.T("Testo da trasmettere (Invio)", "Text to send (Enter)", "Texto a enviar (Intro)", "Texte à envoyer (Entrée)", "Текст для передачи (Enter)", "Zu sendender Text (Enter)"), FontFamily = Mono, Padding = new Thickness(4, 0), MinHeight = 34, VerticalContentAlignment = VerticalAlignment.Center };
-            _tx.KeyDown += (_, e) => { if (e.Key == Key.Enter) { AutoManual(); SendText(_tx.Text ?? ""); _tx.Text = ""; e.Handled = true; } };
+            static void ForceUppercase(TextBox box)
+            {
+                string text = box.Text ?? "";
+                string upper = text.ToUpperInvariant();
+
+                if (text == upper)
+                    return;
+
+                int caret = box.CaretIndex;
+                int start = box.SelectionStart;
+                int end = box.SelectionEnd;
+
+                box.Text = upper;
+
+                box.CaretIndex =
+                    Math.Clamp(caret, 0, upper.Length);
+
+                box.SelectionStart =
+                    Math.Clamp(start, 0, upper.Length);
+
+                box.SelectionEnd =
+                    Math.Clamp(end, 0, upper.Length);
+            }
+
+            if (HfSunSdr.Brand.OnlyIcom)
+                _tx.TextChanged += (_, _) => ForceUppercase(_tx);
+
+            _tx.KeyDown += (_, e) => { if (e.Key == Key.Enter) { AutoManual(); if (HfSunSdr.Brand.OnlyIcom) ForceUppercase(_tx); SendText(_tx.Text ?? ""); _tx.Text = ""; e.Handled = true; } };
             _txWpm = new NumericUpDown { Minimum = 5, Maximum = 60, Value = s.TxWpm, Increment = 1, FormatString = "0", Width = 40, MinWidth = 40, MinHeight = 24, Padding = new Thickness(4, 0), ShowButtonSpinner = false, FontFamily = Mono, HorizontalContentAlignment = HorizontalAlignment.Center };
             ToolTip.SetTip(_txWpm, Lang.T("Velocità di trasmissione in WPM (rotella o frecce su e giù)", "Transmit speed in WPM (wheel or up/down arrows)", "Velocidad de transmisión en WPM (rueda o flechas arriba/abajo)", "Vitesse d'émission en WPM (molette ou flèches haut/bas)", "Скорость передачи в WPM (колесо или стрелки вверх/вниз)", "Sendetempo in WPM (Mausrad oder Pfeile auf/ab)"));
             _txWpm.ValueChanged += (_, _) => OnTxWpmChanged();
@@ -1509,6 +1576,15 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             ToolTip.SetTip(_rstBox, "RST sent to the other station (default 599)");
             if (HfSunSdr.Brand.OnlyIcom) HfSunSdr.SmartRstInput.Attach(_rstBox);
 
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                ForceUppercase(_call);
+                _call.TextChanged += (_, _) => ForceUppercase(_call);
+
+                ForceUppercase(_nameBox);
+                _nameBox.TextChanged += (_, _) => ForceUppercase(_nameBox);
+            }
+
             _call.TextChanged += (_, _) =>
             {
                 string c = (_call.Text ?? "").Trim().ToUpperInvariant();
@@ -1532,9 +1608,6 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     else
                     {
                         _icomSkimmerSelection = null;
-                        _nameBox.Text = "";
-                        _rstBox.Text = "599";
-                        _myRstBox.Text = "599";
                     }
                 }
                 _s.Call = c;
@@ -1545,6 +1618,32 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var log = new Button { Content = "Log QSO", Padding = new Thickness(8, 1), Background = new SolidColorBrush(Color.FromRgb(40, 100, 60)) };
             ToolTip.SetTip(log, Lang.T("Registra il QSO: lo manda in ADIF a Log4OM (UDP) e lo aggiunge al file .adi (Ctrl + Invio)", "Logs the QSO: sends it as ADIF to Log4OM (UDP) and appends it to the .adi file (Ctrl + Enter)", "Registra el QSO: lo envía como ADIF a Log4OM (UDP) y lo añade al archivo .adi (Ctrl + Intro)", "Enregistre le QSO : l'envoie en ADIF à Log4OM (UDP) et l'ajoute au fichier .adi (Ctrl + Entrée)", "Записывает связь: отправляет её в ADIF в Log4OM (UDP) и дописывает в файл .adi (Ctrl + Enter)", "Loggt das QSO: sendet es als ADIF an Log4OM (UDP) und hängt es an die .adi-Datei an (Strg + Enter)"));
             log.Click += (_, _) => LogQso();
+            var clearQso = new Button
+            {
+                Content = "Clear",
+                Width = 44,
+                Height = 24,
+                MinWidth = 0,
+                MinHeight = 0,
+                FontSize = 11,
+                Padding = new Thickness(2, 0),
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Background = new SolidColorBrush(
+                    Color.FromRgb(65, 65, 65)),
+                IsVisible = HfSunSdr.Brand.OnlyIcom
+            };
+
+            ToolTip.SetTip(clearQso,
+                "Clear QSO fields and reset both reports to 599");
+
+            clearQso.Click += (_, _) =>
+            {
+                ClearQsoInputs();
+                Flash("QSO fields cleared", 2);
+            };
+
             var stop = new Button { Content = "Stop", Padding = new Thickness(8, 1), Background = new SolidColorBrush(Color.FromRgb(150, 40, 40)) };
             ToolTip.SetTip(stop, Lang.T("Ferma la trasmissione (Esc)", "Stops transmitting (Esc)", "Detiene la transmisión (Esc)", "Arrête l'émission (Échap)", "Останавливает передачу (Esc)", "Stoppt das Senden (Esc)"));
             stop.Click += (_, _) => StopTx();
@@ -1616,7 +1715,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 IsVisible = HfSunSdr.Brand.OnlyIcom
             };
 
-            txRight.Children.AddRange(new Control[] { _callHint, _call, _nameBox, hisLabel, _rstBox, myLabel, _myRstBox, wpmBox, wpmLabel, log, stop });
+            txRight.Children.AddRange(new Control[] { _callHint, _call, _nameBox, hisLabel, _rstBox, myLabel, _myRstBox, wpmBox, wpmLabel, clearQso, log, stop });
             DockPanel.SetDock(txRight, Dock.Right);
             txRow.Children.Add(txRight);
             txRow.Children.Add(_tx);
@@ -3790,6 +3889,22 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         private async void LogQso() => await LogQsoAsync(false);
 
         /// <summary>Registra il QSO; <paramref name="quiet"/> (modo contest) senza la finestra di conferma.</summary>
+        private void ClearQsoInputs()
+        {
+            _icomSkimmerSelection = null;
+            _icomSkimmerRestore = null;
+
+            _tx.Text = "";
+            _call.Text = "";
+            _s.Call = "";
+            _nameBox.Text = "";
+            _rstBox.Text = "599";
+            _myRstBox.Text = "599";
+
+            _qsoStart = DateTime.UtcNow;
+            _contestStep = 0;
+        }
+
         private async System.Threading.Tasks.Task LogQsoAsync(bool quiet, string? rstRcvd = null)
         {
             var t = _engine.Tci;
@@ -3824,6 +3939,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 }
             }
 
+            var qsoInputs = HfSunSdr.Brand.OnlyIcom
+                ? (_call.Text, _nameBox.Text, _rstBox.Text,
+                    _myRstBox.Text, _tx.Text, _qsoStart)
+                : default;
+
             var q = new HfSunSdr.Logging.Qso
             {
                 Call = _s.Call, StartUtc = _qsoStart, EndUtc = DateTime.UtcNow, FrequencyHz = rx,
@@ -3839,7 +3959,13 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 ? DefaultLogFile()
                 : _s.LogFile;
             var parts = new List<string>();
-            try { HfSunSdr.Logging.Adif.AppendToFile(rec, file); parts.Add("file"); }
+            bool fileSaved = false;
+            try
+            {
+                HfSunSdr.Logging.Adif.AppendToFile(rec, file);
+                fileSaved = true;
+                parts.Add("file");
+            }
             catch (Exception ex) { Log("File ADIF: " + ex.Message); }
             // subito nei colori dei nominativi (anche se il file non si è potuto scrivere)
             _worked.Add(q.Call, HfSunSdr.Logging.Adif.Band(q.TxFrequencyHz > 0 ? q.TxFrequencyHz : q.FrequencyHz));
@@ -3860,7 +3986,25 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _flash = parts.Count > 0 ? Lang.T($"QSO con {q.Call} registrato: {string.Join(" e ", parts)}", $"QSO with {q.Call} logged: {string.Join(" and ", parts)}", $"QSO con {q.Call} registrado: {string.Join(" y ", parts)}", $"QSO avec {q.Call} enregistré : {string.Join(" et ", parts)}", $"Связь с {q.Call} записана: {string.Join(" и ", parts)}", $"QSO mit {q.Call} geloggt: {string.Join(" und ", parts)}") : Lang.T($"QSO con {q.Call} NON registrato", $"QSO with {q.Call} NOT logged", $"QSO con {q.Call} NO registrado", $"QSO avec {q.Call} NON enregistré", $"Связь с {q.Call} НЕ записана", $"QSO mit {q.Call} NICHT geloggt");
             _flashUntil = DateTime.UtcNow.AddSeconds(6); _status.Text = _flash;
             Log($"QSO {q.Call} {Qrg(q.FrequencyHz)} → {string.Join(", ", parts)}");
-            _call!.Text = "";
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                if (fileSaved &&
+                    qsoInputs == (_call.Text, _nameBox.Text,
+                        _rstBox.Text, _myRstBox.Text,
+                        _tx.Text, _qsoStart))
+                {
+                    ClearQsoInputs();
+                }
+                else if (!fileSaved)
+                {
+                    Flash("ADIF save failed: QSO fields retained",
+                        6, error: true);
+                }
+            }
+            else
+            {
+                _call!.Text = "";
+            }
         }
 
         private static readonly IBrush ScpBrush = new SolidColorBrush(Color.FromRgb(255, 165, 40));
