@@ -209,6 +209,15 @@ namespace HfSunSdr.Settings
         /// <summary>Skimmer: «Trust» mostra solo le righe con nominativo affidabile o testo leggibile (DecodeQuality). Acceso di serie.</summary>
         public bool SkimTrust { get; set; } = !HfSunSdr.Brand.OnlyIcom;
 
+        /// <summary>CQ automatico (F1): pausa tra le chiamate in secondi.</summary>
+        public int CqPauseS { get; set; } = 5;
+        /// <summary>CQ automatico: al massimo tante chiamate.</summary>
+        public int CqMaxCalls { get; set; } = 10;
+        /// <summary>CQ automatico: al massimo tanti minuti.</summary>
+        public int CqMaxMin { get; set; } = 10;
+        /// <summary>CQ automatico: fermarsi appena qualcuno risponde.</summary>
+        public bool CqStopOnAnswer { get; set; } = true;
+
         /// <summary>Modo contest: Invio manda la macro giusta (CQ → scambio → TU e log), il progressivo sale dopo il log.</summary>
         public bool ContestMode { get; set; }
         /// <summary>Inizio del contest in corso (UTC): il pannello Contest conta i QSO del file .adi da qui in poi. Si fissa accendendo Contest dopo più di 4 giorni, o con ↺.</summary>

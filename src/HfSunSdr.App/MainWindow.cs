@@ -345,6 +345,7 @@ namespace HfSunSdr.App
             _link = new Button { Padding = new Thickness(5, 0), FontSize = 10, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
             _link.Click += (_, _) =>
             {
+                _cq.Stop(CqRepeat.StopReason.User);
                 if (_engine.Tci != null) { _engine.Disconnect(); _sent599.Clear(); _spotted.Clear(); }
                 else _engine.Connect();
                 UpdateLink();
@@ -371,6 +372,7 @@ namespace HfSunSdr.App
             ToolTip.SetTip(gear, Lang.T("Impostazioni", "Settings", "Configuración", "Paramètres", "Настройки", "Einstellungen"));
             gear.Click += async (_, _) =>
             {
+                _cq.Stop(CqRepeat.StopReason.User);
                 var old = (_s.Radio, _s.TciHost, _s.TciPort, _s.Receiver, _s.FlexHost, _s.FlexPort, _s.FlexSlice, _s.DaxChannel, _s.IcomPort, (_s.YaesuCatPort, _s.YaesuBaud, _s.YaesuKeyPort, _s.YaesuKeyRts, _s.YaesuPtt, _s.YaesuKeyerMemory, _s.AudioDevice));
                 var oldCat = (_s.CatActive, _s.CatPort, _s.CatBaud, _s.CatId, _s.CatAutoSend);
                 string oldScp = _s.ScpPath, oldLang = _s.Language, oldLog = LogFilePath();
@@ -425,6 +427,7 @@ namespace HfSunSdr.App
             ToolTip.SetTip(_contest, Lang.T("Modo contest. Acceso: Invio nella casella del nominativo manda la macro giusta (vuota → CQ con F1; con il nominativo → lo scambio con Maiusc + F2; ancora Invio → TU con Maiusc + F3 e il QSO si registra da solo). Il progressivo {NR} sale solo dopo il log. Spento: tutto come prima", "Contest mode. On: Enter in the callsign box sends the right macro (empty → CQ with F1; with a callsign → the exchange with Shift + F2; Enter again → TU with Shift + F3 and the QSO is logged by itself). The serial {NR} goes up only after logging. Off: everything as before", "Modo contest. Activado: Intro en la casilla del indicativo envía la macro adecuada (vacía → CQ con F1; con un indicativo → el intercambio con Mayús + F2; Intro otra vez → TU con Mayús + F3 y el QSO se registra solo). El número {NR} sube solo después del registro. Desactivado: todo como antes", "Mode contest. Activé : Entrée dans la case de l'indicatif envoie la bonne macro (vide → CQ avec F1 ; avec un indicatif → l'échange avec Maj + F2 ; Entrée encore → TU avec Maj + F3 et le QSO est enregistré tout seul). Le numéro {NR} n'augmente qu'après l'enregistrement. Désactivé : tout comme avant", "Режим contest. Вкл.: Enter в поле позывного передаёт нужный макрос (пусто → CQ кнопкой F1; с позывным → контрольный номер кнопкой Shift + F2; ещё Enter → TU кнопкой Shift + F3, и связь записывается сама). Номер {NR} растёт только после записи. Выкл.: всё как раньше", "Contest-Modus. An: Enter im Rufzeichenfeld sendet das passende Makro (leer → CQ mit F1; mit Rufzeichen → den Austausch mit Umschalt + F2; nochmals Enter → TU mit Umschalt + F3 und das QSO wird von selbst geloggt). Die Nummer {NR} steigt erst nach dem Loggen. Aus: alles wie bisher"));
             _contest.Click += async (_, _) =>
             {
+                _cq.Stop(CqRepeat.StopReason.User);
                 _s.ContestMode = _contest.IsChecked == true; _contestStep = 0; _dirty = true;
                 // un contest nuovo se l'ultimo è iniziato più di 4 giorni fa (il CQ WW dura 48 ore)
                 if (_s.ContestMode && (_s.ContestStartUtc is not { } cs || DateTime.UtcNow - cs > TimeSpan.FromDays(4))) { _s.ContestStartUtc = DateTime.UtcNow; ReloadWorked(); }
@@ -820,6 +823,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                     if (change == 0)
                         return;
+
+                    if (_cq.Active && !sub &&
+                        Math.Abs(originalHz + change - _cqFreq) > 100)
+                        _cq.Stop(CqRepeat.StopReason.Tuned);
 
                     if (!await radio.TuneWheelAsync(sub, change))
                     {
@@ -1480,7 +1487,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 b.Click += (_, _) => SendMacro(_shiftBank ? idx + 8 : idx);
                 b.AddHandler(PointerPressedEvent, (_, e) => SetShiftBank((e.KeyModifiers & KeyModifiers.Shift) != 0), Avalonia.Interactivity.RoutingStrategies.Tunnel);
                 _macroButtons[i] = b;
-                macros.Children.Add(b);
+                macros.Children.Add(i == 0 && HfSunSdr.Brand.OnlyIcom ? BuildCqSlot(b) : b);
             }
             _tx = new TextBox { Watermark = Lang.T("Testo da trasmettere (Invio)", "Text to send (Enter)", "Texto a enviar (Intro)", "Texte à envoyer (Entrée)", "Текст для передачи (Enter)", "Zu sendender Text (Enter)"), FontFamily = Mono, Padding = new Thickness(4, 0), MinHeight = 34, VerticalContentAlignment = VerticalAlignment.Center };
             static void ForceUppercase(TextBox box)
@@ -1508,7 +1515,14 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             }
 
             if (HfSunSdr.Brand.OnlyIcom)
-                _tx.TextChanged += (_, _) => ForceUppercase(_tx);
+            {
+                _tx.TextChanged += (_, _) =>
+                {
+                    if (!string.IsNullOrEmpty(_tx.Text))
+                        _cq.Stop(CqRepeat.StopReason.Typing);
+                    ForceUppercase(_tx);
+                };
+            }
 
             _tx.KeyDown += (_, e) => { if (e.Key == Key.Enter) { AutoManual(); if (HfSunSdr.Brand.OnlyIcom) ForceUppercase(_tx); SendText(_tx.Text ?? ""); _tx.Text = ""; e.Handled = true; } };
             _txWpm = new NumericUpDown { Minimum = 5, Maximum = 60, Value = s.TxWpm, Increment = 1, FormatString = "0", Width = 40, MinWidth = 40, MinHeight = 24, Padding = new Thickness(4, 0), ShowButtonSpinner = false, FontFamily = Mono, HorizontalContentAlignment = HorizontalAlignment.Center };
@@ -1587,6 +1601,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
             _call.TextChanged += (_, _) =>
             {
+                _cq.Stop(CqRepeat.StopReason.Typing);
                 string c = (_call.Text ?? "").Trim().ToUpperInvariant();
                 // un nominativo nuovo (non la correzione di quello scritto) fa partire l'ora d'inizio del QSO
                 bool fresh = c.Length > 0 && (_s.Call.Length == 0 || (!c.StartsWith(_s.Call, StringComparison.Ordinal) && !_s.Call.StartsWith(c, StringComparison.Ordinal)));
@@ -1757,6 +1772,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             DockPanel.SetDock(echoPrefix, Dock.Left);
             echoRow.Children.Add(echoPrefix);
             echoRow.Children.Add(echoScroll);
+            if (HfSunSdr.Brand.OnlyIcom) bottom.Children.Add(BuildCqBar());
             bottom.Children.AddRange(new Control[] { macros, txRow, echoRow });
 
             var editor = new MacroEditor(_s) { IsVisible = false };
@@ -2228,6 +2244,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             if (_s.SkimmerOn) ShowTab(1);
             Closing += (_, e) =>
             {
+                _cq.Stop(CqRepeat.StopReason.User);
                 StopRemotePaddle();
 
                 var keyer = _remotePaddleKeyer;
@@ -2691,6 +2708,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
         private void ShowTab(int tab)
         {
+            if (tab == 2) _cq.Stop(CqRepeat.StopReason.User);
             if (tab == 2 && !_macroPanel.IsVisible) { _tabBeforeMacro = _skimPanel.IsVisible ? 1 : 0; _macroPanel.BeginEdit(); }
             _tabDecode.IsChecked = tab == 0;
             _tabSkim.IsChecked = tab == 1;
@@ -3206,6 +3224,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 // i tasti restano col carattere dell'interfaccia finché non se ne sceglie uno
                 if (string.IsNullOrWhiteSpace(_s.TextFont)) b.ClearValue(Button.FontFamilyProperty); else b.FontFamily = f;
             }
+            UpdateCqLook();
         }
 
         private void RefreshMacros()
@@ -3221,6 +3240,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 ToolTip.SetTip(_macroButtons[i], (string.IsNullOrWhiteSpace(m.Text) ? Lang.T("(vuota)", "(empty)", "(vacía)", "(vide)", "(пусто)", "(leer)") : _s.ToFriendly(m.Text)) +
                     $"\n{(_shiftBank ? "" : "⇧")}F{i + 1} {Label(other)}: {(string.IsNullOrWhiteSpace(other.Text) ? Lang.T("(vuota)", "(empty)", "(vacía)", "(vide)", "(пусто)", "(leer)") : _s.ToFriendly(other.Text))}");
             }
+            UpdateCqLook();
         }
 
         private void SetShiftBank(bool on)
@@ -3234,7 +3254,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         private void OnKeyTunnel(object? sender, KeyEventArgs e)
         {
             if (e.Key is Key.LeftShift or Key.RightShift) SetShiftBank(true);
-            if (e.Key >= Key.F1 && e.Key <= Key.F8) { SendMacro(e.Key - Key.F1 + ((e.KeyModifiers & KeyModifiers.Shift) != 0 ? 8 : 0)); e.Handled = true; }
+            if (HfSunSdr.Brand.OnlyIcom && e.Key == Key.F1 &&
+                (e.KeyModifiers & KeyModifiers.Control) != 0 &&
+                (e.KeyModifiers & KeyModifiers.Shift) == 0)
+            { ToggleCq(); e.Handled = true; }
+            else if (e.Key >= Key.F1 && e.Key <= Key.F8) { SendMacro(e.Key - Key.F1 + ((e.KeyModifiers & KeyModifiers.Shift) != 0 ? 8 : 0)); e.Handled = true; }
             else if (e.Key == Key.Escape) { StopTx(); e.Handled = true; }
             else if ((e.KeyModifiers & KeyModifiers.Control) != 0 && e.Key == Key.Enter) { LogQso(); e.Handled = true; }
             else if ((e.KeyModifiers & KeyModifiers.Control) != 0 && e.Key == Key.Delete) { ClearDecode(); e.Handled = true; }
@@ -3277,6 +3301,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
         private void SendMacro(int i)
         {
+            CqOtherSend();
             if (HfSunSdr.Brand.OnlyIcom &&
                 !(_engine.Tci is IcomClient ic && ic.CatOnline))
             {
@@ -3350,36 +3375,62 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
         private async void SendText(string text)
         {
+            if (_cqSending && _cqCts != null)
+            {
+                _cqSendTask = CqDispatchAsync(text, _cqCts.Token);
+                return;
+            }
+
+            CqOtherSend();
+            if (CqDispatchPending)
+            {
+                Flash("CQ stopping: try again in a moment", 3, error: true);
+                return;
+            }
+
+            _cqManualSendPending++;
+            try { await SendTextCoreAsync(text); }
+            finally { _cqManualSendPending--; }
+        }
+
+        private async System.Threading.Tasks.Task<bool> SendTextCoreAsync(
+            string text, System.Threading.CancellationToken cqToken = default)
+        {
             if (HfSunSdr.Brand.OnlyIcom &&
                 !(_engine.Tci is IcomClient ic && ic.CatOnline))
             {
                 Flash("CAT OFF: CW TX blocked", 4, error: true);
-                return;
+                return false;
             }
             var t = _engine.Tci;
             text = text.Trim();
-            if (t == null || text.Length == 0) return;
+            if (t == null || text.Length == 0 || !CqMaySend(cqToken, t)) return false;
 
             if (t is IcomClient paddleRadio &&
                 paddleRadio.RemotePaddleTxBlocked)
             {
                 Flash("CW TX blocked: paddle busy or fault",
                     4, error: true);
-                return;
+                return false;
             }
-            if (!t.Ready) { Log(Lang.T("Radio non collegata: niente trasmissione", "Radio not connected: nothing sent", "Radio no conectada: no se ha enviado nada", "Radio non connectée : rien n'a été envoyé", "Трансивер не подключён: ничего не передано", "Funkgerät nicht verbunden: nichts gesendet")); return; }
+            if (!t.Ready) { Log(Lang.T("Radio non collegata: niente trasmissione", "Radio not connected: nothing sent", "Radio no conectada: no se ha enviado nada", "Radio non connectée : rien n'a été envoyé", "Трансивер не подключён: ничего не передано", "Funkgerät nicht verbunden: nichts gesendet")); return false; }
             if (t is IcomClient speedRadio &&
                 speedRadio.SupportsSubIq)
                 await SyncIcomKeyerSpeedAsync();
+            if (!CqMaySend(cqToken, t)) return false;
 
             if (_sentWpm != _s.TxWpm || t.CwMacrosSpeed != _s.TxWpm)
             {
                 await t.SetCwMacrosSpeedAsync(_s.TxWpm);
+                if (!CqMaySend(cqToken, t)) return false;
                 _sentWpm = _s.TxWpm;
             }
             // ritardo tra PTT e CW (relè dell'amplificatore), mandato quando cambia o se la radio ne ha un altro
             if (t.CwMacrosDelay != _s.PttDelayMs) await t.SetCwMacrosDelayAsync(_s.PttDelayMs);
             // «>» e «<» come in N1MM: ±2 WPM da quel punto; il testo va a pezzi, ognuno quando il precedente è finito
+            if (!CqMaySend(cqToken, t)) return false;
+            if (cqToken.CanBeCanceled && t is IcomClient cqRadio &&
+                (cqRadio.CwRxDecodeBusy || !_engine.TxQueueEmpty)) return false;
             var parts = HfSunSdr.Morse.CwSpeed.Split(text, _s.TxWpm);
             if (parts.Count <= 1 || parts.TrueForAll(p => p.wpm == _s.TxWpm))
             {
@@ -3391,14 +3442,16 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 if (!sent && HfSunSdr.Brand.OnlyIcom)
                 {
                     Flash("CW TX blocked", 4, error: true);
-                    return;
+                    return false;
                 }
 
                 _engine.TxQueueEmpty = false;
-                return;
+                return sent;
             }
             _txSeq?.Cancel();
-            var cts = _txSeq = new System.Threading.CancellationTokenSource();
+            var cts = _txSeq = cqToken.CanBeCanceled
+                ? System.Threading.CancellationTokenSource.CreateLinkedTokenSource(cqToken)
+                : new System.Threading.CancellationTokenSource();
 
             _engine.IcomMacroSequenceActive =
                 HfSunSdr.Brand.OnlyIcom && t is IcomClient;
@@ -3409,6 +3462,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 {
                     var (seg, wpm) = parts[i];
                     if (t.CwMacrosSpeed != wpm) await t.SetCwMacrosSpeedAsync(wpm);
+                    if (cts.IsCancellationRequested || !CqMaySend(cqToken, t)) return false;
                     var done = new System.Threading.Tasks.TaskCompletionSource();
                     void Empty() => done.TrySetResult();
                     t.CwQueueEmpty += Empty;
@@ -3421,18 +3475,21 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                           if (!sent && HfSunSdr.Brand.OnlyIcom)
                           {
                               Flash("CW TX blocked", 4, error: true);
+                              if (cqToken.CanBeCanceled) return false;
                               break;
                           }
 
                           _engine.TxQueueEmpty = false;
                         // al massimo il tempo del pezzo a quella velocità (50 punti per parola di 5 lettere) più un margine
                         double ms = seg.Length * 1200.0 / Math.Max(5, wpm) * 10 + 1500;
-                        await System.Threading.Tasks.Task.WhenAny(done.Task, System.Threading.Tasks.Task.Delay((int)ms, cts.Token));
+                        var completed = await System.Threading.Tasks.Task.WhenAny(done.Task, System.Threading.Tasks.Task.Delay((int)ms, cts.Token));
+                        if (cqToken.CanBeCanceled &&
+                            (completed != done.Task || cts.IsCancellationRequested)) return false;
                     }
                     finally { t.CwQueueEmpty -= Empty; }
                 }
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException) { return false; }
             finally
             {
                 try
@@ -3449,6 +3506,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                     }
                 }
             }
+            return !cts.IsCancellationRequested;
         }
         private System.Threading.CancellationTokenSource? _txSeq;
 
@@ -3547,6 +3605,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
             button.Click += (_, _) =>
             {
+                _cq.Stop(CqRepeat.StopReason.User);
                 if (_remotePaddleKeyer?.Running == true)
                     StopRemotePaddle();
                 else
@@ -3761,6 +3820,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
             start.Click += (_, _) =>
             {
+                _cq.Stop(CqRepeat.StopReason.User);
+                if (CqDispatchPending)
+                {
+                    status.Text = "Auto CQ stopping. Try again.";
+                    return;
+                }
                 if (_remotePaddleKeyer?.Running == true)
                     return;
 
@@ -3879,9 +3944,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         }
         private void StopTx()
         {
+            bool cqCut = _cq.Active && _cqInFlight;
+            _cq.Stop(CqRepeat.StopReason.User);
             _remotePaddleKeyer?.RequestCancelKeying();
             _txSeq?.Cancel();
-            _ = _engine.Tci?.StopCwAsync();
+            if (!cqCut) _ = _engine.Tci?.StopCwAsync();
             AutoOff();
         }
 
@@ -3891,6 +3958,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         /// <summary>Registra il QSO; <paramref name="quiet"/> (modo contest) senza la finestra di conferma.</summary>
         private void ClearQsoInputs()
         {
+            _cq.Stop(CqRepeat.StopReason.User);
             _icomSkimmerSelection = null;
             _icomSkimmerRestore = null;
 
@@ -3907,6 +3975,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
         private async System.Threading.Tasks.Task LogQsoAsync(bool quiet, string? rstRcvd = null)
         {
+            _cq.Stop(CqRepeat.StopReason.Logged);
             var t = _engine.Tci;
             long rx = t?.FreqA ?? 0;
             string qsoName = "";
@@ -4266,7 +4335,11 @@ private void PickCall(Avalonia.Point position)
         private long _qsyBase, _qsyPending;
         private DateTime _qsyAt, _selfQsyUntil;
         private const long QsyMinHz = 300;
-        private void SelfQsy() => _selfQsyUntil = DateTime.UtcNow.AddSeconds(2);
+        private void SelfQsy()
+        {
+            _cq.Stop(CqRepeat.StopReason.Tuned);
+            _selfQsyUntil = DateTime.UtcNow.AddSeconds(2);
+        }
 
         private void WatchQsy()
         {
@@ -4762,8 +4835,14 @@ private void PickCall(Avalonia.Point position)
             if (any && _decodePanel.IsVisible) _wf.InvalidateVisual();
 
             bool txt = false;
-            while (_engine.RxText.TryDequeue(out var t)) { _rxText.Append(t); txt = true; _auto.AddRx(t, DateTime.UtcNow); }
+            var cqNew = new StringBuilder();
+            while (_engine.RxText.TryDequeue(out var t))
+            {
+                _rxText.Append(t); txt = true; _auto.AddRx(t, DateTime.UtcNow);
+                if (_cq.Current == CqRepeat.Phase.Waiting) cqNew.Append(t);
+            }
             bool txBusy = !_engine.TxQueueEmpty || _engine.Tci?.Trx == true;
+            CqTick(txBusy, cqNew.ToString());
             _auto.Tick(DateTime.UtcNow, txBusy);
             AutoTick(txBusy);
             if (txt)
