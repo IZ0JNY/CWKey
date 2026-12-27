@@ -1,12 +1,27 @@
-<a href="https://github.com/IZ0JNY/CWKey/releases/latest"><img src="docs/images/cwkey-banner.png" alt="Download CWKey 1.2" width="100%"></a>
+<a href="#download"><img src="docs/images/cwkey-banner.png" alt="Download CWK" width="100%"></a>
 
-**[⬇ Download CWKey 1.2](https://github.com/IZ0JNY/CWKey/releases/latest)**
+<!-- cwk-download: start (aggiornare a ogni nuova versione / update on every release) -->
+<a id="download"></a>
 
-> **Lo sviluppo di CWKey si ferma qui.** Con la versione 1.2 lo sviluppo pubblico di CWKey si ferma qui. Le richieste sono state tante, ma il tempo e i contributi sono pochi. CWKey è già completo e funzionante, e continuerà a funzionare così com'è. Il codice sorgente è libero (GNU GPL 3.0) su GitHub: chi vuole può prenderlo e portare avanti lo sviluppo. Chi è interessato a nuovi sviluppi e al supporto può scrivere all'autore: ivan@iz0jny.it
-> Un grazie di cuore ai sostenitori che hanno contribuito: **Antonio I0NUM · Claudio IK0ZIO · Jabi EA2ARU · Franco I1FQH · Yasu JI0VIF**. 73 e buoni DX, Ivan IZ0JNY
->
-> *English:* **CWKey development stops here.** With version 1.2, public development of CWKey stops here. There have been many requests, but time and contributions are scarce. CWKey is already complete and working, and it will keep working as it is. The source code is free (GNU GPL 3.0) on GitHub: anyone who wishes can take it and carry on the development. If you are interested in new developments and support, please write to the author: ivan@iz0jny.it
-> Heartfelt thanks to the donors who contributed. 73 and good DX, Ivan IZ0JNY
+## ⬇ Scarica / Download
+
+Scegli la tua radio. I pulsanti portano sempre all'ultima versione. · *Pick your radio. The buttons always lead to the latest version.*
+
+| Radio | Programma | Versione | Scarica / Download |
+|---|---|---|---|
+| SunSDR2 DX / PRO, MB1 (ExpertSDR3) | CWK for EESDR | **1.4** | [![Installer](https://img.shields.io/badge/Installer-1f883d)](https://github.com/IZ0JNY/CWKey/releases/download/v1.4/CWK-EESDR-Setup.exe) [![Zip](https://img.shields.io/badge/Zip-0969da)](https://github.com/IZ0JNY/CWKey/releases/download/v1.4/CWK-EESDR.zip) [![Manuale IT](https://img.shields.io/badge/Manuale%20IT-8250df)](https://github.com/IZ0JNY/CWKey/releases/download/v1.4/CWK-PRO-Manuale.pdf) [![Manual EN](https://img.shields.io/badge/Manual%20EN-8250df)](https://github.com/IZ0JNY/CWKey/releases/download/v1.4/CWK-PRO-Manual.pdf) |
+| Icom IC-7300 / IC-7610 / IC-7760 | CWK for ICOM | **1.4** | [![Installer](https://img.shields.io/badge/Installer-1f883d)](https://github.com/IZ0JNY/CWKey/releases/download/v1.4/CWK-ICOM-Setup.exe) [![Zip](https://img.shields.io/badge/Zip-0969da)](https://github.com/IZ0JNY/CWKey/releases/download/v1.4/CWK-ICOM.zip) [![Manuale IT](https://img.shields.io/badge/Manuale%20IT-8250df)](https://github.com/IZ0JNY/CWKey/releases/download/v1.4/CWK-PRO-Manuale.pdf) [![Manual EN](https://img.shields.io/badge/Manual%20EN-8250df)](https://github.com/IZ0JNY/CWKey/releases/download/v1.4/CWK-PRO-Manual.pdf) |
+| FlexRadio 6000 / 8000 | CWK for Flex | **1.4** | [![Installer](https://img.shields.io/badge/Installer-1f883d)](https://github.com/IZ0JNY/CWKey/releases/download/v1.4/CWK-Flex-Setup.exe) [![Zip](https://img.shields.io/badge/Zip-0969da)](https://github.com/IZ0JNY/CWKey/releases/download/v1.4/CWK-Flex.zip) [![Manuale IT](https://img.shields.io/badge/Manuale%20IT-8250df)](https://github.com/IZ0JNY/CWKey/releases/download/v1.4/CWK-PRO-Manuale.pdf) [![Manual EN](https://img.shields.io/badge/Manual%20EN-8250df)](https://github.com/IZ0JNY/CWKey/releases/download/v1.4/CWK-PRO-Manual.pdf) |
+| Icom IC-705 / IC-905 / IC-9700<br><sub>USB, Wi-Fi/LAN, transverter</sub> | CWK 705 / 905 / 9700 | **1.9** | [![Installer](https://img.shields.io/badge/Installer-1f883d)](https://github.com/IZ0JNY/CWKey/releases/download/ic705-v1.9/CWK-IC705-905-9700-Setup.exe) [![Zip](https://img.shields.io/badge/Zip-0969da)](https://github.com/IZ0JNY/CWKey/releases/download/ic705-v1.9/CWK-IC705-905-9700.zip) [![Manuale IT](https://img.shields.io/badge/Manuale%20IT-8250df)](https://github.com/IZ0JNY/CWKey/releases/download/ic705-v1.9/CWK-IC705-905-9700-Manuale.pdf) [![Manual EN](https://img.shields.io/badge/Manual%20EN-8250df)](https://github.com/IZ0JNY/CWKey/releases/download/ic705-v1.9/CWK-IC705-905-9700-Manual.pdf) |
+| Yaesu<br><sub>by Daniel DA6NEL</sub> | CWK for Yaesu | **1.4.1** | [![Installer](https://img.shields.io/badge/Installer-1f883d)](https://github.com/IZ0JNY/CWKey/releases/download/yaesu-v1.4.1/CWK-Yaesu-Setup.exe) [![Zip](https://img.shields.io/badge/Zip-0969da)](https://github.com/IZ0JNY/CWKey/releases/download/yaesu-v1.4.1/CWK-Yaesu.zip) |
+| Tutte le radio della 1.2, anche Linux e Mac<br><sub>all 1.2 radios, also Linux and Mac</sub> | CWKey | **1.2** | [![Windows](https://img.shields.io/badge/Windows-1f883d)](https://github.com/IZ0JNY/CWKey/releases/download/v1.2/CWKey-1.2-Setup.exe) [![Linux](https://img.shields.io/badge/Linux-0969da)](https://github.com/IZ0JNY/CWKey/releases/download/v1.2/CWKey-1.2-x86_64.AppImage) [![Mac Apple Silicon](https://img.shields.io/badge/Mac%20Apple%20Silicon-0969da)](https://github.com/IZ0JNY/CWKey/releases/download/v1.2/CWKey-1.2-macOS-AppleSilicon.zip) [![Mac Intel](https://img.shields.io/badge/Mac%20Intel-0969da)](https://github.com/IZ0JNY/CWKey/releases/download/v1.2/CWKey-1.2-macOS-Intel.zip) [![Manuali](https://img.shields.io/badge/Manuali-8250df)](https://github.com/IZ0JNY/CWKey/releases/tag/v1.2) |
+
+> Le versioni vecchie restano scaricabili in [Releases](https://github.com/IZ0JNY/CWKey/releases) · *Older versions stay available under [Releases](https://github.com/IZ0JNY/CWKey/releases).*
+
+> 📚 [Riepilogo dei manuali per lingua](MANUALI.md) · *[Manuals by language](MANUALI.md)*
+
+<!-- cwk-download: end -->
+
 
 # HF-Sun-SDR · CWKey
 
@@ -87,7 +102,7 @@ Classico e DeepCW insieme usano lo 0,9 % di un core.
 
 ## Scaricare e installare
 
-Dalla pagina [Releases](https://github.com/IZ0JNY/CWKey/releases/latest):
+Dalla tabella [Scarica / Download](#download) qui sopra (CWKey 1.2):
 
 - **Manuale** con tutte le schermate: [italiano](docs/MANUALE.md) ([PDF](docs/CWKey-Manuale.pdf)) · [English](docs/MANUAL.md) ([PDF](docs/CWKey-Manual.pdf)).
 - **Windows 10/11 (64 bit)**: `CWKey-Setup.exe` è l'installer con la scelta della lingua (italiano o inglese). Windows avvisa che non è firmato: «Ulteriori informazioni» › «Esegui comunque».
