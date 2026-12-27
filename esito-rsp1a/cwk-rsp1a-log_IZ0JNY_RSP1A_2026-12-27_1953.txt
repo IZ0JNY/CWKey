@@ -1,0 +1,11 @@
+2026-12-27 19:53:02 Avvio · CWK for RSP1A 1.4.0 · Microsoft Windows 10.0.26100 · X64 · .NET 8.0.34
+2026-12-27 19:53:03 SDRplay API non trovata: installa «SDRplay API 3.x» (sdrplay.com)
+2026-12-27 19:53:04 Log per i colori: C:\Users\runneradmin\Documents\CWKey\cwkey.adi (0 QSO, 0 nominativi)
+2026-12-27 19:53:04 Contest dal Z: 0 QSO, 0 paesi + 0 zone, 0 punti
+2026-12-27 19:53:34 Avvio · CWK for RSP1A 1.4.0 · Microsoft Windows 10.0.26100 · X64 · .NET 8.0.34
+2026-12-27 19:53:35 API 3.15 (strutture per 3.07), SDRplay RSP1A FINTO0001, hwVer 255
+2026-12-27 19:53:35 devParams: fsHz 2000000  ppm 0.00  rfNotch 0  dabNotch 0
+2026-12-27 19:53:35 rxChannelA: bwType 200  ifType 0  loMode 0  gRdB 50  LNA 0  rfHz 200000000  DC 0/0  dec 0x1  agc 2 -60 dBfs
+2026-12-27 19:53:35 SDRplay RSP1A FINTO0001 aperto, 48 kHz
+2026-12-27 19:53:35 Log per i colori: C:\Users\runneradmin\Documents\CWKey\cwkey.adi (0 QSO, 0 nominativi)
+2026-12-27 19:53:35 Contest dal Z: 0 QSO, 0 paesi + 0 zone, 0 punti
