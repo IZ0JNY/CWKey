@@ -1,0 +1,22 @@
+2026-12-27 19:41:05 Avvio · CWK for IC-705 / IC-905 / IC-9700 1.10.0 · Microsoft Windows 10.0.26100 · X64 · .NET 8.0.34
+2026-12-27 19:41:06 IC-705: rete: cerco la radio su 127.0.0.1:50001
+2026-12-27 19:41:06 Log per i colori: C:\Users\runneradmin\Documents\CWKey\cwkey.adi (0 QSO, 0 nominativi)
+2026-12-27 19:41:06 IC-705: rete: la radio risponde, login come «ivan»
+2026-12-27 19:41:06 IC-705: rete: login riuscito (FTTH)
+2026-12-27 19:41:06 IC-705: rete: radio «IC-705», CI-V A4h
+2026-12-27 19:41:06 IC-705: rete: chiedo CI-V e audio a «IC-705»
+2026-12-27 19:41:06 IC-705: rete: flussi CI-V 50002 e audio 50003
+2026-12-27 19:41:06 IC-705: rete: CI-V aperto
+2026-12-27 19:41:06 IC-705: rete: arriva l'audio (1944 B: 9807000000000000FAC8F161E8EE010081970000000007804EFCEDFEB1FB41FD53FF0F044D01CF01470233047C027300)
+2026-12-27 19:41:07 IC-705 collegato in rete su 127.0.0.1 (CI-V A4h)
+2026-12-27 19:41:07 Contest dal Z: 0 QSO, 0 paesi + 0 zone, 0 punti
+2026-12-27 19:41:07 IC-705: break-in semi
+2026-12-27 19:41:17 IC-705: rete: audio 542 pacchetti nell'ultimo minuto, livello massimo 9.8%
+2026-12-27 19:41:47 IC-705: il ritardo tra PTT e CW si regola nella radio
+2026-12-27 19:41:47 IC-705: CW con il comando 17, break-in semi, 1 pezzi
+2026-12-27 19:42:08 CQ automatico: chiamata 2; nella pausa ascoltato «K»
+2026-12-27 19:42:08 IC-705: CW con il comando 17, break-in semi, 1 pezzi
+2026-12-27 19:42:18 IC-705: rete: audio 3025 pacchetti nell'ultimo minuto, livello massimo 29.3%
+2026-12-27 19:42:34 CQ automatico finito: Answer, chiamate 2, risposta «DL5FCW», ascoltato « K DL5FCW»
+2026-12-27 19:42:41 IC-705: CW con il comando 17, break-in semi, 1 pezzi
+2026-12-27 19:42:45 CQ automatico finito: User, chiamate 1, risposta «», ascoltato «»

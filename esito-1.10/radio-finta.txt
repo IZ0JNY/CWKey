@@ -1,0 +1,10 @@
+  44.20 TX inizio 22.0 wpm
+  59.96 TX fine «CQ CQ DE IZ0JNY IZ0JNY K»
+  65.22 TX inizio 22.0 wpm
+  80.91 TX fine «CQ CQ DE IZ0JNY IZ0JNY K»
+  82.46 RISPONDE DL5FCW
+  86.36 FINE DL5FCW
+  98.81 TX inizio 22.0 wpm
+ 102.70 STOP(17 FF) in aria
+ 102.73 STOP(17 FF) in aria
+ 103.06 TX fine «CQ CQ DE IZ0JNY IZ0JNY K»

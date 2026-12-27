@@ -1,0 +1,19 @@
+zip: 48742722 byte; dentro: CWK-IC705-905-9700.exe
+1a installazione in «C:\Program Files\CWK IC705-905-9700»: True
+   CWK-IC705-905-9700.exe 54034225
+   language.ini 22
+   LICENSE.txt 34906
+   THIRD-PARTY-NOTICES.txt 35580
+   unins000.dat 2648
+   unins000.exe 4395976
+menu Start: True
+titolo «CWK for IC-705 / IC-905 / IC-9700 1.10 · sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL», vivo: True
+radio nelle impostazioni dopo l'avvio: icom
+2a installazione sopra: True; impostazioni intatte (MyCall IZ0JNY): True
+dopo la 2a installazione: titolo «CWK for IC-705 / IC-905 / IC-9700 1.10 · sviluppato da Ivan IZ0JNY, Yasu JI0VIF e Daniel DA6NEL», vivo: True
+versione del file: 1.10.0.0
+CQ 1 finito: True
+DL5FCW ha risposto alla 2a chiamata: True
+CQ trasmessi fino a 12 s dopo la risposta: 2 (devono essere 2)
+dopo Esc in trasmissione: CQ 3 (devono essere 3), stop in aria: True
+nel registro: 2026-12-27 19:42:08 CQ automatico: chiamata 2; nella pausa ascoltato «K» | 2026-12-27 19:42:34 CQ automatico finito: Answer, chiamate 2, risposta «DL5FCW», ascoltato « K DL5FCW» | 2026-12-27 19:42:45 CQ automatico finito: User, chiamate 1, risposta «», ascoltato «»
