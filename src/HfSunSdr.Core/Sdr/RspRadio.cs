@@ -29,6 +29,7 @@ namespace HfSunSdr.Sdr
         private int _speed = 25, _delay = 30;
         private string _status = "", _lastError = "";
         private bool _started, _disposed;
+        private long _lastIq;
 
         /// <param name="open">apre il ricevitore: frequenza di campionamento, centro in Hz</param>
         /// <param name="rate">banda dell'IQ: 48000, 96000 o 192000</param>
@@ -92,6 +93,13 @@ namespace HfSunSdr.Sdr
         {
             while (!_stop.IsCancellationRequested)
             {
+                // staccato dall'USB o fermo da 5 secondi: si chiude e si riapre
+                if (_src != null && Environment.TickCount64 - Interlocked.Read(ref _lastIq) > 5000)
+                {
+                    Write(Lang.T("L'RSP1A non manda più dati: lo riapro", "The RSP1A sends no more data: reopening it", "El RSP1A ya no envía datos: lo vuelvo a abrir", "Le RSP1A n'envoie plus de données : je le rouvre", "RSP1A больше не передаёт данные: открываю снова", "Der RSP1A sendet keine Daten mehr: wird neu geöffnet"));
+                    CloseSource();
+                    StateChanged?.Invoke();
+                }
                 long f = FreqA;
                 // con la radio si aspetta la sua frequenza prima di accordare
                 if (_src == null && f > 0) TryOpen(f);
@@ -106,15 +114,16 @@ namespace HfSunSdr.Sdr
                 lock (_lock)
                 {
                     if (_disposed || _src != null) return;
-                    var s = _open(_rate, freq);
+                    var s = _open(_rate, Centre(freq, _rate));
                     s.Iq += OnIq;
                     s.Log += Write;
                     if (_rig == null) _demod = new CwDemodulator(s.SampleRate, _pitch);
                     try { s.Start(); } catch { s.Dispose(); _demod = null; throw; }
+                    Interlocked.Exchange(ref _lastIq, Environment.TickCount64);
                     _src = s;
                 }
                 _lastError = ""; _status = _src.Name;
-                Write(Lang.T($"{_src.Name} aperto, {_rate / 1000} kHz", $"{_src.Name} open, {_rate / 1000} kHz"));
+                Write(Lang.T($"{_src.Name} aperto, {_rate / 1000} kHz", $"{_src.Name} open, {_rate / 1000} kHz", $"{_src.Name} abierto, {_rate / 1000} kHz", $"{_src.Name} ouvert, {_rate / 1000} kHz", $"{_src.Name} открыт, {_rate / 1000} кГц", $"{_src.Name} geöffnet, {_rate / 1000} kHz"));
                 Follow();
             }
             catch (Exception ex)
@@ -126,6 +135,12 @@ namespace HfSunSdr.Sdr
         }
 
         /// <summary>
+        /// Il ricevitore si centra un ottavo di banda sopra la frequenza ascoltata: proprio al centro c'è la continua
+        /// dell'RSP1A (IF zero), che coprirebbe la stazione, e lo skimmer lì non legge. I 370 Hz evitano i kHz tondi, dove le stazioni stanno più spesso.
+        /// </summary>
+        public static long Centre(long hz, int rate) => hz + rate / 8 + 370;
+
+        /// <summary>
         /// Il centro resta fermo finché la frequenza ascoltata sta nell'80 % centrale della banda: così lo skimmer non
         /// ricomincia a ogni piccolo spostamento.
         /// </summary>
@@ -134,13 +149,14 @@ namespace HfSunSdr.Sdr
             long f = FreqA;
             var s = _src;
             if (s == null || f <= 0 || Math.Abs(f - s.CenterHz) <= 0.4 * s.SampleRate) return;
-            try { s.Tune(f); } catch (Exception ex) { Write($"SDRplay: {ex.Message}"); }
+            try { s.Tune(Centre(f, s.SampleRate)); } catch (Exception ex) { Write($"SDRplay: {ex.Message}"); }
         }
 
         private void OnIq(float[] iq, int pairs, int rate)
         {
             var s = _src;
             if (s == null) return;
+            Interlocked.Exchange(ref _lastIq, Environment.TickCount64);
             long center = s.CenterHz;
             var d = _demod;
             if (d != null)

@@ -95,7 +95,7 @@ namespace HfSunSdr.Sdr
                 }
                 catch (DllNotFoundException)
                 {
-                    throw new InvalidOperationException(Lang.T("SDRplay API non trovata: installa «SDRplay API 3.x» (sdrplay.com)", "SDRplay API not found: install \"SDRplay API 3.x\" (sdrplay.com)"));
+                    throw new InvalidOperationException(Lang.T("SDRplay API non trovata: installa «SDRplay API 3.x» (sdrplay.com)", "SDRplay API not found: install \"SDRplay API 3.x\" (sdrplay.com)", "SDRplay API no encontrada: instala «SDRplay API 3.x» (sdrplay.com)", "SDRplay API introuvable : installez «SDRplay API 3.x» (sdrplay.com)", "SDRplay API не найдена: установите «SDRplay API 3.x» (sdrplay.com)", "SDRplay API nicht gefunden: «SDRplay API 3.x» installieren (sdrplay.com)"));
                 }
                 _apiOpen = true;
                 SdrPlayApi.sdrplay_api_ApiVersion(out _apiVersion);

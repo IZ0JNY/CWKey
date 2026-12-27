@@ -294,7 +294,7 @@ namespace HfSunSdr.App
                     _engine.StartCluster(); _cluster.IsChecked = _s.ClusterOn;
                     if (oldScp != _s.ScpPath) _engine.LoadCalls();
                     if (oldLog != LogFilePath()) ReloadWorked();
-                    UpdateContestLook(); UpdateLabels(); UpdateSkimmer();
+                    UpdateContestLook(); UpdateLabels(); UpdateSkimmer(); UpdateRspLook();
                     foreach (var (bb, rr) in _bwButtons) bb.IsChecked = rr == _s.IqRate;
                     if (oldLang != _s.Language) Flash(Lang.T($"Riavvia {HfSunSdr.Brand.Name} per la nuova lingua", $"Restart {HfSunSdr.Brand.Name} for the new language", $"Reinicia {HfSunSdr.Brand.Name} para el nuevo idioma", $"Redémarrez {HfSunSdr.Brand.Name} pour la nouvelle langue", $"Перезапустите {HfSunSdr.Brand.Name} для нового языка", $"{HfSunSdr.Brand.Name} für die neue Sprache neu starten"), 8);
                     _s.Save();
@@ -816,6 +816,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 _echoText.Clear(); _echo.Text = " "; e.Handled = true;
             };
             bottom.Children.AddRange(new Control[] { BuildCqBar(), macros, txRow, _echo });
+            _macroRow = macros;
 
             var editor = new MacroEditor(_s) { IsVisible = false };
             editor.Changed += () => { RefreshMacros(); _dirty = true; };
@@ -831,6 +832,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             DockPanel.SetDock(bottom, Dock.Bottom);
             root.Children.Add(top);
 
+            if (HfSunSdr.Brand.OnlyRsp)
+            {
+                var bands = BuildRspBands();
+                DockPanel.SetDock(bands, Dock.Top);
+                root.Children.Add(bands);
+            }
             if (HfSunSdr.Brand.OnlyIcom)
             {
                 var bandRow = new StackPanel
@@ -1072,6 +1079,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             _ = HfSunSdr.Update.Donors.RefreshAsync();   // sostenitori da donors.txt su GitHub (senza ricompilare)
             DispatcherTimer.RunOnce(() => { if (_s.CheckUpdates) CheckForUpdate(); }, TimeSpan.FromSeconds(4));
             new DispatcherTimer(TimeSpan.FromHours(2), DispatcherPriority.Background, (_, _) => { if (_s.CheckUpdates) CheckForUpdate(); }).Start();
+            UpdateRspLook();
             if (_s.SkimmerOn) ShowTab(1);
             Closing += (_, _) =>
             {
@@ -1508,6 +1516,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             var t = _engine.Tci;
             text = text.Trim();
             if (t == null || text.Length == 0) return;
+            if (_s.IsRspAlone)
+            {
+                Flash(Lang.T("L'RSP1A riceve soltanto: niente trasmissione", "The RSP1A only receives: nothing sent", "El RSP1A solo recibe: no se ha enviado nada", "Le RSP1A reçoit seulement : rien n'a été envoyé", "RSP1A только принимает: ничего не передано", "Der RSP1A empfängt nur: nichts gesendet"), 3);
+                return;
+            }
             if (!t.Ready) { Log(Lang.T("Radio non collegata: niente trasmissione", "Radio not connected: nothing sent", "Radio no conectada: no se ha enviado nada", "Radio non connectée : rien n'a été envoyé", "Трансивер не подключён: ничего не передано", "Funkgerät nicht verbunden: nichts gesendet")); return; }
             if (_sentWpm != _s.TxWpm || t.CwMacrosSpeed != _s.TxWpm)
             {

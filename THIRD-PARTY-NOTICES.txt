@@ -640,3 +640,6 @@ K. SQLitePCLRaw — Apache License 2.0
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+11. SDRplay API 3.x — https://www.sdrplay.com — Copyright SDRplay Ltd, licenza propria (gratuita).
+    Non è inclusa: CWK for RSP1A la carica solo se è installata sul PC, per ricevere l'IQ dell'RSP1A.

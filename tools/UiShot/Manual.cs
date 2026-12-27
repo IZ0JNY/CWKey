@@ -739,12 +739,13 @@ public static class Manual
     }
 
     /// <summary>Anteprima di CWK for RSP1A con un RSP1A finto. UiShot rsp1a cartella [lingua]</summary>
-    public static void PreviewRsp(string dir, string lang = "it")
+    public static void PreviewRsp(string dir, string lang = "it", bool api = false)
     {
         Directory.CreateDirectory(dir);
         Lang.Code = lang;
         AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
-        Engine.OpenRsp = (_, rate, hz) => new FakeRsp(rate, hz);
+        // UiShot rsp1a cartella it api = attraverso la SDRplay API (anche quella finta di tools/fake-sdrplay)
+        if (!api) Engine.OpenRsp = (_, rate, hz) => new FakeRsp(rate, hz);
         var s = new AppSettings { MyCall = "IZ0JNY", FirstRunDone = true, Radio = "rsp", IqRate = 48000, ClusterOn = false, ScpPath = WriteScp(), WinW = 900, WinH = 600, WaterfallHeight = 150, CheckUpdates = false, UiScale = 1, ContestMode = false, RspFreqHz = 14_025_000 };
         s.LocalizeMacroNames();
         var w = new MainWindow(s);
@@ -753,6 +754,17 @@ public static class Manual
         var skim = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<Avalonia.Controls.Primitives.ToggleButton>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)), b => b.Content as string == "Skimmer");
         skim.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
         Run(24); Save(w, dir, "rsp1a-skimmer");
+        if (api)
+        {
+            var eng = F<Engine>(w, "_engine");
+            var b40 = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<Button>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)), b => b.Content as string == "40m");
+            b40.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Run(16); Save(w, dir, "rsp1a-40m");
+            Console.WriteLine($"40 m: {eng.Tci!.FreqA} Hz, salvata {s.RspFreqHz}, {eng.Tci.Device}");
+            var bw = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<Avalonia.Controls.Primitives.ToggleButton>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)), b => b.Content as string == "192 kHz");
+            bw.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Run(14); Save(w, dir, "rsp1a-192k");
+        }
         foreach (var key in new[] { "rsp", "ftdx10" })
         {
             var set = new SettingsWindow(new AppSettings { MyCall = "IZ0JNY", FirstRunDone = true, Radio = key, CheckUpdates = false, UiScale = 1 });
