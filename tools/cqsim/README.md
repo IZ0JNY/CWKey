@@ -7,5 +7,7 @@
     CALLWPM=16 CALLS=K0LB,IU3NAP bash tools/cqsim/go.sh prova1 risposte   # ogni nominativo deve fermare il CQ ed essere giusto
     bash tools/cqsim/go.sh prova2 regole                                  # limiti, Esc, testo, sintonia, F1, tasto a mano, foto
 
+Con `NET=1 CWK_NET=1` la stessa radio finta è in rete (`net.py`, utente ivan, password segreta) invece che su USB; `NET=1 python3 radio.py cartella` va anche su Windows.
+
 Altre variabili: ADDR/RADIO/FREQ (A2 ic9700, AC ic905), BKIN (1 semi, 2 full), NOTX=1 (la radio non trasmette), SEED, SNR, DELAY, LNG.
 Risultati in `/tmp/cqsim/<nome>/`.

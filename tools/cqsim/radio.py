@@ -1,5 +1,7 @@
 # radio Icom finta: CI-V su pty, TX vero (tempi Morse), audio con sidetone e un corrispondente che risponde al CQ
-import os,pty,tty,time,sys,select,socket,random,numpy as np
+import os,time,sys,select,socket,threading,numpy as np
+NET=os.environ.get("NET")=='1'   # NET=1: radio in rete (net.py), anche su Windows; se no CI-V su pty e audio da bin/arecord
+if not NET: import pty,tty
 D=sys.argv[1]; os.makedirs(D,exist_ok=True)
 ADDR=int(os.environ.get("ADDR","A4"),16); BK=int(os.environ.get("BKIN","1")); NOTX=os.environ.get("NOTX")=="1"
 CW=float(os.environ.get("CALLWPM","22")); CALLS=[c for c in os.environ.get("CALLS","").split(",") if c]
@@ -15,12 +17,21 @@ def key(text,wpm,sl=1.0):
         seg.append((0,2*u))
     env=np.concatenate([np.full(int(d*R),k,np.float32) for k,d in seg]) if seg else np.zeros(1,np.float32)
     r=int(.005*R); return np.convolve(env,np.ones(r)/r,'same').astype(np.float32)
-m,s=pty.openpty(); tty.setraw(m); tty.setraw(s); link=D+"/tty"
-if os.path.lexists(link): os.unlink(link)
-os.symlink(os.ttyname(s),link)
-sk=D+"/snd"
-if os.path.exists(sk): os.unlink(sk)
-srv=socket.socket(socket.AF_UNIX); srv.bind(sk); srv.listen(4); srv.setblocking(False); cl=[]
+if NET:
+    import net
+    m,mo=socket.socketpair(); au,ao=socket.socketpair(); cl=[au]; srv=None
+    threading.Thread(target=net.run,args=(mo,ao,D+"/net.log"),daemon=True).start()
+    rd=lambda: m.recv(1024)
+    wr=m.sendall
+else:
+    m,s=pty.openpty(); tty.setraw(m); tty.setraw(s); link=D+"/tty"
+    if os.path.lexists(link): os.unlink(link)
+    os.symlink(os.ttyname(s),link)
+    sk=D+"/snd"
+    if os.path.exists(sk): os.unlink(sk)
+    srv=socket.socket(socket.AF_UNIX); srv.bind(sk); srv.listen(4); srv.setblocking(False); cl=[]
+    rd=lambda: os.read(m,1024)
+    wr=lambda b: os.write(m,b)
 log=open(D+"/radio.log","w",buffering=1); T0=time.time()
 def L(*a): log.write(f"{time.time()-T0:7.2f} "+" ".join(map(str,a))+"\n")
 freq=int(os.environ.get("FREQ","14025000")); lvl=0x87; wlev=97
@@ -29,14 +40,14 @@ def bcd(f,n=5):
     for _ in range(n): d=f%100; f//=100; o.append(((d//10)<<4)|d%10)
     return bytes(o)
 def unb(b): return sum(((x>>4)*10+(x&15))*100**i for i,x in enumerate(b))
-def send(c,d=b''): os.write(m,bytes([0xFE,0xFE,0xE0,ADDR,c])+d+b'\xFD')
+def send(c,d=b''): wr(bytes([0xFE,0xFE,0xE0,ADDR,c])+d+b'\xFD')
 def lv(v): return bytes([v//100,((v%100//10)<<4)|v%10])
 tx=np.zeros(0,np.float32); txpos=0; txend=0; txt=""; onair=False; rx=None; rxpos=0; rxat=None; hand=False; ncq=0; t=0.0; n0=0; pitchoff=0; buf=b''; ctl=D+"/ctl"; rxname=''
 start=time.time(); blocks=0; keyed=False
 while True:
     r,_,_=select.select([m],[],[],0.01)
     if r:
-        try: buf+=os.read(m,1024)
+        try: buf+=rd()
         except OSError: time.sleep(.05)
         while b'\xFD' in buf:
             fr,buf=buf.split(b'\xFD',1); i=fr.find(b'\xFE\xFE')
@@ -73,7 +84,7 @@ while True:
         if w[0]=="hand": hand=w[1]=="1"; L("tasto a mano",hand)
         if w[0]=="freq": freq=int(w[1]); L("VFO a mano",freq)
     try:
-        while True: a,_=srv.accept(); a.setblocking(False); cl.append(a)
+        while srv: a,_=srv.accept(); a.setblocking(False); cl.append(a)
     except BlockingIOError: pass
     while blocks*2400 < (time.time()-start)*R:
         blocks+=1; now=time.time(); n=2400; x=rng.normal(0,1,n).astype(np.float32)
