@@ -1,0 +1,6 @@
+
+installato: True; menu Start: True
+senza API: titolo «CWK for RSP1A 1.4 · sviluppato da IZ0JNY», vivo: True
+seconda installazione, nominativo rimasto: True
+con API: titolo «CWK for RSP1A 1.4 · sviluppato da IZ0JNY», vivo: True
+chiuso da solo: True
