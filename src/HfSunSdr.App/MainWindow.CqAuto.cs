@@ -24,6 +24,8 @@ namespace HfSunSdr.App
     {
         private readonly CqRepeat _cq = new();
         private readonly StringBuilder _cqHeard = new();
+        private DateTime _cqLastRxUtc;
+        private DateTime _cqHoldUntilUtc;
         private long _cqFreq;
         private bool _cqSending, _cqSawTx, _cqInFlight;
         private IcomClient? _cqRadio;
@@ -224,7 +226,7 @@ namespace HfSunSdr.App
                 if (radio.Modulation != _cqMode || Math.Abs(radio.FreqA - _cqFreq) > 100)
                 { _cq.Stop(CqRepeat.StopReason.Tuned); return; }
 
-                if (now - _cq.StartedUtc >= _cq.MaxTime)
+                if (_cq.Current == CqRepeat.Phase.Waiting && now - _cq.StartedUtc >= _cq.MaxTime)
                 { _cq.Stop(CqRepeat.StopReason.MaxTime); return; }
 
                 // The software queue alone is not proof of RF TX (BK-IN may be off).
@@ -247,6 +249,8 @@ namespace HfSunSdr.App
                     {
                         _cqInFlight = false;
                         _cqHeard.Clear();
+                        _cqLastRxUtc = DateTime.MinValue;
+                        _cqHoldUntilUtc = now + _cq.Pause + TimeSpan.FromSeconds(5);
                         _cq.TxFinished(now);
                     }
                 }
@@ -254,16 +258,40 @@ namespace HfSunSdr.App
                 {
                     // Unexpected TX, e.g. a hand key on the radio: never queue another CQ.
                     if (busy) { _cq.Stop(CqRepeat.StopReason.OtherMacro); return; }
-                    if (newText.Length > 0) _cqHeard.Append(newText);
+                    if (newText.Length > 0)
+                    {
+                        _cqHeard.Append(newText);
+                        _cqLastRxUtc = now;
+                    }
                 }
 
                 if (_cq.Current == CqRepeat.Phase.Waiting && _cqHeard.Length > 0)
                 {
-                    _cq.Heard(_cqHeard.ToString(), now,
+                    string heard = _cqHeard.ToString();
+                    if (now - _cqLastRxUtc < TimeSpan.FromSeconds(1.5))
+                    {
+                        int boundary = heard.LastIndexOfAny(
+                            new[] { ' ', '\r', '\n', '\t' });
+                        heard = boundary >= 0
+                            ? heard.Substring(0, boundary + 1)
+                            : string.Empty;
+                    }
+                    if (heard.Length > 0)
+                        _cq.Heard(heard, now,
                         text => Callsign.Find(StripOwnCall(text), _engine.Calls));
                     if (!_cq.Active) return;
                 }
-                _cq.Tick(now);
+                bool holdForRx =
+                    _cq.Current == CqRepeat.Phase.Waiting &&
+                    _cq.StopOnAnswer &&
+                    _cq.PauseLeft(now) == TimeSpan.Zero &&
+                    now < _cqHoldUntilUtc &&
+                    ((_engine.Pending is { } pending &&
+                      !string.IsNullOrWhiteSpace(pending.text)) ||
+                     now - _cqLastRxUtc < TimeSpan.FromSeconds(1.5));
+
+                if (!holdForRx)
+                    _cq.Tick(now);
                 UpdateCqLook();
             }
             else if (_cqBar.IsVisible && now > _cqBarUntil) HideCqBar();
@@ -307,6 +335,31 @@ namespace HfSunSdr.App
                     _ = radio.StopCwAsync();
             }
             _cqRadio = null;
+            try
+            {
+                string dir = System.IO.Path.Combine(
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.LocalApplicationData),
+                    "CWK-ICOM", "Logs");
+
+                System.IO.Directory.CreateDirectory(dir);
+
+                string heard = _cqHeard.ToString()
+                    .Replace("\r", " ").Replace("\n", " ");
+
+                string line =
+                    $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC | " +
+                    $"Reason={r} | Calls={_cq.Calls} | " +
+                    $"Answer={_cq.AnswerCall} | RX={heard}";
+
+                System.IO.File.AppendAllText(
+                    System.IO.Path.Combine(dir, "AutoCQ.log"),
+                    line + Environment.NewLine);
+            }
+            catch
+            {
+                // Diagnostic logging must not affect TX safety.
+            }
             if (r == CqRepeat.StopReason.Answer)
             {
                 _call.Text = _cq.AnswerCall;
@@ -359,11 +412,11 @@ namespace HfSunSdr.App
             bool on = _cq.Active;
             double sz = CqIconSize;
             _cqToggle.IsChecked = on;
-            _cqToggle.IsVisible = !_shiftBank;   // solo sul banco normale
+            _cqToggle.IsVisible = !_shiftBank && _engine.Tci is IcomClient { SupportsSmartCw: true };   // solo sul banco normale
             _cqToggle.Width = _cqToggle.Height = sz + 6;
             _cqToggle.Content = LoopIcon(on ? CqGreen : Brushes.Gray, sz, 1.3);
             var f1 = _macroButtons[0];
-            f1.Padding = new Thickness(4, 1, _shiftBank ? 4 : sz + 12, 1);
+            f1.Padding = new Thickness(4, 1, _cqToggle.IsVisible ? sz + 12 : 4, 1);
             if (on) { f1.BorderBrush = CqGreen; f1.BorderThickness = new Thickness(1); f1.Background = CqF1Bg; }
             else { f1.ClearValue(Button.BorderBrushProperty); f1.ClearValue(Button.BorderThicknessProperty); f1.ClearValue(Button.BackgroundProperty); }
             _cqTrack.IsVisible = on && _cq.Current == CqRepeat.Phase.Waiting;

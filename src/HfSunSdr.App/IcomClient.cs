@@ -383,7 +383,9 @@ namespace HfSunSdr.App
 
                     Send(0x1C, 0x02);
                 }
-                if (tick % 4 == 0) { Send(0x04); if (Is7760) { Send(0x26, 0x00); Send(0x26, 0x01); } Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split || Is7760) Send(0x1C, 0x03); }
+                if (tick % 4 == 0) { Send(0x04); if (Is7760) { Send(0x26, 0x00); Send(0x26, 0x01); } Send(0x0F); Send(0x25, 0x01); if (Split || Is7760) Send(0x1C, 0x03); }
+                if (tick % 4 == 0 || (Is7760 && Trx))
+                    Send(0x1C, 0x00);
                 if (Is7760 && !Trx && tick % 4 == 0)
                     Send(0x14, 0x0C);
 

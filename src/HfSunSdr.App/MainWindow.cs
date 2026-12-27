@@ -4843,6 +4843,10 @@ private void PickCall(Avalonia.Point position)
             }
             bool txBusy = !_engine.TxQueueEmpty || _engine.Tci?.Trx == true;
             CqTick(txBusy, cqNew.ToString());
+            if (_cqToggle != null &&
+                _cqToggle.IsVisible != (!_shiftBank &&
+                    _engine.Tci is IcomClient { SupportsSmartCw: true }))
+                UpdateCqLook();
             _auto.Tick(DateTime.UtcNow, txBusy);
             AutoTick(txBusy);
             if (txt)
