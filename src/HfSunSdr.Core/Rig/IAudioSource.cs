@@ -19,4 +19,26 @@ namespace HfSunSdr.Rig
         void Start();
         void Stop();
     }
+
+    /// <summary>IQ da un ricevitore: campioni I/Q alternati, coppie, frequenza di campionamento.</summary>
+    public interface IIqSource : IDisposable
+    {
+        event Action<float[], int, int>? Iq;
+        event Action<string>? Log;
+        string Name { get; }
+        void Start();
+        void Stop();
+    }
+
+    /// <summary>
+    /// Sorgente IQ che il programma stesso accorda (un ricevitore SDRplay aperto direttamente): il centro lo decide
+    /// chi la usa.
+    /// </summary>
+    public interface ITunableIqSource : IIqSource
+    {
+        /// <summary>Frequenza centrale attuale in Hz.</summary>
+        long CenterHz { get; }
+        int SampleRate { get; }
+        void Tune(long hz);
+    }
 }

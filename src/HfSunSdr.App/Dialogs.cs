@@ -312,6 +312,18 @@ namespace HfSunSdr.App
     }
 
     /// <summary>Testi per chi sceglie lo Yaesu FT-991A (dalla FT-991A Edition di DA6NEL): CAT diretto o rigctld, skimmer sull'audio.</summary>
+    public static class RspText
+    {
+        public static string Head => "SDRplay RSP1A";
+        public static string Help => Lang.T(
+            "Collega l'RSP1A a una presa USB del PC e installa la SDRplay API 3.x (gratuita, dal sito sdrplay.com). Tieni chiuso SDRuno: l'RSP1A lo usa un programma alla volta.",
+            "Connect the RSP1A to a USB port of the PC and install the SDRplay API 3.x (free, from sdrplay.com). Keep SDRuno closed: only one program at a time can use the RSP1A.");
+        public static string Antenna => Lang.T(
+            "Se RSP1A e radio usano la stessa antenna, l'RSP1A va protetto mentre la radio trasmette.",
+            "If the RSP1A and the radio share the same antenna, the RSP1A must be protected while the radio transmits.");
+        public static string Hint => Lang.T("RSP1A non trovato: è collegato, con la SDRplay API installata? (passa sopra per l'aiuto)", "RSP1A not found: is it connected, with the SDRplay API installed? (hover for help)");
+    }
+
     public static class Ft991Text
     {
         public static string Head => Lang.T("Collegamento Yaesu FT-991A (CAT / rigctld)", "Yaesu FT-991A connection (CAT / rigctld)", "Conexión Yaesu FT-991A (CAT / rigctld)", "Connexion Yaesu FT-991A (CAT / rigctld)", "Подключение Yaesu FT-991A (CAT / rigctld)", "Yaesu FT-991A – Verbindung (CAT / rigctld)");
@@ -408,15 +420,17 @@ namespace HfSunSdr.App
             {
                 string selectedKey = AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)];
                 bool flex = selectedKey == "flex", mb1 = selectedKey == "mb1", icom = selectedKey == "icom", ic7300 = selectedKey == "ic7300", ftdx10 = selectedKey == "ftdx10", ft991 = selectedKey == "ft991",
-                     thetis = selectedKey == "thetis", otherTci = selectedKey == "tci";
-                portRow.IsVisible = !flex && !icom && !ic7300 && !ftdx10 && !ft991;
+                     thetis = selectedKey == "thetis", otherTci = selectedKey == "tci", rsp = selectedKey == "rsp";
+                portRow.IsVisible = !rsp && !flex && !icom && !ic7300 && !ftdx10 && !ft991;
                 limit.IsVisible = ic7300 || ftdx10;
-                limit.Text = ftdx10 ? Ftdx10Text.Limit : Ic7300Text.Limit;
+                limit.Text = HfSunSdr.Brand.OnlyRsp ? RspText.Antenna : ftdx10 ? Ftdx10Text.Limit : Ic7300Text.Limit;
                 // porta di serie del nuovo programma, se quella scritta era la porta di serie del precedente
                 string key = AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)];
                 if (key != shownKey && (int)(port.Value ?? 0) == AppSettings.DefaultTciPort(shownKey)) port.Value = AppSettings.DefaultTciPort(key);
                 shownKey = key;
-                help.Text = ft991
+                help.Text = HfSunSdr.Brand.OnlyRsp
+                    ? RspText.Help + (ftdx10 ? "\n" + Ftdx10Text.Help : "")
+                    : ft991
                     ? Ft991Text.Help
                     : ftdx10
                     ? Ftdx10Text.Help
@@ -873,6 +887,17 @@ namespace HfSunSdr.App
             Add("", icomLimit);
             string icom7610Head = (string)(icomHead.Text ?? "");
 
+            // CWK for RSP1A: guadagno e taratura del ricevitore
+            var rspHead = Head(RspText.Head);
+            var rspLna = Add(Lang.T("LNA (0 = guadagno massimo)", "LNA (0 = maximum gain)"), Num(Math.Clamp(s.RspLna, 0, 6), 0, 6, 1));
+            var rspGr = Add(Lang.T("Riduzione guadagno (dB)", "Gain reduction (dB)"), Num(Math.Clamp(s.RspGainReduction, 20, 59), 20, 59, 1));
+            ToolTip.SetTip(rspGr, Lang.T("Aumentala se il registro dice che il segnale è troppo forte", "Increase it if the log says the signal is too strong"));
+            var rspPpm = Add(Lang.T("Correzione frequenza (ppm)", "Frequency correction (ppm)"), Num(s.RspPpm, -100, 100, 0.1, "0.0"));
+            var rspNotch = Add(Lang.T("Filtri broadcast", "Broadcast filters"), new CheckBox { IsChecked = s.RspNotch, Content = Lang.T("attenua le stazioni AM, FM e DAB", "attenuate AM, FM and DAB stations") });
+            var rspNote = new TextBlock { Text = RspText.Help, Foreground = Brushes.Gray, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+            Add("", rspNote);
+            var rspRows = new Control[] { rspHead, rspLna, rspGr, rspPpm, rspNotch, rspNote };
+
             // Yaesu FTDX10: porta CAT (Automatica = la trova da sola), CAT RATE e come trasmettere il CW
             var yHead = Head(Ftdx10Text.Head);
             var yPortList = HfSunSdr.Yaesu.ComPorts.List();
@@ -912,7 +937,7 @@ namespace HfSunSdr.App
             if (!string.IsNullOrWhiteSpace(s.AudioDevice) && !audioKeys.Contains(s.AudioDevice)) { audioNames.Add(s.AudioDevice); audioKeys.Add(s.AudioDevice); }
             var audioDev = Add(Lang.T("Scheda audio", "Sound card", "Tarjeta de sonido", "Carte son", "Звуковая карта", "Soundkarte"), new ComboBox { ItemsSource = audioNames, SelectedIndex = Math.Max(0, audioKeys.IndexOf(s.AudioDevice ?? "")) });
             ToolTip.SetTip(audioDev, Lang.T("Da dove arriva l'audio della radio per il decodificatore e lo skimmer. Automatica: la scheda «USB Audio CODEC» della radio, anche se nel PC ci sono altre schede «CODEC» (per esempio microHAM). Scegline una solo se l'automatica sbaglia", "Where the radio audio for the decoder and the skimmer comes from. Automatic: the radio \"USB Audio CODEC\" card, even if the PC has other \"CODEC\" cards (for example microHAM). Pick one only if automatic gets it wrong", "De dónde llega el audio de la radio para el decodificador y el skimmer. Automática: la tarjeta «USB Audio CODEC» de la radio, aunque el PC tenga otras tarjetas «CODEC» (por ejemplo microHAM). Elige una solo si la automática se equivoca", "D'où vient l'audio de la radio pour le décodeur et le skimmer. Automatique : la carte «USB Audio CODEC» de la radio, même si le PC a d'autres cartes «CODEC» (par exemple microHAM). N'en choisissez une que si l'automatique se trompe", "Откуда берётся звук трансивера для декодера и скиммера. Автоматически: карта «USB Audio CODEC» трансивера, даже если в ПК есть другие карты «CODEC» (например microHAM). Выбирайте вручную, только если автоматика ошибается", "Woher das Audio des Funkgeräts für Decoder und Skimmer kommt. Automatisch: die Karte «USB Audio CODEC» des Funkgeräts, auch wenn der PC andere «CODEC»-Karten hat (zum Beispiel microHAM). Nur wählen, wenn die Automatik falsch liegt"));
-            var yNote = new TextBlock { Text = Ftdx10Text.Limit, Foreground = Brushes.Orange, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+            var yNote = new TextBlock { Text = HfSunSdr.Brand.OnlyRsp ? RspText.Antenna : Ftdx10Text.Limit, Foreground = Brushes.Orange, FontSize = 12, TextWrapping = TextWrapping.Wrap };
             Add("", yNote);
 
             // Yaesu FT-991A (dalla FT-991A Edition di DA6NEL): CAT diretto o Hamlib rigctld, audio PortAudio, CW in quattro modi
@@ -982,7 +1007,8 @@ namespace HfSunSdr.App
             {
                 string radioKey = AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)];
                 bool flex = radioKey == "flex", ic7300 = radioKey == "ic7300", icom = radioKey == "icom" || ic7300, ftdx10 = radioKey == "ftdx10", ft991 = radioKey == "ft991";
-                foreach (var c in tciRows) SetRowVisible(c, !flex && !icom && !ftdx10 && !ft991);
+                foreach (var c in tciRows) SetRowVisible(c, !HfSunSdr.Brand.OnlyRsp && !flex && !icom && !ftdx10 && !ft991);
+                foreach (var c in rspRows) SetRowVisible(c, HfSunSdr.Brand.OnlyRsp);
                 string key = AppSettings.RadioKeys[Math.Clamp(radio.SelectedIndex, 0, AppSettings.RadioKeys.Length - 1)];
                 tciHead.Text = key switch
                 {
@@ -1328,6 +1354,10 @@ namespace HfSunSdr.App
                 s.YaesuCatPort = yCat.SelectedIndex <= 0 || yCat.SelectedIndex >= yPortKeys.Count ? "" : yPortKeys[yCat.SelectedIndex];
                 s.YaesuBaud = yBaud.SelectedItem is int yb ? yb : 38400;
                 s.YaesuKeyPort = yTx.SelectedIndex == 1 && yKey.SelectedIndex >= 0 && yKey.SelectedIndex < yKeyKeys.Count ? yKeyKeys[yKey.SelectedIndex] : "";
+                s.RspLna = (int)(rspLna.Value ?? 3);
+                s.RspGainReduction = (int)(rspGr.Value ?? 40);
+                s.RspPpm = (double)(rspPpm.Value ?? 0);
+                s.RspNotch = rspNotch.IsChecked == true;
                 s.YaesuKeyRts = yLine.SelectedIndex == 1;
                 s.YaesuPtt = Math.Max(0, yPtt.SelectedIndex);
                 s.YaesuKeyerMemory = Math.Max(0, yMem.SelectedIndex) + 1;
@@ -1431,7 +1461,7 @@ namespace HfSunSdr.App
             {
                 int selTab = tabs.SelectedIndex, selRadio = radio.SelectedIndex;
                 bool catWas = catOn.IsChecked == true;
-                if (!HfSunSdr.Brand.OnlyIcom && !HfSunSdr.Brand.OnlyFlex && !HfSunSdr.Brand.OnlyYaesu) radio.SelectedIndex = 1;
+                if (!HfSunSdr.Brand.OnlyIcom && !HfSunSdr.Brand.OnlyFlex && !HfSunSdr.Brand.OnlyYaesu && !HfSunSdr.Brand.OnlyRsp) radio.SelectedIndex = 1;
                 double need = 0;
                 for (int i = 0; i < tabs.ItemCount; i++)
                 {

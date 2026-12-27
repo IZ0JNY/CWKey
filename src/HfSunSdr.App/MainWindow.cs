@@ -221,7 +221,7 @@ namespace HfSunSdr.App
             foreach (var md in System.Reflection.CustomAttributeExtensions.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>(typeof(MainWindow).Assembly))
                 if (md.Key == "TestName" && !string.IsNullOrWhiteSpace(md.Value)) Title = Title.Insert(HfSunSdr.Brand.Name.Length, " " + md.Value);
             // edizioni per radio (CWK for EESDR / ICOM / Flex): la versione nel titolo, «CWK for ICOM 1.4»
-            if (HfSunSdr.Brand.OnlyExpertSdr || HfSunSdr.Brand.OnlyIcom || HfSunSdr.Brand.OnlyFlex || HfSunSdr.Brand.OnlyYaesu)
+            if (HfSunSdr.Brand.OnlyExpertSdr || HfSunSdr.Brand.OnlyIcom || HfSunSdr.Brand.OnlyFlex || HfSunSdr.Brand.OnlyYaesu || HfSunSdr.Brand.OnlyRsp)
             {
                 var av = typeof(MainWindow).Assembly.GetName().Version;
                 if (av != null) Title = Title.Insert(HfSunSdr.Brand.Name.Length, " " + (av.Build > 0 ? $"{av.Major}.{av.Minor}.{av.Build}" : $"{av.Major}.{av.Minor}"));
@@ -1036,7 +1036,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 // 1.2: una volta sola, l'avviso che lo sviluppo si ferma qui (con il grazie ai sostenitori)
                 string ver = typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "";
                 // CWK for EESDR (1.3): lo sviluppo continua, l'avviso di fine sviluppo pubblico della 1.2 non si mostra
-                if (!HfSunSdr.Brand.OnlyExpertSdr && !HfSunSdr.Brand.OnlyIcom && !HfSunSdr.Brand.OnlyFlex && !HfSunSdr.Brand.OnlyYaesu && _s.EndNoticeShownFor != ver)
+                if (!HfSunSdr.Brand.OnlyExpertSdr && !HfSunSdr.Brand.OnlyIcom && !HfSunSdr.Brand.OnlyFlex && !HfSunSdr.Brand.OnlyYaesu && !HfSunSdr.Brand.OnlyRsp && _s.EndNoticeShownFor != ver)
                 {
                     var en = new EndNoticeWindow { Topmost = Topmost };
                     en.Opened += (_, _) => en.Activate();
@@ -2331,7 +2331,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             long scopeHalf = ic73?.ScopeHalfSpan ?? 0;
             foreach (var (b, h) in _spanButtons) { b.IsVisible = ic7300; b.IsChecked = scopeHalf > 0 ? h == scopeHalf : h == _scopeWanted; }
             var sk = _engine.Skimmer;
-            if (sk == null && _s.IsFtdx10) { _skimInfo.Text = Lang.T("FTDX10: niente I/Q dalla radio, skimmer non disponibile", "FTDX10: no I/Q from the radio, skimmer not available", "FTDX10: sin I/Q de la radio, skimmer no disponible", "FTDX10 : pas d'I/Q de la radio, skimmer indisponible", "FTDX10: нет I/Q от трансивера, скиммер недоступен", "FTDX10: kein I/Q vom Funkgerät, Skimmer nicht verfügbar"); return; }
+            if (sk == null && _s.IsFtdx10 && !HfSunSdr.Brand.OnlyRsp) { _skimInfo.Text = Lang.T("FTDX10: niente I/Q dalla radio, skimmer non disponibile", "FTDX10: no I/Q from the radio, skimmer not available", "FTDX10: sin I/Q de la radio, skimmer no disponible", "FTDX10 : pas d'I/Q de la radio, skimmer indisponible", "FTDX10: нет I/Q от трансивера, скиммер недоступен", "FTDX10: kein I/Q vom Funkgerät, Skimmer nicht verfügbar"); return; }
             if (sk == null) { _skimInfo.Text = _engine.Tci?.Ready == true ? Lang.T("attendo il flusso IQ…", "waiting for the IQ stream…", "esperando el flujo IQ…", "en attente du flux IQ…", "ожидание потока IQ…", "warte auf den IQ-Stream…") : Lang.T("radio non collegata", "radio not connected", "radio no conectada", "radio non connectée", "трансивер не подключён", "Funkgerät nicht verbunden"); return; }
             var chans = sk.Channels;
             var seen = new HashSet<int>();
@@ -2499,6 +2499,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         /// <summary>Riga di stato quando la radio non risponde: la cosa da controllare.</summary>
         private string ConnectionHint(bool connected)
         {
+            if (_s.IsRspAlone) return RspText.Hint;
             if (_s.IsFt991) return Ft991Text.Hint;
             if (_s.IsFtdx10) return Ftdx10Text.Hint;
             if (_s.IsIc7300)
@@ -2521,6 +2522,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         /// <summary>Spiegazione passo per passo nel suggerimento della riga di stato.</summary>
         private string ConnectionHelp(bool connected)
         {
+            if (_s.IsRspAlone) return RspText.Help;
             if (_s.IsFt991) return Ft991Text.Steps;
             if (_s.IsFtdx10) return Ftdx10Text.Steps;
             if (_s.IsIc7300)

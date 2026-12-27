@@ -37,13 +37,25 @@ namespace HfSunSdr.Settings
         /// <summary>Un altro programma con server TCI (deskHPSDR, piHPSDR, Quisk, AetherSDR…).</summary>
         public bool IsOtherTci => string.Equals(Radio, "tci", StringComparison.OrdinalIgnoreCase);
         /// <summary>Una radio Expert Electronics con ExpertSDR3 (SunSDR o MB1): solo lì si sposta il centro del panorama.</summary>
-        public bool IsExpertSdr => !IsFlex && !IsIcom && !IsFtdx10 && !IsFt991 && !IsThetis && !IsOtherTci;
+        public bool IsExpertSdr => !IsRspAlone && !IsFlex && !IsIcom && !IsFtdx10 && !IsFt991 && !IsThetis && !IsOtherTci;
         /// <summary>Porta TCI di serie per il tipo di radio: ExpertSDR3 40001, Thetis e gli altri server 50001.</summary>
         public static int DefaultTciPort(string radioKey) => radioKey is "thetis" or "tci" ? 50001 : 40001;
         /// <summary>Icom: porta COM del CI-V; vuota = la cerca da sola fra le porte presenti.</summary>
         public string IcomPort { get; set; } = "";
         /// <summary>Yaesu FTDX10: CAT sulla «Enhanced COM Port» del cavo USB e audio dal suo «USB Audio CODEC» (niente IQ).</summary>
         public bool IsFtdx10 => string.Equals(Radio, "ftdx10", StringComparison.OrdinalIgnoreCase);
+        /// <summary>CWK for RSP1A senza radio: l'RSP1A da solo, si riceve soltanto.</summary>
+        public bool IsRspAlone => string.Equals(Radio, "rsp", StringComparison.OrdinalIgnoreCase);
+        /// <summary>RSP1A: stato LNA (0 = guadagno massimo; in HF 0…6).</summary>
+        public int RspLna { get; set; } = 3;
+        /// <summary>RSP1A: riduzione di guadagno IF in dB (20…59).</summary>
+        public int RspGainReduction { get; set; } = 40;
+        /// <summary>RSP1A: correzione del quarzo in ppm.</summary>
+        public double RspPpm { get; set; }
+        /// <summary>RSP1A: filtri per le stazioni broadcast AM/FM/DAB.</summary>
+        public bool RspNotch { get; set; }
+        /// <summary>RSP1A da solo: ultima frequenza ascoltata in Hz.</summary>
+        public long RspFreqHz { get; set; } = 14_025_000;
         /// <summary>FTDX10: porta COM del CAT; vuota = la cerca da sola.</summary>
         public string YaesuCatPort { get; set; } = "";
         /// <summary>FTDX10: velocità del CAT, la stessa del menu della radio «CAT RATE».</summary>
@@ -88,12 +100,14 @@ namespace HfSunSdr.Settings
         /// <summary>FTDX10 / IC-7300: scheda audio della radio ("" = automatica: preferisce «USB Audio CODEC»).</summary>
         public string AudioDevice { get; set; } = "";
         /// <summary>Radio con IQ o TCI: non il FTDX10.</summary>
-        public bool IsTciRadio => !IsFlex && !IsIcom && !IsFtdx10 && !IsFt991;
+        public bool IsTciRadio => !IsRspAlone && !IsFlex && !IsIcom && !IsFtdx10 && !IsFt991;
         /// <summary>La porta CAT per l'amplificatore lavora solo con la radio MB1 scelta e la porta accesa.</summary>
         public bool CatActive => IsMb1 && CatEnabled;
         /// <summary>Le radio nell'ordine dei menu (prima apertura e ⚙ › Connessione).</summary>
-        public static readonly string[] RadioKeys = Brand.OnlyIcom ? new[] { "icom", "ic7300" } : Brand.OnlyFlex ? new[] { "flex" } : Brand.OnlyYaesu ? new[] { "ftdx10", "ft991" } : new[] { "sunsdr", "mb1", "flex", "icom", "ic7300", "ftdx10", "thetis", "tci" };
-        public static string[] RadioNames => new[] { Lang.T("SunSDR con ExpertSDR3 (TCI)", "SunSDR with ExpertSDR3 (TCI)", "SunSDR con ExpertSDR3 (TCI)", "SunSDR avec ExpertSDR3 (TCI)", "SunSDR с ExpertSDR3 (TCI)", "SunSDR mit ExpertSDR3 (TCI)"), Lang.T("SunSDR MB1 (TCI + CAT per l'amplificatore)", "SunSDR MB1 (TCI + CAT for the amplifier)", "SunSDR MB1 (TCI + CAT para el amplificador)", "SunSDR MB1 (TCI + CAT pour l'amplificateur)", "SunSDR MB1 (TCI + CAT для усилителя)", "SunSDR MB1 (TCI + CAT für die Endstufe)"), "FlexRadio (SmartSDR)", "Icom IC-7610 / IC-7760 (USB)", "Icom IC-7300 (USB)", "Yaesu FTDX10 / FTDX101 / FT-710 (USB, CAT)", "Hermes Lite 2 / ANAN / Red Pitaya (Thetis, TCI)", Lang.T("Altro programma con server TCI", "Other program with a TCI server", "Otro programa con servidor TCI", "Autre programme avec serveur TCI", "Другая программа с сервером TCI", "Anderes Programm mit TCI-Server") }.Skip(Brand.OnlyIcom ? 3 : Brand.OnlyFlex ? 2 : Brand.OnlyYaesu ? 5 : 0).Take(Brand.OnlyIcom ? 2 : Brand.OnlyFlex || Brand.OnlyYaesu ? 1 : Brand.OnlyExpertSdr ? 2 : RadioKeys.Length)
+        public static readonly string[] RadioKeys = Brand.OnlyIcom ? new[] { "icom", "ic7300" } : Brand.OnlyFlex ? new[] { "flex" } : Brand.OnlyYaesu ? new[] { "ftdx10", "ft991" } : Brand.OnlyRsp ? new[] { "rsp", "ftdx10" } : new[] { "sunsdr", "mb1", "flex", "icom", "ic7300", "ftdx10", "thetis", "tci" };
+        public static string[] RadioNames => Brand.OnlyRsp
+            ? new[] { Lang.T("Solo RSP1A (solo ricezione)", "RSP1A only (receive only)"), "RSP1A + Yaesu FTDX10 / FTDX101 / FT-710 (USB, CAT)" }
+            : new[] { Lang.T("SunSDR con ExpertSDR3 (TCI)", "SunSDR with ExpertSDR3 (TCI)", "SunSDR con ExpertSDR3 (TCI)", "SunSDR avec ExpertSDR3 (TCI)", "SunSDR с ExpertSDR3 (TCI)", "SunSDR mit ExpertSDR3 (TCI)"), Lang.T("SunSDR MB1 (TCI + CAT per l'amplificatore)", "SunSDR MB1 (TCI + CAT for the amplifier)", "SunSDR MB1 (TCI + CAT para el amplificador)", "SunSDR MB1 (TCI + CAT pour l'amplificateur)", "SunSDR MB1 (TCI + CAT для усилителя)", "SunSDR MB1 (TCI + CAT für die Endstufe)"), "FlexRadio (SmartSDR)", "Icom IC-7610 / IC-7760 (USB)", "Icom IC-7300 (USB)", "Yaesu FTDX10 / FTDX101 / FT-710 (USB, CAT)", "Hermes Lite 2 / ANAN / Red Pitaya (Thetis, TCI)", Lang.T("Altro programma con server TCI", "Other program with a TCI server", "Otro programa con servidor TCI", "Autre programme avec serveur TCI", "Другая программа с сервером TCI", "Anderes Programm mit TCI-Server") }.Skip(Brand.OnlyIcom ? 3 : Brand.OnlyFlex ? 2 : Brand.OnlyYaesu ? 5 : 0).Take(Brand.OnlyIcom ? 2 : Brand.OnlyFlex || Brand.OnlyYaesu ? 1 : Brand.OnlyExpertSdr ? 2 : RadioKeys.Length)
             .Concat(Brand.OnlyYaesu ? new[] { "Yaesu FT-991A (CAT / rigctld)" } : Array.Empty<string>()).ToArray();
         public int RadioIndex => Math.Max(0, Array.IndexOf(RadioKeys, (Radio ?? "").ToLowerInvariant()));
 
@@ -497,6 +511,7 @@ namespace HfSunSdr.Settings
             if (Brand.OnlyIcom && Array.IndexOf(RadioKeys, (s.Radio ?? "").ToLowerInvariant()) < 0) s.Radio = "icom";
             if (Brand.OnlyFlex) s.Radio = "flex";
             if (Brand.OnlyYaesu && !s.IsFt991) s.Radio = "ftdx10";
+            if (Brand.OnlyRsp && !s.IsFtdx10) s.Radio = "rsp";
             if (newSession) { s.SpotServerPort = FreeSpotPort(); s.WinX = double.NaN; s.WinY = double.NaN; }
             var def = DefaultMacros();
             while (s.Macros.Count < MacroCount) s.Macros.Add(def[s.Macros.Count]);

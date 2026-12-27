@@ -705,6 +705,67 @@ public static class Manual
     }
 
     /// <summary>Anteprime FTDX10: impostazioni (keyer della radio e DTR/RTS), elenco radio, prima apertura. UiShot ftdx10 cartella [lingua]</summary>
+    /// <summary>RSP1A finto: rumore e stazioni CW vere (chiavate) intorno a una frequenza fissa; accordandolo la banda scorre.</summary>
+    private sealed class FakeRsp : HfSunSdr.Rig.ITunableIqSource
+    {
+        private readonly float[] _iq; private readonly System.Threading.CancellationTokenSource _cts = new();
+        public FakeRsp(int rate, long center)
+        {
+            SampleRate = rate; CenterHz = center;
+            _iq = new float[rate * 2 * 40];
+            int seed = 1;
+            foreach (var (f, wpm, text) in new[] { (14_004_200L, 28.0, "CQ TEST DE OH2BH OH2BH"), (14_009_600L, 24, "CQ CQ DE EA4ZZ EA4ZZ K"), (14_013_300L, 30, "CQ TEST DL1XYZ DL1XYZ"), (14_018_500L, 26, "CQ DE F5XX F5XX K"), (14_025_000L, 25, "CQ CQ DE IK0ABC IK0ABC K"), (14_031_400L, 32, "TEST SP9AAA SP9AAA"), (14_037_800L, 22, "CQ DE G3ABC G3ABC K"), (14_043_100L, 27, "CQ TEST UA3AAA UA3AAA") })
+            {
+                var one = new float[_iq.Length];
+                new HfSunSdr.Morse.MorseSynth { SampleRate = rate, Wpm = wpm, Amplitude = 0.05, Seed = seed++, Jitter = 0.04 }.AddToIq(one, string.Join("  ", System.Linq.Enumerable.Repeat(text, 3)), f - center, 300 * seed);
+                for (int i = 0; i < one.Length; i++) _iq[i] += one[i];
+            }
+            HfSunSdr.Morse.MorseSynth.AddNoise(_iq, rate, 0.05, 16);
+        }
+        public event Action<float[], int, int>? Iq; public event Action<string>? Log;
+        public string Name => "SDRplay RSP1A"; public long CenterHz { get; private set; } public int SampleRate { get; }
+        public void Tune(long hz) => CenterHz = hz;
+        public void Start() => new System.Threading.Thread(() =>
+        {
+            int b = SampleRate / 50, pos = 0; var buf = new float[2 * b]; var sw = System.Diagnostics.Stopwatch.StartNew(); long n = 0;
+            while (!_cts.IsCancellationRequested)
+            {
+                if (2 * (pos + b) > _iq.Length) pos = 0;
+                Array.Copy(_iq, 2 * pos, buf, 0, 2 * b); pos += b; n += 20; Iq?.Invoke(buf, b, SampleRate);
+                int w = (int)(n - sw.ElapsedMilliseconds); if (w > 0) System.Threading.Thread.Sleep(w);
+            }
+        }) { IsBackground = true }.Start();
+        public void Stop() => _cts.Cancel(); public void Dispose() => Stop();
+    }
+
+    /// <summary>Anteprima di CWK for RSP1A con un RSP1A finto. UiShot rsp1a cartella [lingua]</summary>
+    public static void PreviewRsp(string dir, string lang = "it")
+    {
+        Directory.CreateDirectory(dir);
+        Lang.Code = lang;
+        AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+        Engine.OpenRsp = (_, rate, hz) => new FakeRsp(rate, hz);
+        var s = new AppSettings { MyCall = "IZ0JNY", FirstRunDone = true, Radio = "rsp", IqRate = 48000, ClusterOn = false, ScpPath = WriteScp(), WinW = 900, WinH = 600, WaterfallHeight = 150, CheckUpdates = false, UiScale = 1, ContestMode = false, RspFreqHz = 14_025_000 };
+        s.LocalizeMacroNames();
+        var w = new MainWindow(s);
+        w.Show();
+        Run(15); Save(w, dir, "rsp1a-decodifica");
+        var skim = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<Avalonia.Controls.Primitives.ToggleButton>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)), b => b.Content as string == "Skimmer");
+        skim.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Run(24); Save(w, dir, "rsp1a-skimmer");
+        foreach (var key in new[] { "rsp", "ftdx10" })
+        {
+            var set = new SettingsWindow(new AppSettings { MyCall = "IZ0JNY", FirstRunDone = true, Radio = key, CheckUpdates = false, UiScale = 1 });
+            set.Show(); Run(0.5); set.Height = 720; Run(0.3);
+            System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<TabControl>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(set))).SelectedIndex = 1;
+            Run(0.4); Save(set, dir, "rsp1a-impostazioni-" + key); set.Close();
+        }
+        var fr = new FirstRunWindow(new AppSettings { MyCall = "IZ0JNY", Radio = "rsp" });
+        fr.Show(); Run(0.5); Save(fr, dir, "rsp1a-prima-apertura");
+        Console.WriteLine("ok anteprima rsp1a");
+        Environment.Exit(0);
+    }
+
     public static void PreviewFtdx10(string dir, string lang = "it")
     {
         Directory.CreateDirectory(dir);

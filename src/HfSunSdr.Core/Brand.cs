@@ -72,6 +72,19 @@ namespace HfSunSdr
         public const string DocsFolder = "CWKey";
         public const bool IsSideEdition = true;
         public const bool OnlyExpertSdr = false;
+#elif RSP1A
+        /// <summary>CWK for RSP1A: skimmer e decodifica dall'IQ di un ricevitore SDRplay RSP1A, da solo (solo ricezione)
+        /// o insieme a una Yaesu via CAT. Impostazioni proprie, log di CWKey.</summary>
+        public const string Name = "CWK for RSP1A";
+        public const bool IsMB1 = false;
+        public const string TagPrefix = "rsp1a-v";
+        public const string SettingsFolder = "CWK-RSP1A";
+        public const string AdiFile = "cwkey.adi";
+        public const string OldAdiPath = "SunKey/sunkey.adi";
+        public const string FileName = "CWK-RSP1A";
+        public const string DocsFolder = "CWKey";
+        public const bool IsSideEdition = true;
+        public const bool OnlyExpertSdr = false;
 #else
         public const string Name = "CWKey";
         public const bool IsMB1 = false;
@@ -81,7 +94,7 @@ namespace HfSunSdr
         public const string AdiFile = "cwkey.adi";
         public const string OldAdiPath = "SunKey/sunkey.adi";
 #endif
-#if !EESDR && !ICOM && !FLEX && !YAESU
+#if !EESDR && !ICOM && !FLEX && !YAESU && !RSP1A
         public const string FileName = Name;
         /// <summary>Cartella in Documenti (registrazioni, log ADIF, MASTER.SCP scaricato).</summary>
         public const string DocsFolder = Name;
@@ -119,6 +132,14 @@ namespace HfSunSdr
         public const bool OnlyYaesu = false;
 #endif
 
+#if RSP1A
+        public const bool OnlyRsp = true;
+#else
+        public const bool OnlyRsp = false;
+#endif
+        /// <summary>L'RSP1A lavora da solo, senza una radio via CAT: si riceve soltanto.</summary>
+        public static volatile bool RspAlone;
+
         /// <summary>Il programma della radio su cui vanno gli spot: ExpertSDR3 o SmartSDR.</summary>
         /// <summary>La radio scelta è un Icom IC-7610 / IC-7760 (CI-V e IQ via USB).</summary>
         public static volatile bool Icom;
@@ -132,7 +153,7 @@ namespace HfSunSdr
         public static volatile bool Thetis;
         /// <summary>La radio scelta è collegata via TCI a un altro programma (deskHPSDR, piHPSDR, Quisk…).</summary>
         public static volatile bool OtherTci;
-        public static string RadioApp => Flex ? "SmartSDR" : Icom ? "Icom" : Yaesu ? (YaesuModel.Length > 0 ? YaesuModel : "Yaesu") : Thetis ? "Thetis" : OtherTci ? Lang.T("il programma TCI", "the TCI program", "el programa TCI", "le programme TCI", "программа TCI", "das TCI-Programm") : "ExpertSDR3";
+        public static string RadioApp => RspAlone ? "RSP1A" : Flex ? "SmartSDR" : Icom ? "Icom" : Yaesu ? (YaesuModel.Length > 0 ? YaesuModel : "Yaesu") : Thetis ? "Thetis" : OtherTci ? Lang.T("il programma TCI", "the TCI program", "el programa TCI", "le programme TCI", "программа TCI", "das TCI-Programm") : "ExpertSDR3";
         /// <summary>Testi con «CWKey» scritto dentro: nelle altre edizioni diventa il loro nome (CWK for EESDR).</summary>
         public static string N(string s) => Name == "CWKey" ? s : s.Replace("CWKey", Name);
         /// <summary>«sviluppato da …» sotto il nome e nel titolo: dalla 1.3 (CWK for EESDR) Ivan IZ0JNY e Yasu JI0VIF.</summary>
@@ -141,6 +162,6 @@ namespace HfSunSdr
             : OnlyYaesu ? Lang.T("sviluppato da IZ0JNY · Yaesu edition DA6NEL", "developed by IZ0JNY · Yaesu edition DA6NEL", "desarrollado por IZ0JNY · Yaesu edition DA6NEL", "développé par IZ0JNY · Yaesu edition DA6NEL", "разработчик IZ0JNY · Yaesu edition DA6NEL", "entwickelt von IZ0JNY · Yaesu-Edition DA6NEL")
             : Lang.T("sviluppato da IZ0JNY", "developed by IZ0JNY", "desarrollado por IZ0JNY", "développé par IZ0JNY", "разработчик IZ0JNY", "entwickelt von IZ0JNY");
         /// <summary>Il collegamento con la radio: TCI o l'API di SmartSDR.</summary>
-        public static string Link => Flex ? "SmartSDR" : Icom ? "CI-V" : Yaesu ? (Rigctld ? "rigctld" : "CAT") : "TCI";
+        public static string Link => RspAlone ? "SDRplay" : Flex ? "SmartSDR" : Icom ? "CI-V" : Yaesu ? (Rigctld ? "rigctld" : "CAT") : "TCI";
     }
 }

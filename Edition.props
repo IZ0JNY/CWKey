@@ -19,7 +19,7 @@
     <BaseOutputPath>bin-old\</BaseOutputPath>
   </PropertyGroup>
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-old/**;bin-old/**;obj-icom/**;bin-icom/**;obj-flex/**;bin-flex/**;obj-yaesu/**;bin-yaesu/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**;obj-eesdr/**;bin-eesdr/**;obj-old/**;bin-old/**;obj-icom/**;bin-icom/**;obj-flex/**;bin-flex/**;obj-yaesu/**;bin-yaesu/**;obj-rsp1a/**;bin-rsp1a/**</DefaultItemExcludes>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Edition)' == 'ICOM'">
     <DefineConstants>$(DefineConstants);ICOM</DefineConstants>
@@ -39,5 +39,11 @@
     <BaseOutputPath>bin-yaesu\</BaseOutputPath>
     <!-- 1.4.1: Yaesu FT-991A (CAT / rigctld) dalla FT-991A Edition; la 1.5 di Ivan verrà dopo -->
     <Version>1.4.1</Version>
+  </PropertyGroup>
+  <!-- CWK for RSP1A: ricevitore SDRplay RSP1A, da solo o insieme a una Yaesu via CAT: dotnet publish ... -p:Edition=RSP1A -->
+  <PropertyGroup Condition="'$(Edition)' == 'RSP1A'">
+    <DefineConstants>$(DefineConstants);RSP1A</DefineConstants>
+    <BaseIntermediateOutputPath>obj-rsp1a\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-rsp1a\</BaseOutputPath>
   </PropertyGroup>
 </Project>

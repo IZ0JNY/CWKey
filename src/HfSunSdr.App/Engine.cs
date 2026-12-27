@@ -167,6 +167,7 @@ namespace HfSunSdr.App
             Detailed = s.DetailedLog;
             HfSunSdr.Brand.Flex = s.IsFlex;
             HfSunSdr.Brand.Icom = s.IsIcom;
+            HfSunSdr.Brand.RspAlone = s.IsRspAlone;
             HfSunSdr.Brand.Yaesu = s.IsFtdx10 || s.IsFt991;
             HfSunSdr.Brand.Rigctld = s.IsFt991 && s.Ft991Link == 1;
             HfSunSdr.Brand.Thetis = s.IsThetis;
@@ -320,7 +321,7 @@ namespace HfSunSdr.App
         public static string SystemLine(Settings.AppSettings? s = null)
         {
             string ver = typeof(Engine).Assembly.GetName().Version?.ToString(3) ?? "?";
-            string radio = s == null ? "" : s.IsFt991 ? (s.Ft991Link == 1 ? $" · FT-991A rigctld {s.RigctldHost}:{s.RigctldPort}" : $" · FT-991A CAT {(string.IsNullOrWhiteSpace(s.Ft991CatPort) ? "auto" : s.Ft991CatPort)} {s.Ft991Baud}") + $" · CW {s.Ft991Keying}" : s.IsFtdx10 ? $" · FTDX10 CAT {(string.IsNullOrWhiteSpace(s.YaesuCatPort) ? "auto" : s.YaesuCatPort)} {s.YaesuBaud}" : s.IsIcom ? $" · {(s.IsIc7300 ? "IC-7300" : "Icom")} USB {(string.IsNullOrWhiteSpace(s.IcomPort) ? "auto" : s.IcomPort)}" : s.IsFlex ? $" · Flex {(string.IsNullOrWhiteSpace(s.FlexHost) ? "auto" : s.FlexHost)}" : $" · SunSDR TCI {s.TciHost}:{s.TciPort}";
+            string radio = s == null ? "" : s.IsRspAlone ? " · RSP1A" : s.IsFt991 ? (s.Ft991Link == 1 ? $" · FT-991A rigctld {s.RigctldHost}:{s.RigctldPort}" : $" · FT-991A CAT {(string.IsNullOrWhiteSpace(s.Ft991CatPort) ? "auto" : s.Ft991CatPort)} {s.Ft991Baud}") + $" · CW {s.Ft991Keying}" : s.IsFtdx10 ? $" · FTDX10 CAT {(string.IsNullOrWhiteSpace(s.YaesuCatPort) ? "auto" : s.YaesuCatPort)} {s.YaesuBaud}" : s.IsIcom ? $" · {(s.IsIc7300 ? "IC-7300" : "Icom")} USB {(string.IsNullOrWhiteSpace(s.IcomPort) ? "auto" : s.IcomPort)}" : s.IsFlex ? $" · Flex {(string.IsNullOrWhiteSpace(s.FlexHost) ? "auto" : s.FlexHost)}" : $" · SunSDR TCI {s.TciHost}:{s.TciPort}";
             return $"{HfSunSdr.Brand.Name} {ver} · {System.Runtime.InteropServices.RuntimeInformation.OSDescription} · {System.Runtime.InteropServices.RuntimeInformation.OSArchitecture} · .NET {Environment.Version}{radio}";
         }
 
@@ -364,15 +365,16 @@ namespace HfSunSdr.App
             HfSunSdr.Brand.Icom = Settings.IsIcom;
             HfSunSdr.Brand.Thetis = Settings.IsThetis;
             HfSunSdr.Brand.OtherTci = Settings.IsOtherTci;
+            HfSunSdr.Brand.RspAlone = Settings.IsRspAlone;
             HfSunSdr.Brand.Yaesu = Settings.IsFtdx10 || Settings.IsFt991;
             HfSunSdr.Brand.Rigctld = Settings.IsFt991 && Settings.Ft991Link == 1;
             if (Settings.IsFt991) HfSunSdr.Brand.YaesuModel = HfSunSdr.Brand.Rigctld ? "FT-991A (rigctld)" : "FT-991A";
-            IRadio t = Settings.IsFt991
+            IRadio t = HfSunSdr.Brand.OnlyRsp
+                ? RspRadio()
+                : Settings.IsFt991
                 ? Ft991Radio()
                 : Settings.IsFtdx10
-                ? new HfSunSdr.Yaesu.YaesuClient(Settings.YaesuCatPort, Settings.YaesuBaud, Settings.YaesuKeyPort, Settings.YaesuKeyRts,
-                    () => new SoundInSource(l => { LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}"); LogToFile(l); }, Settings.AudioDevice),
-                    (HfSunSdr.Yaesu.PttMode)Math.Clamp(Settings.YaesuPtt, 0, 3)) { KeyerMemory = Settings.YaesuKeyerMemory }
+                ? YaesuRadio()
                 : Settings.IsIcom
                 ? new IcomClient(Settings.IcomPort, Settings.IsIc7300) { AudioDevice = Settings.AudioDevice, IqWanted = SkimmerOn ? Settings.IqRate : 0 }
                 : Settings.IsFlex
@@ -419,6 +421,18 @@ namespace HfSunSdr.App
             y.Trace += LogToFile;
             return y;
         }
+
+        private IRadio YaesuRadio() => new HfSunSdr.Yaesu.YaesuClient(Settings.YaesuCatPort, Settings.YaesuBaud, Settings.YaesuKeyPort, Settings.YaesuKeyRts,
+            () => new SoundInSource(l => { LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}"); LogToFile(l); }, Settings.AudioDevice),
+            (HfSunSdr.Yaesu.PttMode)Math.Clamp(Settings.YaesuPtt, 0, 3)) { KeyerMemory = Settings.YaesuKeyerMemory };
+
+        /// <summary>Come aprire l'RSP1A; UiShot ci mette un ricevitore finto.</summary>
+        public static Func<AppSettings, int, long, ITunableIqSource> OpenRsp { get; set; } = (s, rate, hz) =>
+            new HfSunSdr.Sdr.RspIqSource(rate, hz, new HfSunSdr.Sdr.RspOptions { Lna = s.RspLna, GainReductionDb = s.RspGainReduction, Ppm = s.RspPpm, BroadcastNotch = s.RspNotch });
+
+        /// <summary>CWK for RSP1A: il ricevitore da solo, o con la Yaesu per frequenza, audio e trasmissione.</summary>
+        private IRadio RspRadio() => new HfSunSdr.Sdr.RspRadio((rate, hz) => OpenRsp(Settings, rate, hz), Settings.IqRate,
+            Settings.RspFreqHz, (int)Settings.PitchHz, Settings.IsRspAlone ? null : YaesuRadio());
 
         private volatile bool _lastSkimmerSub;
         public bool SkimmerSubIq => _lastSkimmerSub;
