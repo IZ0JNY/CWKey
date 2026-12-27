@@ -258,6 +258,14 @@ namespace HfSunSdr.Settings
         public bool SkimOnlyNew { get; set; }
         /// <summary>Skimmer: «Trust» mostra solo le righe con nominativo affidabile o testo leggibile (DecodeQuality). Acceso di serie.</summary>
         public bool SkimTrust { get; set; } = true;
+        /// <summary>CQ automatico (F1): pausa tra le chiamate in secondi.</summary>
+        public int CqPauseS { get; set; } = 5;
+        /// <summary>CQ automatico: al massimo tante chiamate.</summary>
+        public int CqMaxCalls { get; set; } = 10;
+        /// <summary>CQ automatico: al massimo tanti minuti.</summary>
+        public int CqMaxMin { get; set; } = 10;
+        /// <summary>CQ automatico: fermarsi appena qualcuno risponde.</summary>
+        public bool CqStopOnAnswer { get; set; } = true;
         /// <summary>Modo contest: Invio manda la macro giusta (CQ → scambio → TU e log), il progressivo sale dopo il log.</summary>
         public bool ContestMode { get; set; }
         /// <summary>Inizio del contest in corso (UTC): il pannello Contest conta i QSO del file .adi da qui in poi. Si fissa accendendo Contest dopo più di 4 giorni, o con ↺.</summary>
@@ -602,6 +610,11 @@ namespace HfSunSdr.Settings
             public string? Radio { get; set; }
             public string? IcomPort { get; set; }
             public string? AudioDevice { get; set; }
+            // CQ automatico: le altre edizioni non conoscono queste voci e salvando settings.json le perderebbero
+            public int? CqPauseS { get; set; }
+            public int? CqMaxCalls { get; set; }
+            public int? CqMaxMin { get; set; }
+            public bool? CqStopOnAnswer { get; set; }
 
             /// <summary>Le impostazioni di collegamento che questa edizione non scrive in settings.json (le altre edizioni le leggono da lì).</summary>
             private static readonly string[] SharedKeys = { nameof(AppSettings.Radio), nameof(AppSettings.IcomPort), nameof(AppSettings.AudioDevice) };
@@ -624,7 +637,8 @@ namespace HfSunSdr.Settings
             {
                 var x = new Ic705Extra { IcomNet = s.IcomNet, IcomHost = s.IcomHost, IcomNetPort = s.IcomNetPort, IcomUser = s.IcomUser, IcomPass = s.IcomPass,
                     XvtrLo = s.XvtrLo, XvtrIf = s.XvtrIf, XvtrUse = s.XvtrUse, XvtrBand = s.XvtrBand, XvtrOn = s.XvtrOn, BandLast = s.BandLast,
-                    Radio = s.Radio, IcomPort = s.IcomPort, AudioDevice = s.AudioDevice };
+                    Radio = s.Radio, IcomPort = s.IcomPort, AudioDevice = s.AudioDevice,
+                    CqPauseS = s.CqPauseS, CqMaxCalls = s.CqMaxCalls, CqMaxMin = s.CqMaxMin, CqStopOnAnswer = s.CqStopOnAnswer };
                 try { File.WriteAllText(FileFor(settingsPath), JsonSerializer.Serialize(x, Json)); } catch { }
             }
 
@@ -647,6 +661,8 @@ namespace HfSunSdr.Settings
                 if (x.Radio != null) s.Radio = x.Radio;
                 if (x.IcomPort != null) s.IcomPort = x.IcomPort;
                 if (x.AudioDevice != null) s.AudioDevice = x.AudioDevice;
+                s.CqPauseS = x.CqPauseS ?? s.CqPauseS; s.CqMaxCalls = x.CqMaxCalls ?? s.CqMaxCalls;
+                s.CqMaxMin = x.CqMaxMin ?? s.CqMaxMin; s.CqStopOnAnswer = x.CqStopOnAnswer ?? s.CqStopOnAnswer;
             }
         }
     }

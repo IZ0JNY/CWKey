@@ -784,9 +784,12 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 b.Click += (_, _) => SendMacro(_shiftBank ? idx + 8 : idx);
                 b.AddHandler(PointerPressedEvent, (_, e) => SetShiftBank((e.KeyModifiers & KeyModifiers.Shift) != 0), Avalonia.Interactivity.RoutingStrategies.Tunnel);
                 _macroButtons[i] = b;
-                macros.Children.Add(b);
+                // F1: con ↻ per il CQ automatico (CWK for IC-705/905/9700)
+                macros.Children.Add(i == 0 && HfSunSdr.Brand.OnlyIc705 ? BuildCqSlot(b) : b);
             }
             _tx = new TextBox { Watermark = Lang.T("Testo da trasmettere (Invio)", "Text to send (Enter)", "Texto a enviar (Intro)", "Texte à envoyer (Entrée)", "Текст для передачи (Enter)", "Zu sendender Text (Enter)"), FontFamily = Mono, Padding = new Thickness(4, 0), MinHeight = 34, VerticalContentAlignment = VerticalAlignment.Center };
+            // scrivere nella casella ferma il CQ automatico
+            _tx.TextChanged += (_, _) => { if (!string.IsNullOrEmpty(_tx.Text)) _cq.Stop(HfSunSdr.Morse.CqRepeat.StopReason.Typing); };
             _tx.KeyDown += (_, e) => { if (e.Key == Key.Enter) { AutoManual(); SendText(_tx.Text ?? ""); _tx.Text = ""; e.Handled = true; } };
             _txWpm = new NumericUpDown { Minimum = 5, Maximum = 60, Value = s.TxWpm, Increment = 1, FormatString = "0", Width = 40, MinWidth = 40, MinHeight = 24, Padding = new Thickness(4, 0), ShowButtonSpinner = false, FontFamily = Mono, HorizontalContentAlignment = HorizontalAlignment.Center };
             ToolTip.SetTip(_txWpm, Lang.T("Velocità di trasmissione in WPM (rotella o frecce su e giù)", "Transmit speed in WPM (wheel or up/down arrows)", "Velocidad de transmisión en WPM (rueda o flechas arriba/abajo)", "Vitesse d'émission en WPM (molette ou flèches haut/bas)", "Скорость передачи в WPM (колесо или стрелки вверх/вниз)", "Sendetempo in WPM (Mausrad oder Pfeile auf/ab)"));
@@ -832,6 +835,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 if (!e.GetCurrentPoint(_echo).Properties.IsRightButtonPressed) return;
                 _echoText.Clear(); _echo.Text = " "; e.Handled = true;
             };
+            if (HfSunSdr.Brand.OnlyIc705) bottom.Children.Add(BuildCqBar());
             bottom.Children.AddRange(new Control[] { macros, txRow, _echo });
 
             var editor = new MacroEditor(_s) { IsVisible = false };
@@ -1548,6 +1552,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 // i tasti restano col carattere dell'interfaccia finché non se ne sceglie uno
                 if (string.IsNullOrWhiteSpace(_s.TextFont)) b.ClearValue(Button.FontFamilyProperty); else b.FontFamily = f;
             }
+            UpdateCqLook();   // ↻ alto come le maiuscole del carattere delle macro
         }
 
         private void RefreshMacros()
@@ -1570,13 +1575,15 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             if (_shiftBank == on) return;
             _shiftBank = on;
             RefreshMacros();
+            UpdateCqLook();
         }
 
         // F1–F8 ed Esc funzionano anche con il cursore nella casella di testo
         private void OnKeyTunnel(object? sender, KeyEventArgs e)
         {
             if (e.Key is Key.LeftShift or Key.RightShift) SetShiftBank(true);
-            if (e.Key >= Key.F1 && e.Key <= Key.F8) { SendMacro(e.Key - Key.F1 + ((e.KeyModifiers & KeyModifiers.Shift) != 0 ? 8 : 0)); e.Handled = true; }
+            if (HfSunSdr.Brand.OnlyIc705 && e.Key == Key.F1 && (e.KeyModifiers & KeyModifiers.Control) != 0) { ToggleCq(); e.Handled = true; }
+            else if (e.Key >= Key.F1 && e.Key <= Key.F8) { SendMacro(e.Key - Key.F1 + ((e.KeyModifiers & KeyModifiers.Shift) != 0 ? 8 : 0)); e.Handled = true; }
             else if (e.Key == Key.Escape) { StopTx(); e.Handled = true; }
             else if ((e.KeyModifiers & KeyModifiers.Control) != 0 && e.Key == Key.Enter) { LogQso(); e.Handled = true; }
             else if ((e.KeyModifiers & KeyModifiers.Control) != 0 && e.Key == Key.Delete) { ClearDecode(); e.Handled = true; }
@@ -1619,6 +1626,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
         private void SendMacro(int i)
         {
+            CqOtherSend();
             var m = _s.ActiveMacros[i];
             if (string.IsNullOrWhiteSpace(m.Text)) return;
             if (_s.MyCall.Length == 0 && m.Text.Contains("{MYCALL}", StringComparison.OrdinalIgnoreCase))
@@ -1687,7 +1695,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             }
         }
         private System.Threading.CancellationTokenSource? _txSeq;
-        private void StopTx() { _txSeq?.Cancel(); _ = _engine.Tci?.StopCwAsync(); AutoOff(); }
+        private void StopTx() { _cq.Stop(HfSunSdr.Morse.CqRepeat.StopReason.User); _txSeq?.Cancel(); _ = _engine.Tci?.StopCwAsync(); AutoOff(); }
 
         /// <summary>Log QSO: finestra con i dati, poi ADIF a Log4OM via UDP e in coda al file .adi.</summary>
         private async void LogQso() => await LogQsoAsync(false);
@@ -1695,6 +1703,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
         /// <summary>Registra il QSO; <paramref name="quiet"/> (modo contest) senza la finestra di conferma.</summary>
         private async System.Threading.Tasks.Task LogQsoAsync(bool quiet, string? rstRcvd = null)
         {
+            _cq.Stop(HfSunSdr.Morse.CqRepeat.StopReason.Logged);
             var t = _engine.Tci;
             long rx = t?.FreqA ?? 0;
             var q = new HfSunSdr.Logging.Qso
@@ -2056,8 +2065,10 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             if (any && _decodePanel.IsVisible) _wf.InvalidateVisual();
 
             bool txt = false;
-            while (_engine.RxText.TryDequeue(out var t)) { _rxText.Append(t); txt = true; _auto.AddRx(t, DateTime.UtcNow); }
+            var cqNew = new StringBuilder();
+            while (_engine.RxText.TryDequeue(out var t)) { _rxText.Append(t); cqNew.Append(t); txt = true; _auto.AddRx(t, DateTime.UtcNow); }
             bool txBusy = !_engine.TxQueueEmpty || _engine.Tci?.Trx == true;
+            CqTick(cqNew.ToString());
             _auto.Tick(DateTime.UtcNow, txBusy);
             AutoTick(txBusy);
             if (txt)

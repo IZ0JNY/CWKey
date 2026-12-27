@@ -326,6 +326,7 @@ namespace HfSunSdr.App
                 if (!Ic7300) Send(0x07, 0xD2);
                 if (Is7760 && !Trx && tick % 4 == 0) Send(0x07, 0xC2);
                 if (tick % 4 == 0) { Send(0x04); Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split || Is7760) Send(0x1C, 0x03); }
+                else if (Ic705 && CwBusy) Send(0x1C, 0x00);   // mentre trasmette, lo stato TX quattro volte al secondo
                 if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (scope) Send(0x27, 0x11, 0x01); if (Ic705) Send(0x16, 0x47); }
                 tick++;
                 await Task.Delay(250, ct);
@@ -380,6 +381,7 @@ namespace HfSunSdr.App
                         {
                             Send(0x03);
                             if (tick % 4 == 0) { Send(0x04); Send(0x1C, 0x00); Send(0x0F); Send(0x25, 0x01); if (Split) Send(0x1C, 0x03); }
+                            else if (Ic705 && CwBusy) Send(0x1C, 0x00);
                             if (tick % 20 == 0) { Send(0x14, 0x0C); Send(0x14, 0x09); if (Ic705) Send(0x16, 0x47); }
                             tick++;
                             await Task.Delay(250, ct);
@@ -707,6 +709,8 @@ public Task<bool> SetModulationAsync(string mode)
         private int _bkIn = -1;
         private readonly object _cwLock = new();
         private DateTime _cwEnd = DateTime.MinValue;
+        /// <summary>La radio trasmette, o la macro mandata dovrebbe essere ancora in onda.</summary>
+        private bool CwBusy { get { lock (_cwLock) return Trx || DateTime.UtcNow < _cwEnd.AddSeconds(1); } }
 
         /// <summary>
         /// Manda il testo con il comando 17 (al massimo 30 caratteri per volta). La radio non dice quali caratteri ha già

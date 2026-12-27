@@ -32,7 +32,10 @@ namespace HfSunSdr.App
         {
             _saved = new (string, string)[AppSettings.MacroCount];
             for (int i = 0; i < AppSettings.MacroCount; i++) _saved[i] = (_s.Macros[i].Name, _s.Macros[i].Text);
+            _savedCq = (_s.CqPauseS, _s.CqMaxCalls, _s.CqMaxMin, _s.CqStopOnAnswer);
         }
+        private (int pause, int calls, int min, bool answer)? _savedCq;
+        private Action<(int pause, int calls, int min, bool answer)>? _setCq;
         private readonly TextBox[] _names = new TextBox[AppSettings.MacroCount], _texts = new TextBox[AppSettings.MacroCount];
         private bool _loading;
 
@@ -104,14 +107,43 @@ namespace HfSunSdr.App
             {
                 if (_saved.Length == AppSettings.MacroCount)
                     for (int i = 0; i < AppSettings.MacroCount; i++) { _s.Macros[i].Name = _saved[i].name; _s.Macros[i].Text = _saved[i].text; }
+                if (_savedCq is { } cq0) _setCq?.Invoke(cq0);
                 Reload();
                 Changed?.Invoke();
                 Done?.Invoke(false);
             };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 6, 0, 6) };
             buttons.Children.Add(save); buttons.Children.Add(cancel);
+            // CQ automatico (F1): pausa, limiti, fermarsi alla risposta (dalla Yaesu edition di DA6NEL)
+            NumericUpDown Num(int v, int min, int max) => new() { Value = v, Minimum = min, Maximum = max, Increment = 1, FormatString = "0", Width = 110, FontSize = 12, Margin = new Thickness(0, 1, 6, 1) };
+            var cqPause = Num(s.CqPauseS, 2, 60); var cqCalls = Num(s.CqMaxCalls, 1, 99); var cqMin = Num(s.CqMaxMin, 1, 60);
+            cqPause.ValueChanged += (_, _) => { s.CqPauseS = (int)(cqPause.Value ?? 5); Changed?.Invoke(); };
+            cqCalls.ValueChanged += (_, _) => { s.CqMaxCalls = (int)(cqCalls.Value ?? 10); Changed?.Invoke(); };
+            cqMin.ValueChanged += (_, _) => { s.CqMaxMin = (int)(cqMin.Value ?? 10); Changed?.Invoke(); };
+            var cqAnswer = new CheckBox { IsChecked = s.CqStopOnAnswer, FontSize = 12, Content = Lang.T("Fermarsi quando qualcuno risponde (il nominativo va nella casella)", "Stop when someone answers (the callsign goes into the box)", "Detenerse cuando alguien responde (el indicativo va a la casilla)", "S'arrêter quand quelqu'un répond (l'indicatif va dans la case)", "Остановиться, когда кто-то ответит (позывной попадёт в поле)", "Stoppen, wenn jemand antwortet (Rufzeichen kommt ins Feld)") };
+            cqAnswer.IsCheckedChanged += (_, _) => { s.CqStopOnAnswer = cqAnswer.IsChecked == true; Changed?.Invoke(); };
+            var cqGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*"), Margin = new Thickness(0, 2, 0, 0) };
+            void CqRow(int r, string label, Control box, string unit)
+            {
+                cqGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                var l = new TextBlock { Text = label, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+                var u = new TextBlock { Text = unit, FontSize = 11, Foreground = Brushes.Gray, VerticalAlignment = VerticalAlignment.Center };
+                Grid.SetRow(l, r); Grid.SetRow(box, r); Grid.SetRow(u, r); Grid.SetColumn(box, 1); Grid.SetColumn(u, 2);
+                cqGrid.Children.Add(l); cqGrid.Children.Add(box); cqGrid.Children.Add(u);
+            }
+            CqRow(0, Lang.T("Pausa d'ascolto", "Listening pause", "Pausa de escucha", "Pause d'écoute", "Пауза для приёма", "Hörpause"), cqPause, Lang.T("secondi dopo ogni chiamata", "seconds after each call", "segundos tras cada llamada", "secondes après chaque appel", "секунд после каждого вызова", "Sekunden nach jedem Ruf"));
+            CqRow(1, Lang.T("Al massimo", "At most", "Como máximo", "Au plus", "Не более", "Höchstens"), cqCalls, Lang.T("chiamate", "calls", "llamadas", "appels", "вызовов", "Rufe"));
+            CqRow(2, Lang.T("Al massimo", "At most", "Como máximo", "Au plus", "Не более", "Höchstens"), cqMin, Lang.T("minuti", "minutes", "minutos", "minutes", "минут", "Minuten"));
+            var cqBox = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+            cqBox.Children.Add(new TextBlock { Text = Lang.T("CQ automatico (F1)", "CQ automatic (F1)", "CQ automático (F1)", "CQ automatique (F1)", "Авто-CQ (F1)", "CQ-Automatik (F1)"), FontSize = 13, FontWeight = FontWeight.SemiBold });
+            cqBox.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 10, Foreground = Brushes.Gray, Margin = new Thickness(0, 2, 0, 2),
+                Text = Lang.T("Il ↻ nel tasto F1 (o Ctrl + F1) ripete F1 con una pausa d'ascolto. Esc, testo, un'altra macro, la sintonia o il log lo fermano.", "The ↻ in the F1 key (or Ctrl + F1) repeats F1 with a listening pause. Esc, typing, another macro, tuning or logging stops it.", "El ↻ de la tecla F1 (o Ctrl + F1) repite F1 con una pausa de escucha. Esc, escribir, otra macro, sintonizar o registrar lo detienen.", "Le ↻ de la touche F1 (ou Ctrl + F1) répète F1 avec une pause d'écoute. Échap, la saisie, une autre macro, l'accord ou le log l'arrêtent.", "↻ на кнопке F1 (или Ctrl + F1) повторяет F1 с паузой для приёма. Esc, ввод текста, другой макрос, перестройка или запись в журнал останавливают.", "Das ↻ in der F1-Taste (oder Strg + F1) wiederholt F1 mit Hörpause. Esc, Tippen, ein anderes Makro, Abstimmen oder Loggen stoppt.") });
+            cqBox.Children.Add(cqGrid);
+            cqBox.Children.Add(cqAnswer);
+            _setCq = v => { cqPause.Value = v.pause; cqCalls.Value = v.calls; cqMin.Value = v.min; cqAnswer.IsChecked = v.answer; };
             var root = new StackPanel();
             root.Children.AddRange(new Control[] { bar, g, help });
+            if (HfSunSdr.Brand.OnlyIc705) root.Children.Add(cqBox);
             var dock = new DockPanel();
             DockPanel.SetDock(buttons, Dock.Bottom);
             dock.Children.Add(buttons);

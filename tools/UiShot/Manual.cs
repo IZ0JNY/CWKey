@@ -639,6 +639,77 @@ public static class Manual
         Environment.Exit(0);
     }
 
+    /// <summary>
+    /// CQ automatico di CWK for IC-705/905/9700 con tools/cqsim/radio.py: UiShot cqauto risposte|regole cartella ic705 porta [lingua].
+    /// «risposte»: per ogni nominativo di CALLS il CQ deve fermarsi con il nominativo giusto. «regole»: limiti, Esc, testo, sintonia, F1, tasto a mano; e le foto.
+    /// </summary>
+    public static void SimCqAuto(string what, string dir, string radio, string port, string lang)
+    {
+        Directory.CreateDirectory(dir);
+        Lang.Code = lang;
+        AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+        var s = new AppSettings { MyCall = "IZ0JNY", FirstRunDone = true, Radio = radio, IcomPort = port, CheckUpdates = false, UiScale = 1, WinW = 900, WinH = 600, ClusterOn = false, TxWpm = 28 };
+        s.LocalizeMacroNames();
+        s.Macros[0].Text = "CQ DE {MYCALL} {MYCALL} K";
+        if (Environment.GetEnvironmentVariable("CWK_NET") == "1") { s.IcomNet = true; s.IcomHost = "127.0.0.1"; s.IcomUser = "ivan"; s.IcomPass = "segreta"; }
+        var w = new MainWindow(s);
+        w.Show();
+        var eng = F<Engine>(w, "_engine");
+        for (int i = 0; i < 40 && eng.Tci?.Ready != true; i++) Run(0.5);
+        Run(4);
+        var cq = F<HfSunSdr.Morse.CqRepeat>(w, "_cq");
+        var call = F<TextBox>(w, "_call");
+        void Do(string m, params object[] a) => typeof(MainWindow).GetMethod(m, Bf)!.Invoke(w, a);
+        void Ctl(string t) { File.WriteAllText(Path.Combine(dir, "ctl.tmp"), t); File.Move(Path.Combine(dir, "ctl.tmp"), Path.Combine(dir, "ctl"), true); }
+        bool Until(Func<bool> f, double sec) { var t0 = DateTime.UtcNow; while (!f() && (DateTime.UtcNow - t0).TotalSeconds < sec) Run(0.1); return f(); }
+        void Say(string name, bool ok) => Console.WriteLine($"{(ok ? "OK " : "NO ")} {name}: chiamate {cq.Calls}, fine {cq.LastStop?.ToString() ?? "-"}, «{F<TextBlock>(w, "_status").Text}»");
+        Console.WriteLine($"radio {eng.Tci?.Device} pronta={eng.Tci?.Ready} {eng.Tci?.FreqA} Hz, audio={(eng.Tci as IcomClient)?.AudioActive}");
+        if (what == "risposte")
+        {
+            foreach (var c in (Environment.GetEnvironmentVariable("CALLS") ?? "").Split(','))
+            {
+                call.Text = "";
+                Do("ToggleCq");
+                Until(() => !cq.Active, 60);
+                Console.WriteLine($"{(cq.LastStop == HfSunSdr.Morse.CqRepeat.StopReason.Answer && cq.AnswerCall == c && call.Text == c && cq.Calls == 1 ? "OK " : "NO ")} {c} -> «{cq.AnswerCall}» chiamate {cq.Calls} fine {cq.LastStop} ascoltato «{F<HfSunSdr.Morse.CqListen>(w, "_cqHeard").Text}»");
+                if (cq.Active) Do("StopTx");
+                if (c == Environment.GetEnvironmentVariable("CWK_FOTO")) Save(w, dir, radio + "-cq-risposta-" + lang);
+                Run(6);
+            }
+            w.Close();
+            return;
+        }
+        s.CqPauseS = 4; s.CqMaxCalls = 3;
+        Do("ToggleCq"); Until(() => cq.Active && eng.Tci!.Trx, 5); Run(1);
+        Save(w, dir, radio + "-cq-trasmette-" + lang);
+        Until(() => cq.Current == HfSunSdr.Morse.CqRepeat.Phase.Waiting, 20); Run(2);
+        Save(w, dir, radio + "-cq-pausa-" + lang);
+        Until(() => !cq.Active, 60); Say("limite 3 chiamate", cq.Calls == 3 && cq.LastStop == HfSunSdr.Morse.CqRepeat.StopReason.MaxCalls);
+        Run(2); s.CqMaxCalls = 10;
+        void Case(string name, bool inTx, Action act, HfSunSdr.Morse.CqRepeat.StopReason want)
+        {
+            Do("ToggleCq"); Run(0.3);
+            Until(() => inTx ? eng.Tci!.Trx : cq.Current == HfSunSdr.Morse.CqRepeat.Phase.Waiting, 20); Run(1);
+            act();
+            Until(() => !cq.Active, 5); Say(name, cq.LastStop == want);
+            if (cq.Active) Do("StopTx");
+            F<TextBox>(w, "_tx").Text = "";
+            Until(() => !eng.Tci!.Trx && eng.TxQueueEmpty, 12); Run(1);
+        }
+        Case("Esc in trasmissione", true, () => Do("StopTx"), HfSunSdr.Morse.CqRepeat.StopReason.User);
+        Case("testo nella pausa", false, () => F<TextBox>(w, "_tx").Text = "R", HfSunSdr.Morse.CqRepeat.StopReason.Typing);
+        Case("VFO girato in trasmissione", true, () => Ctl("freq " + (eng.Tci!.FreqA + 500)), HfSunSdr.Morse.CqRepeat.StopReason.Tuned);
+        Case("F1 a mano nella pausa", false, () => Do("SendMacro", 0), HfSunSdr.Morse.CqRepeat.StopReason.OtherMacro);
+        Case("tasto a mano nella pausa", false, () => Ctl("hand 1"), HfSunSdr.Morse.CqRepeat.StopReason.OtherMacro);
+        Ctl("hand 0");
+        Run(1);
+        Do("ShowTab", 2); Run(0.5);
+        w.Height = 860; Run(0.5);
+        foreach (var sv in System.Linq.Enumerable.OfType<ScrollViewer>(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(F<Control>(w, "_macroPanel")))) sv.ScrollToEnd();
+        Save(w, dir, radio + "-cq-impostazioni-" + lang);
+        w.Close();
+    }
+
     /// <summary>Prova dell'IC-7300 con una radio finta (porta COM pty) e audio da un file (CWKEY_TEST_AUDIO): UiShot ic7300sim cartella porta</summary>
     public static void SimIc7300(string dir, string port, string radio = "ic7300", string lang = "it")
     {

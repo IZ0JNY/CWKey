@@ -16,6 +16,7 @@ public static class Shot
         if (args.Length >= 3 && args[0] == "icomsim") { Manual.SimIcom(args[1], args[2]); return; }
         if (args.Length >= 3 && args[0] == "ic7300sim") { Manual.SimIc7300(args[1], args[2]); return; }
         if (args.Length >= 3 && args[0] == "ic705sim") { Manual.SimIc7300(args[1], args[2], "ic705", args.Length > 3 ? args[3] : "it"); return; }
+        if (args.Length >= 5 && args[0] == "cqauto") { Manual.SimCqAuto(args[1], args[2], args[3], args[4], args.Length > 5 ? args[5] : "it"); return; }
         if (args.Length >= 3 && args[0] == "ic905sim") { Manual.SimIc7300(args[1], args[2], "ic905", args.Length > 3 ? args[3] : "it"); return; }
         if (args.Length >= 3 && args[0] == "ic9700sim") { Manual.SimIc7300(args[1], args[2], "ic9700", args.Length > 3 ? args[3] : "it"); return; }
         if (args.Length >= 2 && args[0] == "icom") { Manual.PreviewIcom(args[1], args.Length >= 3 ? args[2] : "it"); return; }
