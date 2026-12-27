@@ -1,0 +1,25 @@
+name: Release CWK PRO 1.4
+on:
+  push:
+    branches: [claude/project-thread-netehz]
+    paths: ['.github/workflows/release-cwk-pro.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controllo dei file
+        run: |
+          for f in test/CWK-EESDR-Setup.exe test/CWK-EESDR.zip test/CWK-ICOM-Setup.exe test/CWK-ICOM.zip test/CWK-Flex-Setup.exe test/CWK-Flex.zip docs/CWK-PRO-Manuale.pdf docs/CWK-PRO-Manual.pdf; do
+            test -s "$f" || { echo "::error::manca $f"; exit 1; }
+            ls -l "$f"
+          done
+      - name: Pubblica (Latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.4 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CWK PRO 1.4" --notes-file .github/release/cwk-pro-1.4.md --latest \
+            test/CWK-EESDR-Setup.exe test/CWK-EESDR.zip test/CWK-ICOM-Setup.exe test/CWK-ICOM.zip test/CWK-Flex-Setup.exe test/CWK-Flex.zip docs/CWK-PRO-Manuale.pdf docs/CWK-PRO-Manual.pdf
+          gh release view v1.4 --repo "$GITHUB_REPOSITORY" --json url,isLatest,assets --jq '.url, .isLatest, (.assets[] | .name + " " + (.size|tostring))'

@@ -1,8 +1,29 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- versione di prova (dotnet publish -p:Prova=1): configurazione iniziale e contributo a ogni avvio -->
+  <PropertyGroup Condition="'$(Prova)' == '1'">
+    <DefineConstants>$(DefineConstants);PROVA</DefineConstants>
+  </PropertyGroup>
+  <!-- build di prova riservata (dotnet publish -p:TestMark="…"): la scritta va nel titolo della finestra -->
+  <ItemGroup Condition="'$(TestMark)' != ''">
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>TestMark</_Parameter1>
+      <_Parameter2>$(TestMark)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup Condition="'$(TestName)' != ''">
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>TestName</_Parameter1>
+      <_Parameter2>$(TestName)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <AssemblyName Condition="'$(Edition)' == 'MB1'">SunKeyMB1</AssemblyName>
-    <AssemblyName Condition="'$(Edition)' != 'MB1'">CWKey</AssemblyName>
+    <AssemblyName Condition="'$(Edition)' == 'MB1'">CWKeyMB1</AssemblyName>
+    <AssemblyName Condition="'$(Edition)' == 'EESDR'">CWK-EESDR</AssemblyName>
+    <AssemblyName Condition="'$(Edition)' == 'ICOM'">CWK-ICOM</AssemblyName>
+    <AssemblyName Condition="'$(Edition)' == 'FLEX'">CWK-Flex</AssemblyName>
+    <AssemblyName Condition="'$(Edition)' == 'YAESU'">CWK-Yaesu</AssemblyName>
+    <AssemblyName Condition="'$(Edition)' != 'MB1' And '$(Edition)' != 'EESDR' And '$(Edition)' != 'ICOM' And '$(Edition)' != 'FLEX' And '$(Edition)' != 'YAESU'">CWKey</AssemblyName>
     <RootNamespace>HfSunSdr.App</RootNamespace>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
@@ -18,7 +39,10 @@
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- su macOS niente compressione: con il file unico compresso .NET si chiude a caso all'avvio sui Mac Apple Silicon
+         (AccessViolation, dotnet/runtime #123324 e #135669, più frequente con macOS 27); lo zip resta comunque compresso -->
+    <EnableCompressionInSingleFile Condition="!$(RuntimeIdentifier.StartsWith('osx'))">true</EnableCompressionInSingleFile>
+    <EnableCompressionInSingleFile Condition="$(RuntimeIdentifier.StartsWith('osx'))">false</EnableCompressionInSingleFile>
     <DebugType>embedded</DebugType>
   </PropertyGroup>
 
@@ -28,8 +52,8 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.3" />
   </ItemGroup>
-  <!-- SunKeyMB1: porta CAT Kenwood sulle COM del retro dell'MB1 -->
-  <ItemGroup Condition="'$(Edition)' == 'MB1'">
+  <!-- radio MB1: porta CAT Kenwood sulle COM del retro dell'MB1 (per l'amplificatore) -->
+  <ItemGroup>
     <PackageReference Include="System.IO.Ports" Version="8.0.0" />
   </ItemGroup>
   <ItemGroup>

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System;
+using System.Linq;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using HfSunSdr.Dsp;
@@ -50,9 +51,9 @@ namespace HfSunSdr.App
             {
                 var c = Morse.CtyDat.Load();
                 Cty = c;
-                LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} cty.dat: {c.EntityCount} paesi, {c.Version} ({c.Source})", $"{DateTime.Now:HH:mm:ss} cty.dat: {c.EntityCount} entities, {c.Version} ({c.Source})"));
+                LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} cty.dat: {c.EntityCount} paesi, {c.Version} ({c.Source})", $"{DateTime.Now:HH:mm:ss} cty.dat: {c.EntityCount} entities, {c.Version} ({c.Source})", $"{DateTime.Now:HH:mm:ss} cty.dat: {c.EntityCount} entidades, {c.Version} ({c.Source})", $"{DateTime.Now:HH:mm:ss} cty.dat : {c.EntityCount} entités, {c.Version} ({c.Source})", $"{DateTime.Now:HH:mm:ss} cty.dat: {c.EntityCount} территорий, {c.Version} ({c.Source})", $"{DateTime.Now:HH:mm:ss} cty.dat: {c.EntityCount} Gebiete, {c.Version} ({c.Source})"));
             }
-            catch (Exception ex) { LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} cty.dat non letto: {ex.Message}", $"{DateTime.Now:HH:mm:ss} cty.dat not read: {ex.Message}")); }
+            catch (Exception ex) { LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} cty.dat non letto: {ex.Message}", $"{DateTime.Now:HH:mm:ss} cty.dat not read: {ex.Message}", $"{DateTime.Now:HH:mm:ss} cty.dat no leído: {ex.Message}", $"{DateTime.Now:HH:mm:ss} cty.dat non lu : {ex.Message}", $"{DateTime.Now:HH:mm:ss} cty.dat не прочитан: {ex.Message}", $"{DateTime.Now:HH:mm:ss} cty.dat nicht gelesen: {ex.Message}")); }
         });
 
         public void LoadCalls()
@@ -66,10 +67,10 @@ namespace HfSunSdr.App
                     if (db == null && string.IsNullOrWhiteSpace(path)) db = DownloadScp();
                     Calls = db;
                     LogLines.Enqueue(db != null
-                        ? Lang.T($"{DateTime.Now:HH:mm:ss} Database nominativi: {db.Count} da {System.IO.Path.GetFileName(db.Path)}", $"{DateTime.Now:HH:mm:ss} Callsign database: {db.Count} from {System.IO.Path.GetFileName(db.Path)}")
-                        : Lang.T($"{DateTime.Now:HH:mm:ss} Nessun database nominativi (SCP.DB o MASTER.SCP)", $"{DateTime.Now:HH:mm:ss} No callsign database (SCP.DB or MASTER.SCP)"));
+                        ? Lang.T($"{DateTime.Now:HH:mm:ss} Database nominativi: {db.Count} da {System.IO.Path.GetFileName(db.Path)}", $"{DateTime.Now:HH:mm:ss} Callsign database: {db.Count} from {System.IO.Path.GetFileName(db.Path)}", $"{DateTime.Now:HH:mm:ss} Base de datos de indicativos: {db.Count} de {System.IO.Path.GetFileName(db.Path)}", $"{DateTime.Now:HH:mm:ss} Base d'indicatifs : {db.Count} depuis {System.IO.Path.GetFileName(db.Path)}", $"{DateTime.Now:HH:mm:ss} База позывных: {db.Count} из {System.IO.Path.GetFileName(db.Path)}", $"{DateTime.Now:HH:mm:ss} Rufzeichen-Datenbank: {db.Count} aus {System.IO.Path.GetFileName(db.Path)}")
+                        : Lang.T($"{DateTime.Now:HH:mm:ss} Nessun database nominativi (SCP.DB o MASTER.SCP)", $"{DateTime.Now:HH:mm:ss} No callsign database (SCP.DB or MASTER.SCP)", $"{DateTime.Now:HH:mm:ss} Sin base de datos de indicativos (SCP.DB o MASTER.SCP)", $"{DateTime.Now:HH:mm:ss} Pas de base d'indicatifs (SCP.DB ou MASTER.SCP)", $"{DateTime.Now:HH:mm:ss} Нет базы позывных (SCP.DB или MASTER.SCP)", $"{DateTime.Now:HH:mm:ss} Keine Rufzeichen-Datenbank (SCP.DB oder MASTER.SCP)"));
                 }
-                catch (Exception ex) { LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} Database nominativi non letto: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Callsign database not read: {ex.Message}")); }
+                catch (Exception ex) { LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} Database nominativi non letto: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Callsign database not read: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Base de datos de indicativos no leída: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Base d'indicatifs non lue : {ex.Message}", $"{DateTime.Now:HH:mm:ss} База позывных не прочитана: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Rufzeichen-Datenbank nicht gelesen: {ex.Message}")); }
             });
         }
         /// <summary>
@@ -84,17 +85,17 @@ namespace HfSunSdr.App
                 System.IO.Directory.CreateDirectory(dir);
                 string file = System.IO.Path.Combine(dir, "MASTER.SCP");
                 using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-                http.DefaultRequestHeaders.UserAgent.ParseAdd(HfSunSdr.Brand.Name + "/" + (typeof(Engine).Assembly.GetName().Version?.ToString(3) ?? "0"));
+                http.DefaultRequestHeaders.UserAgent.ParseAdd(HfSunSdr.Brand.FileName + "/" + (typeof(Engine).Assembly.GetName().Version?.ToString(3) ?? "0"));
                 byte[] data = http.GetByteArrayAsync("https://www.supercheckpartial.com/MASTER.SCP").GetAwaiter().GetResult();
                 if (data.Length < 10000) return null;
                 System.IO.File.WriteAllBytes(file + ".tmp", data);
                 System.IO.File.Move(file + ".tmp", file, true);
-                LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} Scaricato MASTER.SCP in {dir}", $"{DateTime.Now:HH:mm:ss} Downloaded MASTER.SCP to {dir}"));
+                LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} Scaricato MASTER.SCP in {dir}", $"{DateTime.Now:HH:mm:ss} Downloaded MASTER.SCP to {dir}", $"{DateTime.Now:HH:mm:ss} MASTER.SCP descargado en {dir}", $"{DateTime.Now:HH:mm:ss} MASTER.SCP téléchargé dans {dir}", $"{DateTime.Now:HH:mm:ss} MASTER.SCP загружен в {dir}", $"{DateTime.Now:HH:mm:ss} MASTER.SCP heruntergeladen nach {dir}"));
                 return Morse.CallDatabase.Load(file);
             }
             catch (Exception ex)
             {
-                LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} MASTER.SCP non scaricato: {ex.Message}", $"{DateTime.Now:HH:mm:ss} MASTER.SCP not downloaded: {ex.Message}"));
+                LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} MASTER.SCP non scaricato: {ex.Message}", $"{DateTime.Now:HH:mm:ss} MASTER.SCP not downloaded: {ex.Message}", $"{DateTime.Now:HH:mm:ss} MASTER.SCP no descargado: {ex.Message}", $"{DateTime.Now:HH:mm:ss} MASTER.SCP non téléchargé : {ex.Message}", $"{DateTime.Now:HH:mm:ss} MASTER.SCP не загружен: {ex.Message}", $"{DateTime.Now:HH:mm:ss} MASTER.SCP nicht heruntergeladen: {ex.Message}"));
                 return null;
             }
         }
@@ -102,6 +103,26 @@ namespace HfSunSdr.App
         public string? ModelError { get; }
         /// <summary>Il testo viene da DeepCW (modello caricato e acceso).</summary>
         public bool DeepActive => Receiver.Deep != null && Receiver.UseDeep;
+
+        /// <summary>
+        /// Il nominativo di un segnale dello skimmer. nuovo motore: riletto dal Core sulle probabilità di DeepCW con il database
+        /// (strade 1 e 2); altrimenti, e per i segnali senza DeepCW, come nella 1.2 dal testo.
+        /// </summary>
+        public string? CallOf(SkimmerChannel c, string text)
+        {
+            if (HfSunSdr.Brand.NewEngine && c.DeepStream is { } d) return Morse.CallReader.Read(d, Calls)?.Call;
+            return Morse.Callsign.Find(text, Calls);
+        }
+
+        /// <summary>Colonna di DeepCW da cui legge il nominativo della finestra di decodifica (si sposta quando lo schermo si pulisce).</summary>
+        public int MainFromFrame;
+
+        /// <summary>Il nominativo nella finestra di decodifica: nuovo motore dal Core, altrimenti dal testo recente.</summary>
+        public string? MainCall(string recentText)
+        {
+            if (HfSunSdr.Brand.NewEngine && DeepActive) return Morse.CallReader.Read(Receiver.Deep!, Calls, MainFromFrame)?.Call;
+            return Morse.Callsign.Find(recentText, Calls);
+        }
         public bool SkimmerOn { get; private set; }
         /// <summary>Rapporti 599 decodificati dallo skimmer: frequenza e nominativo del canale.</summary>
         public readonly ConcurrentQueue<(long hz, string call)> Reports = new();
@@ -128,21 +149,32 @@ namespace HfSunSdr.App
             if (!Settings.SpotServerOn) return;
             try
             {
-                var srv = new Spots.SpotServer(Settings.SpotServerPort, Settings.MyCall);
+                var srv = new Spots.SpotServer(Settings.SpotServerPort, Settings.MyCall, Settings.SpotServerLan);
+                srv.Trace += LogDetail;
                 srv.Start();
+                LogDetail($"PORTA SPOT {Settings.SpotServerPort} aperta su {(Settings.SpotServerLan ? "0.0.0.0 (anche dalla rete)" : "127.0.0.1 (solo questo PC)")}");
                 SpotServer = srv;
-                LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} Spot per i programmi di log su telnet://localhost:{Settings.SpotServerPort}", $"{DateTime.Now:HH:mm:ss} Spots for logging programs on telnet://localhost:{Settings.SpotServerPort}"));
+                if (Settings.SpotServerLan) LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} Porta spot {Settings.SpotServerPort} aperta anche agli altri PC della rete", $"{DateTime.Now:HH:mm:ss} Spot port {Settings.SpotServerPort} also open to the other PCs on the network", $"{DateTime.Now:HH:mm:ss} Puerto de spots {Settings.SpotServerPort} abierto también a los otros PC de la red", $"{DateTime.Now:HH:mm:ss} Port de spots {Settings.SpotServerPort} ouvert aussi aux autres PC du réseau", $"{DateTime.Now:HH:mm:ss} Порт спотов {Settings.SpotServerPort} открыт и для других ПК в сети", $"{DateTime.Now:HH:mm:ss} Spot-Port {Settings.SpotServerPort} auch für die anderen PCs im Netzwerk offen"));
+                LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} Spot per i programmi di log su telnet://localhost:{Settings.SpotServerPort}", $"{DateTime.Now:HH:mm:ss} Spots for logging programs on telnet://localhost:{Settings.SpotServerPort}", $"{DateTime.Now:HH:mm:ss} Spots para los programas de log en telnet://localhost:{Settings.SpotServerPort}", $"{DateTime.Now:HH:mm:ss} Spots pour les logiciels de log sur telnet://localhost:{Settings.SpotServerPort}", $"{DateTime.Now:HH:mm:ss} Споты для программ-журналов на telnet://localhost:{Settings.SpotServerPort}", $"{DateTime.Now:HH:mm:ss} Spots für Logprogramme auf telnet://localhost:{Settings.SpotServerPort}"));
             }
-            catch (Exception ex) { LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} Server degli spot non avviato: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Spot server not started: {ex.Message}")); }
+            catch (Exception ex) { LogToFile($"PORTA SPOT {Settings.SpotServerPort} non aperta: {ex.Message}"); LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} Server degli spot non avviato: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Spot server not started: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Servidor de spots no iniciado: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Serveur de spots non démarré : {ex.Message}", $"{DateTime.Now:HH:mm:ss} Сервер спотов не запущен: {ex.Message}", $"{DateTime.Now:HH:mm:ss} Spot-Server nicht gestartet: {ex.Message}")); }
         }
         public volatile bool TxQueueEmpty = true;
 
         public Engine(AppSettings s)
         {
             Settings = s;
+            Detailed = s.DetailedLog;
             HfSunSdr.Brand.Flex = s.IsFlex;
-            try { Model = DeepCwModel.TryLoad(); if (Model == null) ModelError = Lang.T("modello DeepCW non trovato", "DeepCW model not found"); }
+            HfSunSdr.Brand.Icom = s.IsIcom;
+            HfSunSdr.Brand.Yaesu = s.IsFtdx10 || s.IsFt991;
+            HfSunSdr.Brand.Rigctld = s.IsFt991 && s.Ft991Link == 1;
+            HfSunSdr.Brand.Thetis = s.IsThetis;
+            HfSunSdr.Brand.OtherTci = s.IsOtherTci;
+            try { Model = DeepCwModel.TryLoad(); if (Model == null) ModelError = Lang.T("modello DeepCW non trovato", "DeepCW model not found", "Modelo DeepCW no encontrado", "Modèle DeepCW introuvable", "Модель DeepCW не найдена", "DeepCW-Modell nicht gefunden"); }
             catch (Exception ex) { ModelError = ex.Message; }
+            // nuovo motore: pulizia del QRN davanti a DeepCW (finestra di decodifica e skimmer)
+            DeepCwStream.DefaultBlanker = HfSunSdr.Brand.NewEngine;
             Receiver = new CwReceiver(s.PitchHz, s.FilterHz, Model) { AutoTrack = s.AutoTrack, UseDeep = s.UseDeep };
             Receiver.Decoder.ThresholdFactor = s.Threshold;
             Receiver.Decoder.FixedWpm = s.FixedRxWpm;
@@ -154,7 +186,8 @@ namespace HfSunSdr.App
                 deep.PendingChanged += (t, l) => { if (DeepActive) Pending = (t, l); };
             }
             Receiver.SpectrumRow += (r, t) => { if (Rows.Count < 128) Rows.Enqueue(((float[])r.Clone(), t)); };
-            if (ModelError != null) LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} DeepCW non disponibile ({ModelError}): uso il decodificatore classico", $"{DateTime.Now:HH:mm:ss} DeepCW not available ({ModelError}): using the classic decoder"));
+            _detailTimer = new System.Threading.Timer(_ => DetailTick(), null, 1000, 1000);
+            if (ModelError != null) LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} DeepCW non disponibile ({ModelError}): uso il decodificatore classico", $"{DateTime.Now:HH:mm:ss} DeepCW not available ({ModelError}): using the classic decoder", $"{DateTime.Now:HH:mm:ss} DeepCW no disponible ({ModelError}): uso el decodificador clásico", $"{DateTime.Now:HH:mm:ss} DeepCW non disponible ({ModelError}) : j'utilise le décodeur classique", $"{DateTime.Now:HH:mm:ss} DeepCW недоступен ({ModelError}): использую классический декодер", $"{DateTime.Now:HH:mm:ss} DeepCW nicht verfügbar ({ModelError}): nutze den klassischen Decoder"));
         }
 
         /// <summary>
@@ -162,7 +195,56 @@ namespace HfSunSdr.App
         /// è il file da mandare quando qualcosa non va.
         /// </summary>
         public static string LogFolder => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), HfSunSdr.Brand.DocsFolder);
-        public static string LogPath => System.IO.Path.Combine(LogFolder, HfSunSdr.Brand.Name.ToLowerInvariant() + "-log.txt");
+        /// <summary>
+        /// Un registro per ogni avvio, col nominativo, la radio e data e ora nel nome (per esempio
+        /// cwkey-log_IZ0JNY_Icom_2026-12-04_1422.txt), così chi lo riceve capisce di chi è. Si tengono gli ultimi 10.
+        /// </summary>
+        public static string LogPath => _logPath ??= NewLogPath();
+        private static string? _logPath;
+        /// <summary>Sessione scelta dopo l'avvio: il registro riparte con un nome nuovo (con la sessione).</summary>
+        public static void ResetLogPath() { lock (LogLock) _logPath = null; }
+
+        private static string NewLogPath()
+        {
+            string call = "", radio = "";
+            try
+            {
+                string f = HfSunSdr.Settings.AppSettings.SettingsFile;
+                if (!System.IO.File.Exists(f)) f = System.IO.Path.Combine(HfSunSdr.Settings.AppSettings.Folder, "settings.json");
+                if (System.IO.File.Exists(f))
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(f));
+                    if (doc.RootElement.TryGetProperty("MyCall", out var c) && c.ValueKind == System.Text.Json.JsonValueKind.String) call = c.GetString() ?? "";
+                    if (doc.RootElement.TryGetProperty("Radio", out var r) && r.ValueKind == System.Text.Json.JsonValueKind.String) radio = r.GetString() ?? "";
+                }
+            }
+            catch { }
+            return System.IO.Path.Combine(LogFolder, LogFileName(call, radio, DateTime.Now));
+        }
+
+        /// <summary>Nome del registro: cwkey-log_NOMINATIVO_RADIO_AAAA-MM-GG_HHMM.txt</summary>
+        public static string LogFileName(string call, string radio, DateTime when)
+        {
+            string c = new string((call ?? "").Trim().ToUpperInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray()).Trim('-');
+            if (c.Length == 0) c = "NOCALL";
+            string r = (radio ?? "").Trim().ToLowerInvariant() switch { "mb1" => "MB1", "flex" => "Flex", "icom" => "Icom", "ic7300" => "IC-7300", "ftdx10" => "FTDX10", "ft991" => "FT-991A", "thetis" => "Thetis", "tci" => "TCI", _ => "SunSDR" };
+            if (HfSunSdr.Settings.AppSettings.Session.Length > 0) r += "_" + HfSunSdr.Settings.AppSettings.Session;   // più copie di CWKey: un registro per sessione
+            return $"{HfSunSdr.Brand.FileName.ToLowerInvariant()}-log_{c}_{r}_{when:yyyy-MM-dd_HHmm}.txt";
+        }
+
+        /// <summary>Tiene solo gli ultimi registri (per data di modifica).</summary>
+        private static void PruneLogs(string dir, string current)
+        {
+            try
+            {
+                var old = new System.IO.DirectoryInfo(dir).GetFiles(HfSunSdr.Brand.FileName.ToLowerInvariant() + "-log_*.txt")
+                    .Where(x => !string.Equals(x.FullName, current, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(x => x.LastWriteTimeUtc).Skip(9);
+                foreach (var x in old) { try { x.Delete(); } catch { } }
+            }
+            catch { }
+        }
+        private static bool _pruned;
 
         public static void LogToFile(string line)
         {
@@ -173,13 +255,94 @@ namespace HfSunSdr.App
                 string f = LogPath;
                 lock (LogLock)
                 {
-                    if (System.IO.File.Exists(f) && new System.IO.FileInfo(f).Length > 1_000_000) System.IO.File.Delete(f);
+                    if (!_pruned) { _pruned = true; PruneLogs(dir, f); }
+                    // col registro dettagliato il file cresce in fretta: si tiene fino a 20 MB
+                    if (System.IO.File.Exists(f) && new System.IO.FileInfo(f).Length > (Detailed ? 20_000_000 : 1_000_000)) System.IO.File.Delete(f);
                     System.IO.File.AppendAllText(f, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {line}{Environment.NewLine}");
                 }
             }
             catch { }
         }
         private static readonly object LogLock = new();
+
+        /// <summary>Registro dettagliato acceso (⚙ › Log e aggiornamenti): spot, telnet, eventi della radio.</summary>
+        public static volatile bool Detailed;
+        /// <summary>Riga del registro dettagliato: scritta solo se è acceso.</summary>
+        public static void LogDetail(string line) { if (Detailed) LogToFile("[D] " + line); }
+
+        private readonly System.Threading.Timer _detailTimer;
+        private string _lastState = "", _lastFreq = "";
+        private DateTime _lastFreqLog, _lastIqLog = DateTime.UtcNow, _lastClientsLog;
+        private long _iqPairs, _iqBlocks; private int _iqRate; private long _iqCenter;
+        private bool _wasDetailed;
+
+        /// <summary>Ogni secondo, se il registro dettagliato è acceso: cambi di stato della radio, frequenze, IQ ricevuto.</summary>
+        private void DetailTick()
+        {
+            try
+            {
+                if (!Detailed) { _wasDetailed = false; return; }
+                if (!_wasDetailed)
+                {
+                    _wasDetailed = true; _lastState = ""; _lastFreq = "";
+                    LogToFile("[D] REGISTRO DETTAGLIATO acceso · " + SystemLine(Settings)
+                        + $" · sessione «{(HfSunSdr.Settings.AppSettings.Session.Length > 0 ? HfSunSdr.Settings.AppSettings.Session : "principale")}»"
+                        + $" · porta spot {(Settings.SpotServerOn ? Settings.SpotServerPort.ToString() : "spenta")}{(Settings.SpotServerLan ? " dalla rete" : "")}"
+                        + $" · skimmer {(SkimmerOn ? "acceso" : "spento")} {Settings.IqRate / 1000} kHz");
+                }
+                var t = Tci;
+                if (t != null)
+                {
+                    string state = $"collegata={t.Connected} pronta={t.Ready} radio=«{t.Device}» modo={t.Modulation} split={t.Split} xit={t.Xit} tx={t.Trx} stato=«{t.Status}» skimmer={(SkimmerOn ? "on" : "off")}";
+                    if (state != _lastState) { _lastState = state; LogToFile("[D] RADIO " + state); }
+                    string freq = $"A={t.FreqA} B={t.FreqB}";
+                    var now = DateTime.UtcNow;
+                    // la manopola cambia la frequenza di continuo: al massimo una riga ogni 5 secondi
+                    if (freq != _lastFreq && now - _lastFreqLog >= TimeSpan.FromSeconds(5)) { _lastFreq = freq; _lastFreqLog = now; LogToFile($"[D] FREQ {freq} Hz"); }
+                }
+                var nowIq = DateTime.UtcNow;
+                if (nowIq - _lastIqLog >= TimeSpan.FromSeconds(60))
+                {
+                    double sec = (nowIq - _lastIqLog).TotalSeconds;
+                    _lastIqLog = nowIq;
+                    long pairs = System.Threading.Interlocked.Exchange(ref _iqPairs, 0), blocks = System.Threading.Interlocked.Exchange(ref _iqBlocks, 0);
+                    LogToFile(SkimmerOn
+                        ? $"[D] IQ ultimo minuto: {blocks} blocchi, {pairs / sec:0} coppie/s (atteso {_iqRate}), centro {_iqCenter} Hz, canali skimmer {Skimmer?.Channels.Count ?? 0}"
+                        : "[D] IQ: skimmer spento");
+                    var srv = SpotServer;
+                    if (srv != null && nowIq - _lastClientsLog >= TimeSpan.FromMinutes(5)) { _lastClientsLog = nowIq; LogToFile($"[D] PORTA SPOT {srv.Port}: programmi collegati {srv.ClientCount}"); }
+                }
+            }
+            catch { }
+        }
+
+        /// <summary>Versione, sistema e radio scelta: la prima riga del registro e del rapporto.</summary>
+        public static string SystemLine(Settings.AppSettings? s = null)
+        {
+            string ver = typeof(Engine).Assembly.GetName().Version?.ToString(3) ?? "?";
+            string radio = s == null ? "" : s.IsFt991 ? (s.Ft991Link == 1 ? $" · FT-991A rigctld {s.RigctldHost}:{s.RigctldPort}" : $" · FT-991A CAT {(string.IsNullOrWhiteSpace(s.Ft991CatPort) ? "auto" : s.Ft991CatPort)} {s.Ft991Baud}") + $" · CW {s.Ft991Keying}" : s.IsFtdx10 ? $" · FTDX10 CAT {(string.IsNullOrWhiteSpace(s.YaesuCatPort) ? "auto" : s.YaesuCatPort)} {s.YaesuBaud}" : s.IsIcom ? $" · {(s.IsIc7300 ? "IC-7300" : "Icom")} USB {(string.IsNullOrWhiteSpace(s.IcomPort) ? "auto" : s.IcomPort)}" : s.IsFlex ? $" · Flex {(string.IsNullOrWhiteSpace(s.FlexHost) ? "auto" : s.FlexHost)}" : $" · SunSDR TCI {s.TciHost}:{s.TciPort}";
+            return $"{HfSunSdr.Brand.Name} {ver} · {System.Runtime.InteropServices.RuntimeInformation.OSDescription} · {System.Runtime.InteropServices.RuntimeInformation.OSArchitecture} · .NET {Environment.Version}{radio}";
+        }
+
+        /// <summary>Rapporto da incollare in un messaggio allo sviluppatore: versione, sistema e ultime righe del registro.</summary>
+        public static string Report(Settings.AppSettings s, int lines = 80)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine(SystemLine(s));
+            sb.AppendLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} · {Lang.T("registro", "log", "log", "journal", "журнал", "Protokoll")}: {LogPath}");
+            sb.AppendLine("----");
+            try
+            {
+                if (System.IO.File.Exists(LogPath))
+                {
+                    string[] all;
+                    lock (LogLock) all = System.IO.File.ReadAllLines(LogPath);
+                    foreach (var l in all.Skip(Math.Max(0, all.Length - lines))) sb.AppendLine(l);
+                }
+            }
+            catch (Exception ex) { sb.AppendLine(ex.Message); }
+            return sb.ToString();
+        }
 
         /// <summary>Chiude il collegamento con la radio senza chiudere il programma (tasto Scollega).</summary>
         public void Disconnect()
@@ -188,18 +351,36 @@ namespace HfSunSdr.App
             Tci = null;
             Skimmer = null;
             t?.Dispose();
-            LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} Radio scollegata", $"{DateTime.Now:HH:mm:ss} Radio disconnected"));
+            LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} Radio scollegata", $"{DateTime.Now:HH:mm:ss} Radio disconnected", $"{DateTime.Now:HH:mm:ss} Radio desconectada", $"{DateTime.Now:HH:mm:ss} Radio déconnectée", $"{DateTime.Now:HH:mm:ss} Трансивер отключён", $"{DateTime.Now:HH:mm:ss} Funkgerät getrennt"));
         }
+
+        /// <summary>IC-7610/IC-7760 su Windows senza il driver IQ di Icom (argomento: il modello).</summary>
+        public event Action<string>? IcomDriverMissing;
 
         public void Connect()
         {
             Tci?.Dispose();
             HfSunSdr.Brand.Flex = Settings.IsFlex;
-            IRadio t = Settings.IsFlex
+            HfSunSdr.Brand.Icom = Settings.IsIcom;
+            HfSunSdr.Brand.Thetis = Settings.IsThetis;
+            HfSunSdr.Brand.OtherTci = Settings.IsOtherTci;
+            HfSunSdr.Brand.Yaesu = Settings.IsFtdx10 || Settings.IsFt991;
+            HfSunSdr.Brand.Rigctld = Settings.IsFt991 && Settings.Ft991Link == 1;
+            if (Settings.IsFt991) HfSunSdr.Brand.YaesuModel = HfSunSdr.Brand.Rigctld ? "FT-991A (rigctld)" : "FT-991A";
+            IRadio t = Settings.IsFt991
+                ? Ft991Radio()
+                : Settings.IsFtdx10
+                ? new HfSunSdr.Yaesu.YaesuClient(Settings.YaesuCatPort, Settings.YaesuBaud, Settings.YaesuKeyPort, Settings.YaesuKeyRts,
+                    () => new SoundInSource(l => { LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}"); LogToFile(l); }, Settings.AudioDevice),
+                    (HfSunSdr.Yaesu.PttMode)Math.Clamp(Settings.YaesuPtt, 0, 3)) { KeyerMemory = Settings.YaesuKeyerMemory }
+                : Settings.IsIcom
+                ? new IcomClient(Settings.IcomPort, Settings.IsIc7300) { AudioDevice = Settings.AudioDevice, IqWanted = SkimmerOn ? Settings.IqRate : 0 }
+                : Settings.IsFlex
                 ? new HfSunSdr.Flex.FlexClient(Settings.FlexHost, Settings.FlexPort, Settings.FlexSlice, Settings.DaxChannel) { IqWanted = SkimmerOn ? Settings.IqRate : 0 }
                 : new TciClient(Settings.TciHost, Settings.TciPort, Settings.Receiver) { AudioWanted = true, IqWanted = SkimmerOn ? Settings.IqRate : 0 };
             t.Log += l => { LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}"); LogToFile(l); };
             if (t is HfSunSdr.Flex.FlexClient fc) fc.Trace += LogToFile;
+            if (t is IcomClient ic) { ic.Trace += LogToFile; ic.IqDriverMissing += m => IcomDriverMissing?.Invoke(m); }
             t.RxAudio += (x, n, r) => Receiver.Process(x, n, r);
             t.IqData += OnIq;
             t.CwMonitor += c => TxEcho.Enqueue(c);
@@ -208,15 +389,62 @@ namespace HfSunSdr.App
             t.Start();
         }
 
+        /// <summary>
+        /// Yaesu FT-991A (dalla FT-991A Edition di DA6NEL): CAT diretto o Hamlib rigctld, audio dal «USB Audio CODEC»
+        /// (anche per lo skimmer, largo come il filtro) e CW con il keyer della radio, DTR/RTS o come tono audio.
+        /// Porta vuota: la prima «Enhanced COM Port» (CAT) o «Standard COM Port» (DTR/RTS) del cavo USB.
+        /// </summary>
+        private HfSunSdr.Yaesu.ClassicRadio Ft991Radio()
+        {
+            var keying = (HfSunSdr.Yaesu.YaesuKeying)Math.Clamp(Settings.Ft991Keying, 0, 3);
+            string cat = Settings.Ft991CatPort ?? "", key = Settings.Ft991KeyPort ?? "";
+            if (string.IsNullOrWhiteSpace(cat) || (keying is HfSunSdr.Yaesu.YaesuKeying.Dtr or HfSunSdr.Yaesu.YaesuKeying.Rts && string.IsNullOrWhiteSpace(key)))
+            {
+                try
+                {
+                    var ports = HfSunSdr.Yaesu.ComPorts.List();
+                    if (string.IsNullOrWhiteSpace(cat)) cat = ports.Find(p => p.IsEnhanced)?.Port ?? (ports.Count > 0 ? ports[0].Port : "");
+                    if (string.IsNullOrWhiteSpace(key)) key = ports.Find(p => p.IsStandard)?.Port ?? "";
+                }
+                catch { }
+            }
+            HfSunSdr.Yaesu.ClassicRadio y = Settings.Ft991Link == 1
+                ? new HfSunSdr.Yaesu.RigctldClient(Settings.RigctldHost, Settings.RigctldPort, keying, key, Settings.Ft991Audio, Settings.Ft991CwDirectFreq)
+                : new HfSunSdr.Yaesu.Ft991Client(cat, Settings.Ft991Baud, keying, key, Settings.Ft991Audio, Settings.Ft991Memory, Settings.Ft991CwDirectFreq);
+            y.IqWanted = SkimmerOn ? Settings.IqRate : 0;
+            y.AutoCw = Math.Clamp(Settings.Ft991AutoCw, 0, 2);
+            y.AudioOutDevice = Settings.Ft991AudioOut ?? "";
+            y.ToneLevel = Math.Clamp(Settings.Ft991ToneLevel, 1, 100) / 100.0;
+            y.EdgeMs = Math.Clamp(Settings.Ft991EdgeMs, 1, 20);
+            y.Trace += LogToFile;
+            return y;
+        }
+
+        private volatile bool _lastSkimmerSub;
+        public bool SkimmerSubIq => _lastSkimmerSub;
+
         private void OnIq(float[] iq, int pairs, int rate, long center)
         {
             if (!SkimmerOn) return;
+            if (Detailed) { System.Threading.Interlocked.Add(ref _iqPairs, pairs); System.Threading.Interlocked.Increment(ref _iqBlocks); _iqRate = rate; _iqCenter = center; }
+            bool sub = Tci is IcomClient icom && icom.SubIqActive;
+
+            if (_lastSkimmerSub != sub)
+            {
+                Skimmer = null;
+                LastSkimmerRow = null;
+                while (Reports.TryDequeue(out _)) { }
+                _lastSkimmerSub = sub;
+            }
+
             var sk = Skimmer;
             if (sk == null || sk.SampleRate != rate)
             {
                 sk = new Skimmer(rate) { CenterHz = center, DetectDb = Settings.SkimmerDetectDb, Mirror = Settings.SkimmerMirror, DeepModel = Settings.UseDeep ? Model : null, MaxDeepChannels = Settings.SkimmerDeepChannels };
+                // IC-7610: l'IQ ridotto da 1,92 MHz cala negli ultimi kHz dei bordi; lì non si cercano segnali
+                if (Tci is IcomClient { Ic7300: false }) sk.EdgeFraction = 0.10;
                 sk.SpectrumRow += r => LastSkimmerRow = (float[])r.Clone();
-                sk.Report599 += (ch, _) => Reports.Enqueue((ch.FrequencyHz, Morse.Callsign.Find(ch.Text) ?? ""));
+                sk.Report599 += (ch, _) => Reports.Enqueue((ch.FrequencyHz, (HfSunSdr.Brand.NewEngine ? CallOf(ch, ch.Text) : Morse.Callsign.Find(ch.Text)) ?? ""));
                 Skimmer = sk;
             }
             if (sk.CenterHz != center) { sk.Clear(); sk.SetCenter(center); }
@@ -234,7 +462,7 @@ namespace HfSunSdr.App
             if (t != null && t.Ready && t.IsCw && t.CwPitchHz is >= 200 and <= 1500)
             {
                 // SmartSDR dice il pitch CW (transmit pitch=)
-                source = Lang.T($"pitch CW di {t.LinkName}", $"{t.LinkName} CW pitch");
+                source = Lang.T($"pitch CW di {t.LinkName}", $"{t.LinkName} CW pitch", $"tono CW de {t.LinkName}", $"tonalité CW de {t.LinkName}", $"тон CW {t.LinkName}", $"CW-Tonhöhe von {t.LinkName}");
                 return t.CwPitchHz;
             }
             if (t != null && t.Ready && t.RxFilterKnown && t.IsCw && t is TciClient)
@@ -243,11 +471,11 @@ namespace HfSunSdr.App
                 if ((lo > 0 && hi > 0) || (lo < 0 && hi < 0))
                 {
                     double c = Math.Abs((lo + hi) / 2.0);
-                    if (c >= 200 && c <= 1500) { source = Lang.T($"filtro di {HfSunSdr.Brand.RadioApp}", $"{HfSunSdr.Brand.RadioApp} filter"); return Math.Round(c); }
+                    if (c >= 200 && c <= 1500) { source = Lang.T($"filtro di {HfSunSdr.Brand.RadioApp}", $"{HfSunSdr.Brand.RadioApp} filter", $"filtro de {HfSunSdr.Brand.RadioApp}", $"filtre de {HfSunSdr.Brand.RadioApp}", $"фильтр {HfSunSdr.Brand.RadioApp}", $"Filter von {HfSunSdr.Brand.RadioApp}"); return Math.Round(c); }
                 }
             }
             double p = Receiver.Passband.CenterHz;
-            if (!double.IsNaN(p) && p >= 200 && p <= 1500) { source = Lang.T("centro del filtro nell'audio", "filter centre in the audio"); return p; }
+            if (!double.IsNaN(p) && p >= 200 && p <= 1500) { source = Lang.T("centro del filtro nell'audio", "filter centre in the audio", "centro del filtro en el audio", "centre du filtre dans l'audio", "центр фильтра в звуке", "Filtermitte im Audio"); return p; }
             return null;
         }
 
@@ -259,8 +487,7 @@ namespace HfSunSdr.App
             else { await Tci.StopIqAsync(); Skimmer = null; }
         }
 
-#if MB1
-        /// <summary>SunKeyMB1: porta CAT Kenwood aperta (null se spenta o non aperta).</summary>
+        /// <summary>Radio MB1: porta CAT Kenwood aperta (null se spenta o non aperta).</summary>
         public CatSerial? Cat { get; private set; }
         public string CatError { get; private set; } = "";
 
@@ -270,28 +497,27 @@ namespace HfSunSdr.App
             Cat?.Dispose();
             Cat = null;
             CatError = "";
-            if (!Settings.CatEnabled) return;
+            if (!Settings.CatActive) return;
             try
             {
                 var c = new CatSerial(new Cat.TciCatRig(() => Tci), Settings.CatPort, Settings.CatBaud, Settings.CatId, Settings.CatAutoSend);
                 c.Log += l => LogLines.Enqueue($"{DateTime.Now:HH:mm:ss} {l}");
                 Cat = c;
-                LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} CAT Kenwood su {c.PortName} a {c.Baud} baud", $"{DateTime.Now:HH:mm:ss} Kenwood CAT on {c.PortName} at {c.Baud} baud"));
+                LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} CAT Kenwood su {c.PortName} a {c.Baud} baud", $"{DateTime.Now:HH:mm:ss} Kenwood CAT on {c.PortName} at {c.Baud} baud", $"{DateTime.Now:HH:mm:ss} CAT Kenwood en {c.PortName} a {c.Baud} baudios", $"{DateTime.Now:HH:mm:ss} CAT Kenwood sur {c.PortName} à {c.Baud} bauds", $"{DateTime.Now:HH:mm:ss} CAT Kenwood на {c.PortName}, {c.Baud} бод", $"{DateTime.Now:HH:mm:ss} Kenwood-CAT auf {c.PortName} mit {c.Baud} Baud"));
             }
             catch (Exception ex)
             {
                 CatError = ex.Message;
-                LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} CAT: non riesco ad aprire {Settings.CatPort} ({ex.Message})", $"{DateTime.Now:HH:mm:ss} CAT: cannot open {Settings.CatPort} ({ex.Message})"));
+                LogLines.Enqueue(Lang.T($"{DateTime.Now:HH:mm:ss} CAT: non riesco ad aprire {Settings.CatPort} ({ex.Message})", $"{DateTime.Now:HH:mm:ss} CAT: cannot open {Settings.CatPort} ({ex.Message})", $"{DateTime.Now:HH:mm:ss} CAT: no puedo abrir {Settings.CatPort} ({ex.Message})", $"{DateTime.Now:HH:mm:ss} CAT : impossible d'ouvrir {Settings.CatPort} ({ex.Message})", $"{DateTime.Now:HH:mm:ss} CAT: не удаётся открыть {Settings.CatPort} ({ex.Message})", $"{DateTime.Now:HH:mm:ss} CAT: kann {Settings.CatPort} nicht öffnen ({ex.Message})"));
             }
         }
-#endif
 
         public void Dispose()
         {
+            _detailTimer.Dispose();
+            LogDetail("CHIUSURA del programma");
             Tci?.Dispose(); SpotServer?.Dispose(); Cluster?.Dispose();
-#if MB1
             Cat?.Dispose();
-#endif
         }
     }
 }

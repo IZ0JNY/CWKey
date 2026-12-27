@@ -1,15 +1,29 @@
 // node tools/manual/shoot.js [it|en] [mb1] : salva le illustrazioni di figures.html in docs/manual/<lingua>/
-// (con mb1: nomi e file di SunKeyMB1, in docs/manual/mb1/<lingua>/, senza le figure del Flex)
+// (con mb1: nomi e file di CWKeyMB1, in docs/manual/mb1/<lingua>/, senza le figure del Flex)
 const { chromium } = require('playwright');
 const path = require('path');
 const EN = {
+  '← radio: slice B di trasmissione (split)': '← radio: transmit slice B (split)',
+  'o IC-7760': 'or IC-7760', 'CW · BK-IN SEMI o FULL': 'CW · BK-IN SEMI or FULL', 'Porta USB: Automatica': 'USB port: Automatic',
+  'nessun HDSDR, nessun cavo audio': 'no HDSDR, no audio cables', 'Cavo USB · CI-V': 'USB cable · CI-V', 'Cavo USB 3.0 · IQ 1,92 MHz': 'USB 3.0 cable · IQ 1.92 MHz',
+  'Dove vanno i cavi': 'Where the cables go', 'CI-V: presa [USB 1] sul retro': 'CI-V: [USB 1] socket on the back',
+  'IQ: presa [USB 2] sul retro (cavo USB 3.0)': 'IQ: [USB 2] socket on the back (USB 3.0 cable)', 'CI-V: presa [USB B] del controller': 'CI-V: controller [USB B] socket',
+  'IQ: presa [USB] del deck RF (cavo USB 3.0)': 'IQ: RF deck [USB] socket (USB 3.0 cable)', 'IQ su una porta USB 3.0 del PC, senza hub.': 'IQ on a USB 3.0 PC port, no hub.',
+  'Driver: USB Driver + USB I/Q Package di Icom.': 'Drivers: Icom USB Driver + USB I/Q Package.', 'Cosa passa': 'What goes through',
+  'CI-V → CWKey: frequenza, modo, split, pitch, WPM': 'CI-V → CWKey: frequency, mode, split, pitch, WPM',
+  'CI-V ← radio: macro CW con il keyer della radio': 'CI-V ← radio: CW macros with the radio keyer',
+  'CI-V ← radio: VFO B e SPLIT (XIT, Pile Up)': 'CI-V ← radio: VFO B and SPLIT (XIT, Pile Up)',
+  'IQ → CWKey: audio del decodificatore': 'IQ → CWKey: decoder audio', 'IQ → CWKey: skimmer a 48, 96 o 192 kHz': 'IQ → CWKey: skimmer at 48, 96 or 192 kHz',
+  'centrato sulla frequenza del ricevitore Main': 'centred on the Main receiver frequency',
+  'Senza il cavo IQ: macro e frequenza sì,': 'Without the IQ cable: macros and frequency yes,',
+  'decodifica e skimmer no. Chiudi HDSDR.': 'decoding and skimmer no. Close HDSDR.',
   'Radio SunSDR / MB1': 'SunSDR / MB1 radio', 'rete / USB': 'network / USB', 'Server TCI, porta 40001': 'TCI server, port 40001',
   ': un solo collegamento, nessun cavo audio': ': one link, no audio cables',
   '→ CWKey: audio RX, flusso IQ, frequenza, modo, pitch': '→ CWKey: RX audio, IQ stream, frequency, mode, pitch',
   '← ExpertSDR3: CW da trasmettere, split, spot sul panorama': '← ExpertSDR3: CW to send, split, spots on the panorama',
   'decodifica · skimmer': 'decoder · skimmer', 'connessione JT_MESSAGE': 'JT_MESSAGE connection', '(la stessa di JTDX)': '(the same as JTDX)',
   'UDP 2237 · nominativo e QSO': 'UDP 2237 · callsign and QSO', 'telnet 7373 · spot cluster': 'telnet 7373 · cluster spots',
-  'Spot dello skimmer: telnet://localhost:7300': 'Skimmer spots: telnet://localhost:7300', 'per N1MM+, Log4OM e altri programmi': 'for N1MM+, Log4OM and other programs',
+  'Spot dello skimmer: telnet://localhost:7300': 'Skimmer spots: telnet://localhost:7300', 'per Log4OM e altri programmi': 'for Log4OM and other programs',
   'Documenti\\CWKey': 'Documents\\CWKey', 'immagine simulata': 'simulated image',
   '◐ trasparenza': '◐ transparency', '📌 sempre sopra': '📌 always on top', 'il testo resta pieno': 'text stays solid',
   'Clic: acceso / spento': 'Click: on / off', 'Rotella: ±10 Hz · Maiusc + rotella: ±1 Hz': 'Wheel: ±10 Hz · Shift + wheel: ±1 Hz',
@@ -56,20 +70,21 @@ const EN = {
   '› Sfoglia › CWKey.exe › Aggiungi': '› Browse › CWKey.exe › Add', 'Spunta Privata': 'Tick Private', 'e Pubblica': 'and Public', 'OK, poi riavvia CWKey': 'OK, then restart CWKey',
 };
 (async () => {
-  const lang = process.argv[2] === 'en' ? 'en' : 'it';
+  const lang = ['en', 'es', 'fr', 'de', 'ru'].includes(process.argv[2]) ? process.argv[2] : 'it';
+  const MAP = lang === 'en' ? EN : lang === 'it' ? null : require('./figures-i18n.json')[lang];
   const b = await chromium.launch();
   const p = await b.newPage({ deviceScaleFactor: 2, viewport: { width: 1000, height: 800 } });
   await p.goto('file://' + path.resolve(__dirname, 'figures.html'), { waitUntil: 'load' });
-  if (lang === 'en') {
-    const missing = await p.evaluate(async (map) => {
-      for (const img of document.images) img.src = img.src.replace('/manual/it/', '/manual/en/');
+  if (MAP) {
+    const missing = await p.evaluate(async ([map, lang]) => {
+      for (const img of document.images) img.src = img.src.replace('/manual/it/', '/manual/' + lang + '/');
       for (const e of document.querySelectorAll('.sh')) e.style.left = (parseFloat(e.style.left) + 13) + 'px';
       for (const e of document.querySelectorAll('[data-enw]')) e.style.width = e.dataset.enw + 'px';
       await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
       const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; const miss = [];
       while (n = w.nextNode()) { const s = n.nodeValue.trim(); if (!s) continue; if (map[s] !== undefined) n.nodeValue = n.nodeValue.replace(s, map[s]); else if (/[àèéìòù]|\b(il|la|di|che|del|della|sul|sulla)\b/.test(s)) miss.push(s); }
       return miss;
-    }, EN);
+    }, [MAP, lang]);
     if (missing.length) console.log('senza traduzione:', missing);
   }
   const mb1 = process.argv[3] === 'mb1';
@@ -77,12 +92,12 @@ const EN = {
     await p.evaluate((lang) => {
       const u = document.getElementById('ill-update');
       const files = u.querySelector('g[font-size="11"]');
-      files.innerHTML = '<text x="660" y="112">📦 SunKeyMB1-Setup.exe</text><text x="660" y="132">📄 SunKeyMB1-' + (lang === 'en' ? 'Manual' : 'Manuale') + '.pdf</text>';
+      files.innerHTML = '<text x="660" y="112">📦 CWKeyMB1-Setup.exe</text><text x="660" y="132">📄 CWKeyMB1-' + (lang === 'en' ? 'Manual' : 'Manuale') + '.pdf</text>';
       for (const e of u.querySelectorAll('rect[fill="#2f9e44"], rect[fill="#2f9e44"] + text')) e.remove();
       const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
       while (n = w.nextNode()) {
-        n.nodeValue = n.nodeValue.replace('scegli il file per il tuo sistema.', 'scarica SunKeyMB1-Setup.exe.').replace('pick the file for your system.', 'download SunKeyMB1-Setup.exe.')
-          .replace(/CWKey/g, 'SunKeyMB1').replace(/cwkey/g, 'sunkeymb1');
+        n.nodeValue = n.nodeValue.replace('scegli il file per il tuo sistema.', 'scarica CWKeyMB1-Setup.exe.').replace('pick the file for your system.', 'download CWKeyMB1-Setup.exe.')
+          .replace(/CWKey/g, 'CWKeyMB1').replace(/cwkey/g, 'cwkeymb1');
       }
     }, lang);
   }

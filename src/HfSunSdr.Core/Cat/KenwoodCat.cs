@@ -146,11 +146,15 @@ namespace HfSunSdr.Cat
             return "?;";
         }
 
+        /// <summary>Frequenza su cui si trasmette: VFO B con lo split acceso (anche l'XIT di CWKey è uno split), altrimenti VFO A.</summary>
+        public long TxFreq => _rig.Split && _rig.FreqB > 0 ? _rig.FreqB : _rig.FreqA;
+
         /// <summary>Risposta a «IF;» del TS-2000 (38 caratteri con il «;»).</summary>
         public string Info()
         {
             var sb = new StringBuilder("IF", 40);
-            sb.Append(F11(_rig.FreqA));            // P1 frequenza
+            // P1: la frequenza di TRASMISSIONE, quella che serve all'ampli (Ivan): con split o XIT è il VFO B
+            sb.Append(F11(TxFreq));
             sb.Append("     ");                     // P2 passo
             sb.Append("+0000");                     // P3 RIT/XIT
             sb.Append('0').Append('0');             // P4 RIT, P5 XIT

@@ -27,7 +27,9 @@ namespace HfSunSdr.App
     {
         public const double MinHz = 200, MaxHz = 1400;
         private const int Cap = 1000;              // colonne tenute (circa 21 s)
-        private const double LabelH = 20;
+        /// <summary>Ingrandimento di lettere e nominativi (1 = normale; «Testo grande» in ⚙ lo alza).</summary>
+        public double TextScale { get; set; } = 1;
+        private double LabelH => Math.Round(20 * TextScale);
         private readonly int _b0 = (int)(MinHz / Spectrum.BinHz), _b1 = (int)(MaxHz / Spectrum.BinHz);
         private int Bins => _b1 - _b0;
         private readonly float[] _db;              // colonna per colonna: [col * Bins + bin], dB sopra il rumore
@@ -46,7 +48,7 @@ namespace HfSunSdr.App
         private static int[] BuildGamma()
         {
             var g = new int[256];
-            for (int i = 0; i < 256; i++) g[i] = (int)Math.Round(255 * Math.Pow(i / 255.0, 1.4));
+            for (int i = 0; i < 256; i++) g[i] = (int)Math.Round(255 * Math.Pow(i / 255.0, 1.7));
             return g;
         }
         private readonly List<(string text, double t)> _chars = new();
@@ -56,6 +58,8 @@ namespace HfSunSdr.App
         /// <summary>Nominativi da scrivere sulla cascata alla loro frequenza audio: decodificati (verdi) o dal cluster (azzurri).</summary>
         public List<(double hz, string call, bool cluster)> Labels { get; } = new();
         private static readonly IBrush DecodedBrush = new SolidColorBrush(Color.FromRgb(120, 255, 140));
+        /// <summary>Colore di un nominativo decodificato secondo il proprio log (nuovo / altra banda / doppio); null = verde di sempre.</summary>
+        public Func<string, IBrush?>? CallColor { get; set; }
         private static readonly IBrush ClusterBrush = new SolidColorBrush(Color.FromRgb(90, 210, 255));
         public double DecodeHz { get; set; } = 600;
         /// <summary>Intensità 0…100 (Ctrl + rotella): vale subito anche per la cascata già disegnata.</summary>
@@ -166,13 +170,24 @@ namespace HfSunSdr.App
                     for (int i = 0; i < 256; i++) lut[i] = _palette[_gamma[i] * cap / 255];
                     _lutCap = cap;
                 }
+                // immagine meno sgranata: ogni punto è la media pesata (1-2-1) con i vicini in tempo e frequenza;
+                // il rumore a puntini si spiana, i segni del CW restano netti
                 for (int y = 0; y < Bins; y++)
                 {
                     int k = Bins - 1 - y;
+                    int k0 = Math.Max(0, k - 1), k2 = Math.Min(Bins - 1, k + 1);
                     for (int x = 0; x < cols; x++)
                     {
                         int c = (_head - cols + x + Cap) % Cap;
-                        float v = (_db[c * Bins + k] - offset) * scale;
+                        int cp = x > 0 ? (c - 1 + Cap) % Cap : c, cn = x < cols - 1 ? (c + 1) % Cap : c;
+                        float s0 = _db[cp * Bins + k0] + 2 * _db[cp * Bins + k] + _db[cp * Bins + k2];
+                        float s1 = _db[c * Bins + k0] + 2 * _db[c * Bins + k] + _db[c * Bins + k2];
+                        float s2 = _db[cn * Bins + k0] + 2 * _db[cn * Bins + k] + _db[cn * Bins + k2];
+                        float m = (s0 + 2 * s1 + s2) / 16f;
+                        // il rumore si spiana con la media, il segnale resta nitido: sopra la soglia si usa il valore vero
+                        float raw = _db[c * Bins + k];
+                        float val = m - offset > range * 0.3f ? Math.Max(raw, m) : m;
+                        float v = (val - offset) * scale;
                         _line[x] = lut[v <= 0 ? 0 : v >= 255 ? 255 : (int)v];
                     }
                     Marshal.Copy(_line, 0, fb.Address + y * fb.RowBytes, cols);
@@ -204,18 +219,19 @@ namespace HfSunSdr.App
                 var shade = new SolidColorBrush(Color.FromArgb(170, 0, 0, 0));
                 foreach (bool cl in new[] { true, false })
                 {
-                    double lastY = double.NegativeInfinity, colRight = cl ? w - 2 : w - 78;
+                    double lastY = double.NegativeInfinity, colRight = cl ? w - 2 : w - 78 * TextScale;
                     foreach (var (hz, call, isCl) in Labels.Where(l => l.cluster == cl).OrderByDescending(l => l.hz))
                     {
                         if (hz < MinHz || hz > MaxHz) continue;
                         double y = Y(hz, h);
-                        var ft = new FormattedText((cl ? "◆" : "") + call, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, small, 10, cl ? ClusterBrush : DecodedBrush);
+                        var brush = cl ? ClusterBrush : CallColor?.Invoke(call) ?? DecodedBrush;
+                        var ft = new FormattedText((cl ? "◆" : "") + call, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, small, 10 * TextScale, brush);
                         double ty = Math.Max(y - ft.Height / 2, lastY + ft.Height - 1);   // non si sovrappongono
                         if (ty + ft.Height > h) continue;
                         double x = colRight - ft.Width;
                         ctx.FillRectangle(shade, new Rect(x - 1, ty, ft.Width + 2, ft.Height));
                         ctx.DrawText(ft, new Point(x, ty));
-                        ctx.DrawLine(new Pen(cl ? ClusterBrush : DecodedBrush, 1), new Point(x - 6, y), new Point(x - 1, y));
+                        ctx.DrawLine(new Pen(brush, 1), new Point(x - 6, y), new Point(x - 1, y));
                         lastY = ty;
                     }
                 }
@@ -232,7 +248,7 @@ namespace HfSunSdr.App
                 {
                     if (t < t0) continue;
                     double x = (t - t0) / Seconds * w;
-                    var ft = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, bold, 14, b);
+                    var ft = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, bold, 14 * TextScale, b);
                     ctx.DrawText(ft, new Point(Math.Clamp(x - ft.Width / 2, 0, w - ft.Width), h + (LabelH - ft.Height) / 2));
                 }
             }
@@ -241,7 +257,7 @@ namespace HfSunSdr.App
             _pending.RemoveAll(p => p.t <= lastFinal);
             Letters(_pending, grey);
             // velocità e intensità
-            var info = new FormattedText(Lang.T($"{Seconds:0} s  bianco {White:0}%", $"{Seconds:0} s  white {White:0}%"), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, tf, 9, mut);
+            var info = new FormattedText(Lang.T($"{Seconds:0} s  bianco {White:0}%", $"{Seconds:0} s  white {White:0}%", $"{Seconds:0} s  blanco {White:0}%", $"{Seconds:0} s  blanc {White:0}%", $"{Seconds:0} с  белый {White:0}%", $"{Seconds:0} s  Weiß {White:0}%"), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, tf, 9, mut);
             ctx.DrawText(info, new Point(w - info.Width - 3, 2));
         }
 

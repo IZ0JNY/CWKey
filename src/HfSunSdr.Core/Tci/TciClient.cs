@@ -16,7 +16,8 @@ namespace HfSunSdr.Tci
 {
     /// <summary>
     /// Client TCI (Expert Electronics, specifica «TCI Protocol 2.1»: https://github.com/ExpertSDR3/TCI).
-    /// WebSocket in chiaro verso ExpertSDR3 (di solito ws://127.0.0.1:40001), comandi testuali «nome:argomenti;»
+    /// WebSocket in chiaro verso ExpertSDR3 (di solito ws://127.0.0.1:40001), Thetis (ws://127.0.0.1:50001, dalla 2.10.3.13
+    /// con audio, IQ e macro CW: Hermes Lite 2, ANAN, Red Pitaya) o un altro server TCI, comandi testuali «nome:argomenti;»
     /// e flussi binari con intestazione di 64 byte. Tiene lo stato del ricevitore 0 (frequenza, modo, TX,
     /// velocità CW, livello del segnale), riceve l'audio di ricezione e manda il testo CW al keyer della radio.
     /// Si ricollega da solo quando il collegamento cade.
@@ -31,6 +32,8 @@ namespace HfSunSdr.Tci
         private ClientWebSocket? _ws;
         private string _lastError = "";
         private Task? _loop;
+        private long _audioBlocks, _iqBlocks;
+        private bool _iqCenterWarned;
 
         /// <summary>Frequenza di campionamento chiesta per l'audio (la specifica ammette 8, 12, 24 e 48 kHz).</summary>
         public int RequestedAudioRate { get; set; } = 8000;
@@ -70,7 +73,7 @@ namespace HfSunSdr.Tci
 
         // ================================================================ stato
 
-        public string Status { get; private set; } = Lang.T("TCI non collegato", "TCI not connected");
+        public string Status { get; private set; } = Lang.T("TCI non collegato", "TCI not connected", "TCI no conectado", "TCI non connecté", "TCI не подключён", "TCI nicht verbunden");
         public bool Connected { get; private set; }
         /// <summary>ExpertSDR3 ha mandato tutti i comandi di inizializzazione («ready»).</summary>
         public bool Ready { get; private set; }
@@ -87,6 +90,8 @@ namespace HfSunSdr.Tci
         public int AudioRate { get; private set; }
         /// <summary>Centro del panorama (DDS) del ricevitore: è il centro del flusso IQ.</summary>
         public long DdsHz { get; private set; }
+        /// <summary>Centro del flusso IQ: il DDS o, se il server non lo manda, la frequenza del VFO A.</summary>
+        public long IqCenterHz => DdsHz > 0 ? DdsHz : FreqA;
         /// <summary>Frequenza di campionamento chiesta per il flusso IQ dello skimmer (0 = spento).</summary>
         public int IqWanted { get; set; }
         public int IqRate { get; private set; }
@@ -121,7 +126,7 @@ namespace HfSunSdr.Tci
                 var ws = new ClientWebSocket();
                 try
                 {
-                    Status = Lang.T($"TCI {Endpoint}: collegamento in corso", $"TCI {Endpoint}: connecting");
+                    Status = Lang.T($"TCI {Endpoint}: collegamento in corso", $"TCI {Endpoint}: connecting", $"TCI {Endpoint}: conectando", $"TCI {Endpoint} : connexion en cours", $"TCI {Endpoint}: подключение", $"TCI {Endpoint}: verbinde");
                     Changed();
                     using (var t = CancellationTokenSource.CreateLinkedTokenSource(ct))
                     {
@@ -132,16 +137,18 @@ namespace HfSunSdr.Tci
                     Connected = true;
                     Ready = false;
                     _lastError = "";
-                    Status = Lang.T($"TCI {Endpoint} collegato, attendo lo stato della radio", $"TCI {Endpoint} connected, waiting for the radio state");
-                    Write(Lang.T($"TCI collegato a {Endpoint}", $"TCI connected to {Endpoint}"));
+                    Status = Lang.T($"TCI {Endpoint} collegato, attendo lo stato della radio", $"TCI {Endpoint} connected, waiting for the radio state", $"TCI {Endpoint} conectado, esperando el estado de la radio", $"TCI {Endpoint} connecté, en attente de l'état de la radio", $"TCI {Endpoint} подключён, ожидание состояния трансивера", $"TCI {Endpoint} verbunden, warte auf den Status des Funkgeräts");
+                    Write(Lang.T($"TCI collegato a {Endpoint}", $"TCI connected to {Endpoint}", $"TCI conectado a {Endpoint}", $"TCI connecté à {Endpoint}", $"TCI подключён к {Endpoint}", $"TCI verbunden mit {Endpoint}"));
                     Changed();
+                    _audioBlocks = 0; _iqBlocks = 0; _iqCenterWarned = false;
+                    _ = WatchdogAsync(ws, ct);
                     await ReceiveLoopAsync(ws, ct);
-                    if (!ct.IsCancellationRequested) Write(Lang.T($"TCI {Endpoint}: ExpertSDR ha chiuso il collegamento", $"TCI {Endpoint}: ExpertSDR closed the connection"));
+                    if (!ct.IsCancellationRequested) Write(Lang.T($"TCI {Endpoint}: {Brand.RadioApp} ha chiuso il collegamento", $"TCI {Endpoint}: {Brand.RadioApp} closed the connection", $"TCI {Endpoint}: {Brand.RadioApp} cerró la conexión", $"TCI {Endpoint} : {Brand.RadioApp} a fermé la connexion", $"TCI {Endpoint}: {Brand.RadioApp} закрыл соединение", $"TCI {Endpoint}: {Brand.RadioApp} hat die Verbindung geschlossen"));
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
                 {
                     string msg = ex.InnerException?.Message ?? ex.Message;
-                    Status = Lang.T($"TCI {Endpoint} non raggiungibile: {msg}", $"TCI {Endpoint} not reachable: {msg}");
+                    Status = Lang.T($"TCI {Endpoint} non raggiungibile: {msg}", $"TCI {Endpoint} not reachable: {msg}", $"TCI {Endpoint} no accesible: {msg}", $"TCI {Endpoint} injoignable : {msg}", $"TCI {Endpoint} недоступен: {msg}", $"TCI {Endpoint} nicht erreichbar: {msg}");
                     if (msg != _lastError) { _lastError = msg; Write(Status); }
                 }
                 catch { }
@@ -153,6 +160,54 @@ namespace HfSunSdr.Tci
                 ws.Dispose();
                 try { await Task.Delay(3000, ct); } catch { break; }
             }
+        }
+
+        /// <summary>
+        /// Controlli dopo il collegamento. Alcuni server TCI (versioni di Thetis, deskHPSDR…) non mandano «ready;»:
+        /// se dopo 4 s la frequenza è nota si parte lo stesso. Poi, se audio o IQ non arrivano, un consiglio nel registro.
+        /// </summary>
+        private async Task WatchdogAsync(ClientWebSocket ws, CancellationToken ct)
+        {
+            try
+            {
+                await Task.Delay(4000, ct);
+                if (ws != _ws || ws.State != WebSocketState.Open) return;
+                if (!Ready && FreqA > 0)
+                {
+                    string app = Brand.RadioApp;
+                    Write(Lang.T($"TCI {Endpoint}: {app} non ha mandato «ready»: parto con lo stato ricevuto",
+                                 $"TCI {Endpoint}: {app} did not send \"ready\": starting with the state received",
+                                 $"TCI {Endpoint}: {app} no envió «ready»: empiezo con el estado recibido",
+                                 $"TCI {Endpoint} : {app} n'a pas envoyé « ready » : je démarre avec l'état reçu",
+                                 $"TCI {Endpoint}: {app} не прислал «ready»: начинаю с полученным состоянием",
+                                 $"TCI {Endpoint}: {app} hat kein „ready“ gesendet: starte mit dem empfangenen Zustand"));
+                    OnText("ready;");
+                }
+                await Task.Delay(6000, ct);
+                if (ws != _ws || ws.State != WebSocketState.Open || !Ready) return;
+                if (AudioWanted && Interlocked.Read(ref _audioBlocks) == 0)
+                    Write(Brand.Thetis
+                        ? Lang.T("TCI: nessun audio da Thetis. Serve Thetis 2.10.3.13 o più recente; in Setup › Network › TCI accendi «emulate ExpertSDR3»",
+                                 "TCI: no audio from Thetis. Thetis 2.10.3.13 or newer is needed; in Setup › Network › TCI turn on \"emulate ExpertSDR3\"",
+                                 "TCI: no llega audio de Thetis. Hace falta Thetis 2.10.3.13 o más reciente; en Setup › Network › TCI activa «emulate ExpertSDR3»",
+                                 "TCI : pas d'audio de Thetis. Il faut Thetis 2.10.3.13 ou plus récent ; dans Setup › Network › TCI activez « emulate ExpertSDR3 »",
+                                 "TCI: нет звука от Thetis. Нужен Thetis 2.10.3.13 или новее; в Setup › Network › TCI включите «emulate ExpertSDR3»",
+                                 "TCI: kein Audio von Thetis. Thetis 2.10.3.13 oder neuer ist nötig; in Setup › Network › TCI „emulate ExpertSDR3“ einschalten")
+                        : Lang.T($"TCI: nessun audio da {Brand.RadioApp}: il server forse non manda l'audio via TCI",
+                                 $"TCI: no audio from {Brand.RadioApp}: the server may not send audio over TCI",
+                                 $"TCI: no llega audio de {Brand.RadioApp}: quizá el servidor no envía audio por TCI",
+                                 $"TCI : pas d'audio de {Brand.RadioApp} : le serveur n'envoie peut-être pas l'audio via TCI",
+                                 $"TCI: нет звука от {Brand.RadioApp}: возможно, сервер не передаёт звук через TCI",
+                                 $"TCI: kein Audio von {Brand.RadioApp}: der Server sendet vielleicht kein Audio über TCI"));
+                if (IqWanted > 0 && Interlocked.Read(ref _iqBlocks) == 0)
+                    Write(Lang.T($"TCI: nessun flusso IQ da {Brand.RadioApp}: lo skimmer resta fermo",
+                                 $"TCI: no IQ stream from {Brand.RadioApp}: the skimmer stays idle",
+                                 $"TCI: no llega flujo IQ de {Brand.RadioApp}: el skimmer queda parado",
+                                 $"TCI : pas de flux IQ de {Brand.RadioApp} : le skimmer reste à l'arrêt",
+                                 $"TCI: нет потока IQ от {Brand.RadioApp}: скиммер простаивает",
+                                 $"TCI: kein IQ-Strom von {Brand.RadioApp}: der Skimmer bleibt untätig"));
+            }
+            catch { }
         }
 
         private async Task ReceiveLoopAsync(ClientWebSocket ws, CancellationToken ct)
@@ -172,7 +227,7 @@ namespace HfSunSdr.Tci
                     if (r.MessageType == WebSocketMessageType.Text) OnText(Encoding.UTF8.GetString(data, 0, len));
                     else OnBinary(data, len);
                 }
-                catch (Exception ex) { Write(Lang.T("TCI messaggio non interpretato: ", "TCI message not understood: ") + ex.Message); }
+                catch (Exception ex) { Write(Lang.T("TCI messaggio non interpretato: ", "TCI message not understood: ", "Mensaje TCI no comprendido: ", "Message TCI non compris : ", "Непонятное сообщение TCI: ", "TCI-Nachricht nicht verstanden: ") + ex.Message); }
                 msg.SetLength(0);
             }
         }
@@ -219,8 +274,8 @@ namespace HfSunSdr.Tci
                     if (!Ready)
                     {
                         Ready = true;
-                        Status = Lang.T($"TCI {Endpoint} · {(Device.Length > 0 ? Device : "radio")} pronta", $"TCI {Endpoint} · {(Device.Length > 0 ? Device : "radio")} ready");
-                        Write(Lang.T($"TCI pronto: {Device} {Protocol}", $"TCI ready: {Device} {Protocol}").Trim());
+                        Status = Lang.T($"TCI {Endpoint} · {(Device.Length > 0 ? Device : "radio")} pronta", $"TCI {Endpoint} · {(Device.Length > 0 ? Device : "radio")} ready", $"TCI {Endpoint} · {(Device.Length > 0 ? Device : "radio")} lista", $"TCI {Endpoint} · {(Device.Length > 0 ? Device : "radio")} prête", $"TCI {Endpoint} · {(Device.Length > 0 ? Device : "радио")} готов", $"TCI {Endpoint} · {(Device.Length > 0 ? Device : "Funkgerät")} bereit");
+                        Write(Lang.T($"TCI pronto: {Device} {Protocol}", $"TCI ready: {Device} {Protocol}", $"TCI listo: {Device} {Protocol}", $"TCI prêt : {Device} {Protocol}", $"TCI готов: {Device} {Protocol}", $"TCI bereit: {Device} {Protocol}").Trim());
                         _ = OnReadyAsync();
                     }
                     return true;
@@ -334,6 +389,8 @@ namespace HfSunSdr.Tci
             finally { _sendLock.Release(); }
         }
 
+        /// <summary>Sposta il centro del panorama di ExpertSDR3 (DDS) e quindi dell'IQ; il VFO non cambia.</summary>
+        public Task<bool> SetDdsAsync(long hz) => hz > 0 ? SendAsync($"dds:{I(_receiver)},{I(hz)};") : Task.FromResult(false);
         public Task<bool> SetFreqAAsync(long hz) { FreqA = hz; return SendAsync($"vfo:{I(_receiver)},0,{I(hz)};"); }
         /// <summary>VFO B: la frequenza di trasmissione in split.</summary>
         public Task<bool> SetFreqBAsync(long hz) { FreqB = hz; return SendAsync($"vfo:{I(_receiver)},1,{I(hz)};"); }
@@ -404,7 +461,7 @@ namespace HfSunSdr.Tci
         {
             string c = EscapeCw(call).Replace(" ", "");
             if (c.Length == 0 || hz <= 0) return Task.FromResult(false);
-            return SendAsync($"spot:{c},CW,{I(hz)},{argb.ToString(CultureInfo.InvariantCulture)},{(text.Length > 0 ? EscapeCw(text) : Brand.Name)};");
+            return SendAsync($"spot:{c},CW,{I(hz)},{argb.ToString(CultureInfo.InvariantCulture)},{(text.Length > 0 ? EscapeCw(text) : Brand.FileName)};");
         }
 
         /// <summary>Testo CW pronto per il TCI: maiuscolo, una riga, caratteri riservati sostituiti.</summary>
@@ -448,6 +505,8 @@ namespace HfSunSdr.Tci
             for (int i = 0; i < frames; i++)
                 mono[i] = ReadSample(d, 64 + i * (int)channels * bps, format);   // canale sinistro
             if (AudioRate != rate) { AudioRate = (int)rate; }
+            if (Interlocked.Increment(ref _audioBlocks) == 1)
+                Write(Lang.T($"TCI: arriva l'audio ({rate} Hz, {channels} can., formato {format})", $"TCI: audio arriving ({rate} Hz, {channels} ch, format {format})", $"TCI: llega audio ({rate} Hz, {channels} can., formato {format})", $"TCI : l'audio arrive ({rate} Hz, {channels} can., format {format})", $"TCI: поступает звук ({rate} Гц, {channels} кан., формат {format})", $"TCI: Audio kommt an ({rate} Hz, {channels} Kan., Format {format})"));
             try { RxAudio?.Invoke(mono, frames, (int)rate); } catch { }
         }
 
@@ -465,7 +524,22 @@ namespace HfSunSdr.Tci
             if (format == 3) Buffer.BlockCopy(d, 64, _iqBuf, 0, pairs * 8);
             else for (int i = 0; i < pairs * 2; i++) _iqBuf[i] = ReadSample(d, 64 + i * bps, format);
             if (IqRate != rate) IqRate = (int)rate;
-            try { IqData?.Invoke(_iqBuf, pairs, (int)rate, DdsHz); } catch { }
+            if (Interlocked.Increment(ref _iqBlocks) == 1)
+                Write(Lang.T($"TCI: arriva il flusso IQ ({rate} Hz, formato {format})", $"TCI: IQ stream arriving ({rate} Hz, format {format})", $"TCI: llega el flujo IQ ({rate} Hz, formato {format})", $"TCI : le flux IQ arrive ({rate} Hz, format {format})", $"TCI: поступает поток IQ ({rate} Гц, формат {format})", $"TCI: IQ-Strom kommt an ({rate} Hz, Format {format})"));
+            long center = IqCenterHz;
+            if (DdsHz <= 0 && !_iqCenterWarned && center > 0)
+            {
+                _iqCenterWarned = true;
+                string app = Brand.RadioApp;
+                Write(Lang.T($"TCI: {app} non dice il centro dell'IQ (DDS): uso la frequenza del VFO",
+                             $"TCI: {app} does not report the IQ centre (DDS): using the VFO frequency",
+                             $"TCI: {app} no indica el centro del IQ (DDS): uso la frecuencia del VFO",
+                             $"TCI : {app} n'indique pas le centre de l'IQ (DDS) : j'utilise la fréquence du VFO",
+                             $"TCI: {app} не сообщает центр IQ (DDS): использую частоту VFO",
+                             $"TCI: {app} meldet die IQ-Mitte (DDS) nicht: ich nutze die VFO-Frequenz"));
+            }
+            if (center <= 0) return;
+            try { IqData?.Invoke(_iqBuf, pairs, (int)rate, center); } catch { }
         }
 
         /// <summary>Costruisce un blocco IQ_STREAM float32 (simulatore e test).</summary>

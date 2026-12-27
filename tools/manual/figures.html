@@ -115,7 +115,7 @@ svg text { font-family: 'DejaVu Sans', Arial, sans-serif; }
   <line x1="390" y1="340" x2="390" y2="372" stroke="#c46a00" stroke-width="3" marker-end="url(#ar)"/>
   <rect x="250" y="376" width="280" height="40" rx="6" fill="#fff4e5" stroke="#c46a00"/>
   <text x="390" y="393" text-anchor="middle" font-size="11.5" fill="#1a1d24">Spot dello skimmer: telnet://localhost:7300</text>
-  <text x="390" y="408" text-anchor="middle" font-size="11" fill="#6b4a1a">per N1MM+, Log4OM e altri programmi</text>
+  <text x="390" y="408" text-anchor="middle" font-size="11" fill="#6b4a1a">per Log4OM e altri programmi</text>
   <!-- file adi -->
   <path d="M60 280 h120 l20 20 v60 h-140z" fill="#fff" stroke="#8a94a3"/>
   <text x="130" y="320" text-anchor="middle" font-size="12" fill="#1a1d24">cwkey.adi</text>
@@ -366,7 +366,7 @@ svg text { font-family: 'DejaVu Sans', Arial, sans-serif; }
   <path d="M335 52 C 335 140, 600 150, 640 150" fill="none" stroke="#2f9e44" stroke-width="2.5" marker-end="url(#ar5)"/>
   <!-- pagina release -->
   <rect x="645" y="20" width="235" height="190" rx="6" fill="#fff" stroke="#c8cfd9"/>
-  <rect x="645" y="20" width="235" height="22" rx="6" fill="#e8eef7"/><text x="655" y="35" font-size="10.5" fill="#44505f">github.com/IZ0JNY/HF-Sun-SDR/releases</text>
+  <rect x="645" y="20" width="235" height="22" rx="6" fill="#e8eef7"/><text x="655" y="35" font-size="10.5" fill="#44505f">github.com/IZ0JNY/CWKey/releases</text>
   <text x="658" y="64" font-size="14" font-weight="bold" fill="#1a1d24">CWKey 0.6.5</text>
   <rect x="658" y="72" width="44" height="16" rx="8" fill="#2f9e44"/><text x="680" y="84" text-anchor="middle" font-size="9.5" fill="#fff">Latest</text>
   <g font-size="11" fill="#1c5fb8"><text x="660" y="112">📦 CWKey-Setup.exe</text><text x="660" y="132">📦 CWKey-x86_64.AppImage</text><text x="660" y="152">📦 CWKey-macOS-AppleSilicon.zip</text><text x="660" y="172">📦 CWKey-macOS-Intel.zip</text><text x="660" y="192">📄 CWKey-Manuale.pdf</text></g>
@@ -445,13 +445,70 @@ svg text { font-family: 'DejaVu Sans', Arial, sans-serif; }
     <text x="345" y="248" font-size="10" fill="#7a828f">   (non serve il programma DAX)</text>
     <text x="345" y="266">→ CWKey: DAX IQ per lo skimmer</text>
     <text x="345" y="288">← radio: CW con il CWX</text>
-    <text x="345" y="306">← radio: XIT della slice (split)</text>
+    <text x="345" y="306">← radio: slice B di trasmissione (split)</text>
     <text x="345" y="324">← SmartSDR: spot e 599 sul panorama</text>
     <text x="345" y="350" fill="#c46a00">Il break-in (QSK o semi) va acceso</text>
     <text x="345" y="366" fill="#c46a00">in SmartSDR, se no il CWX non trasmette.</text>
   </g>
   <text x="60" y="345" font-size="11" fill="#44505f">CWKey può girare sullo stesso PC di SmartSDR</text>
   <text x="60" y="361" font-size="11" fill="#44505f">o su un altro PC della stessa rete.</text>
+</svg></div>
+
+<!-- 15. Schema con un Icom IC-7610 / IC-7760 -->
+<div class="fig" id="ill-schema-icom">
+<svg width="900" height="420" viewBox="0 0 900 420">
+  <defs>
+    <marker id="ari" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10z" fill="#2c4a7a"/></marker>
+  </defs>
+  <rect width="900" height="420" rx="10" fill="#f4f7fb"/>
+  <!-- radio -->
+  <rect x="40" y="30" width="260" height="120" rx="8" fill="#1d2633"/>
+  <rect x="58" y="46" width="140" height="22" rx="3" fill="#0b0e14"/><text x="128" y="62" text-anchor="middle" class="mono" font-size="12" fill="#ffb347">14.025.000</text>
+  <circle cx="250" cy="78" r="26" fill="#454f5e"/><circle cx="250" cy="78" r="15" fill="#2f3845"/>
+  <text x="128" y="96" text-anchor="middle" font-size="13" font-weight="bold" fill="#e6e9ef">Icom IC-7610</text>
+  <text x="128" y="114" text-anchor="middle" font-size="12" fill="#e6e9ef">o IC-7760</text>
+  <text x="128" y="138" text-anchor="middle" font-size="10.5" fill="#9fb4d0">CW · BK-IN SEMI o FULL</text>
+  <!-- PC / CWKey -->
+  <rect x="600" y="30" width="260" height="120" rx="10" fill="#0b0e14"/>
+  <circle cx="620" cy="52" r="6" fill="#2fd24a"/>
+  <text x="632" y="57" font-size="15" font-weight="bold" fill="#fff">CWKey</text>
+  <text x="616" y="82" font-size="11" fill="#9fb4d0">⚙ › Radio › Icom IC-7610 / IC-7760</text>
+  <text x="616" y="100" font-size="11" fill="#9fb4d0">Porta USB: Automatica</text>
+  <text x="616" y="118" font-size="11" fill="#9fb4d0">nessun HDSDR, nessun cavo audio</text>
+  <!-- cavo CI-V -->
+  <line x1="300" y1="62" x2="598" y2="62" stroke="#2c4a7a" stroke-width="3" marker-end="url(#ari)" marker-start="url(#ari)"/>
+  <rect x="340" y="40" width="220" height="18" rx="3" fill="#f4f7fb"/>
+  <text x="450" y="54" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1a1d24">Cavo USB · CI-V</text>
+  <!-- cavo IQ -->
+  <line x1="300" y1="122" x2="598" y2="122" stroke="#1c7ed6" stroke-width="3.5" marker-end="url(#ari)"/>
+  <rect x="340" y="98" width="220" height="18" rx="3" fill="#f4f7fb"/>
+  <text x="450" y="112" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1c7ed6">Cavo USB 3.0 · IQ 1,92 MHz</text>
+  <!-- tabella prese -->
+  <rect x="40" y="180" width="400" height="210" rx="6" fill="#fff" stroke="#c8cfd9"/>
+  <text x="60" y="204" font-size="12" font-weight="bold" fill="#1a1d24">Dove vanno i cavi</text>
+  <g font-size="11" fill="#44505f">
+    <text x="60" y="230" font-weight="bold" fill="#1a1d24">IC-7610</text>
+    <text x="60" y="248">CI-V: presa [USB 1] sul retro</text>
+    <text x="60" y="266">IQ: presa [USB 2] sul retro (cavo USB 3.0)</text>
+    <text x="60" y="292" font-weight="bold" fill="#1a1d24">IC-7760</text>
+    <text x="60" y="310">CI-V: presa [USB B] del controller</text>
+    <text x="60" y="328">IQ: presa [USB] del deck RF (cavo USB 3.0)</text>
+    <text x="60" y="356" fill="#c46a00">IQ su una porta USB 3.0 del PC, senza hub.</text>
+    <text x="60" y="374" fill="#c46a00">Driver: USB Driver + USB I/Q Package di Icom.</text>
+  </g>
+  <!-- cosa passa -->
+  <rect x="460" y="180" width="400" height="210" rx="6" fill="#fff" stroke="#c8cfd9"/>
+  <text x="480" y="204" font-size="12" font-weight="bold" fill="#1a1d24">Cosa passa</text>
+  <g font-size="11" fill="#44505f">
+    <text x="480" y="230">CI-V → CWKey: frequenza, modo, split, pitch, WPM</text>
+    <text x="480" y="248">CI-V ← radio: macro CW con il keyer della radio</text>
+    <text x="480" y="266">CI-V ← radio: VFO B e SPLIT (XIT, Pile Up)</text>
+    <text x="480" y="292" fill="#1c7ed6">IQ → CWKey: audio del decodificatore</text>
+    <text x="480" y="310" fill="#1c7ed6">IQ → CWKey: skimmer a 48, 96 o 192 kHz</text>
+    <text x="480" y="328" fill="#1c7ed6">   centrato sulla frequenza del ricevitore Main</text>
+    <text x="480" y="356" fill="#c46a00">Senza il cavo IQ: macro e frequenza sì,</text>
+    <text x="480" y="374" fill="#c46a00">decodifica e skimmer no. Chiudi HDSDR.</text>
+  </g>
 </svg></div>
 
 <!-- 14. Panorama di SmartSDR con gli spot (simulato) -->

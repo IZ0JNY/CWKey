@@ -91,7 +91,7 @@ Se qualcosa non funziona, il modo più veloce per farlo sistemare è mandare all
 1. **Riproduci il problema**: fai di nuovo quello che non funziona, così finisce nel registro.
 2. Passa il mouse sul **pallino** in alto: il suggerimento mostra l'ultimo messaggio del collegamento. Annotalo.
 3. **Chiudi CWKey**, così il registro è completo.
-4. Apri una segnalazione su <https://github.com/IZ0JNY/HF-Sun-SDR/issues> e **allega cwkey-log.txt**, oppure mandalo direttamente a IZ0JNY.
+4. Apri una segnalazione su <https://github.com/IZ0JNY/CWKey/issues> e **allega cwkey-log.txt**, oppure mandalo direttamente a IZ0JNY.
 5. Scrivi anche: **radio** (per esempio SunSDR2 DX, FLEX-8600), **sistema operativo** (Windows 11, macOS…), **versione di CWKey** (la vedi in ©) e **cosa hai fatto** prima del problema.
 
 **Sul Mac**, se CWKey si chiude appena lo apri, macOS mostra una finestra con il pulsante **Segnala…** (Report…): copia il testo che compare e mandalo insieme al registro, è utile quanto il registro.
@@ -176,7 +176,7 @@ If something does not work, the quickest way to get it fixed is to send the deve
 1. **Reproduce the problem**: do again what does not work, so it ends up in the log.
 2. Hover over the **dot** at the top: the tooltip shows the latest connection message. Note it down.
 3. **Close CWKey**, so the log is complete.
-4. Open an issue at <https://github.com/IZ0JNY/HF-Sun-SDR/issues> and **attach cwkey-log.txt**, or send it straight to IZ0JNY.
+4. Open an issue at <https://github.com/IZ0JNY/CWKey/issues> and **attach cwkey-log.txt**, or send it straight to IZ0JNY.
 5. Also write: **radio** (for example SunSDR2 DX, FLEX-8600), **operating system** (Windows 11, macOS…), **CWKey version** (shown under ©) and **what you did** before the problem.
 
 **On a Mac**, if CWKey closes as soon as you open it, macOS shows a window with a **Report…** button: copy the text that appears and send it with the log, it is as useful as the log.

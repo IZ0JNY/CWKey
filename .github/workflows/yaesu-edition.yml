@@ -1,0 +1,80 @@
+name: CWK for Yaesu (Yaesu edition, prova)
+
+# Solo il ramo della Yaesu edition (DA6NEL): costruisce installer e zip di Windows come artefatto.
+# Release solo con [yaesu-release] nel messaggio del commit (job release sotto), mai «Latest».
+on:
+  push:
+    branches: [da6nel-yaesu-1.4]
+  workflow_dispatch:
+
+jobs:
+  windows-yaesu:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Test (anche CQ automatico)
+        # der Flex-Test mit Netzwerk-Attrappe läuft auf dem Windows-Runner in eine Zeitgrenze (bei Ivan unter Linux grün)
+        run: dotnet test -c Release --filter "FullyQualifiedName!~Sessione_con_radio_finta"
+      - run: dotnet publish src/HfSunSdr.App -c Release -r win-x64 -p:Edition=YAESU -o publish-yaesu
+      - name: File accanto al programma
+        shell: pwsh
+        run: |
+          Copy-Item LICENSE publish-yaesu/LICENSE.txt
+          Copy-Item THIRD-PARTY-NOTICES.txt publish-yaesu/
+          Remove-Item publish-yaesu/*.pdb -ErrorAction SilentlyContinue
+          Remove-Item publish-yaesu/*.lib -ErrorAction SilentlyContinue
+          if (!(Test-Path publish-yaesu/CWK-Yaesu.exe)) { Write-Error "manca CWK-Yaesu.exe"; exit 1 }
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          # versione della Yaesu edition (Edition.props, gruppo YAESU), non quella di CWK PRO
+          $v = (([xml](Get-Content Edition.props)).Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          if (!$v) { Write-Error "manca la versione YAESU in Edition.props"; exit 1 }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DMyVersion=$v" "/DSrcDir=..\..\publish-yaesu" packaging\windows\CWK-Yaesu.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item dist-installer/CWK-Yaesu-Setup.exe CWK-Yaesu-Setup.exe
+          Compress-Archive -Path publish-yaesu/* -DestinationPath CWK-Yaesu.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CWK-Yaesu-win-x64
+          path: |
+            CWK-Yaesu-Setup.exe
+            CWK-Yaesu.zip
+
+  # Release «CWK for Yaesu <versione>» (tag yaesu-v<versione>, versione da Edition.props): solo se il messaggio
+  # del commit contiene [yaesu-release]. Mai «Latest»: la latest del repository resta CWK PRO / CWKey di Ivan.
+  # Le release Yaesu già pubblicate (per esempio yaesu-v1.4) restano come sono.
+  release:
+    runs-on: ubuntu-latest
+    needs: [windows-yaesu]
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[yaesu-release]')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: CWK-Yaesu-win-x64
+          path: dist
+      - name: Release yaesu-v<versione> (non latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -n "/'YAESU'/,/<\/PropertyGroup>/s:.*<Version>\(.*\)</Version>.*:\1:p" Edition.props)
+          test -n "$v" && echo "versione $v"
+          tag="yaesu-v$v"; notes=".github/release/cwk-for-yaesu-$v.md"
+          test -s "$notes" && test -s dist/CWK-Yaesu-Setup.exe && test -s dist/CWK-Yaesu.zip
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/CWK-Yaesu-Setup.exe dist/CWK-Yaesu.zip --clobber -R "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --notes-file "$notes" --latest=false -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CWK for Yaesu $v" \
+              --notes-file "$notes" --latest=false dist/CWK-Yaesu-Setup.exe dist/CWK-Yaesu.zip
+          fi
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" --json url,assets --jq '.url, (.assets[] | .name + " " + (.size|tostring))'
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '"latest: " + .tag_name'

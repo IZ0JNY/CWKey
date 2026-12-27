@@ -70,6 +70,14 @@ namespace HfSunSdr.Tests
         /// accorda, manda il CWX e riceve l'eco dei caratteri e l'audio DAX in UDP.
         /// </summary>
         [Fact]
+        public void Modello_dalla_risposta_info()
+        {
+            Assert.Equal("FLEX-8600", FlexClient.ModelFromInfo("model=\"FLEX-8600\",chassis_serial=\"1234\",name=\"x\""));
+            Assert.Equal("FLEX-6400", FlexClient.ModelFromInfo("name=a,model=FLEX-6400"));
+            Assert.Equal("", FlexClient.ModelFromInfo("name=a"));
+        }
+
+        [Fact]
         public async Task Sessione_con_radio_finta()
         {
             var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -86,7 +94,7 @@ namespace HfSunSdr.Tests
                 await w.WriteLineAsync("V1.4.0.0");
                 await w.WriteLineAsync("H5A5A0001");
                 await w.WriteLineAsync("S5A5A0001|client 0x11223344 connected local_ptt=1 client_id=ABCD-1234 program=SmartSDR-Win station=IZ0JNY");
-                await w.WriteLineAsync("S5A5A0001|radio model=FLEX-8600 slices=4");
+                await w.WriteLineAsync("S5A5A0001|radio slices=4 panadapters=4");
                 await w.WriteLineAsync("S5A5A0001|transmit freq=14.025 pitch=650 speed=28");
                 await w.WriteLineAsync("S5A5A0001|display pan 0x40000000 center=14.050000 bandwidth=0.2");
                 await w.WriteLineAsync("S5A5A0001|slice 0 in_use=1 RF_frequency=7.010000 mode=LSB index_letter=A client_handle=0x11223344 tx=0 pan=0x40000000 dax=0");
@@ -99,8 +107,10 @@ namespace HfSunSdr.Tests
                     lock (cmds) cmds.Add(cmd);
                     string body = "";
                     if (cmd.StartsWith("client udpport ")) udpPort = int.Parse(cmd[15..]);
+                    if (cmd == "info") body = "model=\"FLEX-8600\",chassis_serial=\"1234-5678\",name=\"FLEX\",callsign=\"IZ0JNY\"";
                     if (cmd.StartsWith("stream create type=dax_rx")) body = "04000008";
                     if (cmd.StartsWith("cwx send")) body = "10,1";
+                    if (cmd.StartsWith("slice create")) body = "2";
                     await w.WriteLineAsync($"R{seq}|0|{body}");
                     if (cmd.StartsWith("cwx send"))
                         await w.WriteLineAsync("S5A5A0001|cwx sent=15");
@@ -134,10 +144,20 @@ namespace HfSunSdr.Tests
             for (int i = 0; i < 40 && !empty; i++) await Task.Delay(50);
             Assert.True(empty);
             Assert.Equal("TU 5NN", echo.ToString());
+            // split = slice B di trasmissione sullo stesso panorama (VFO B in SmartSDR)
             Assert.True(await flex.SetFreqBAsync(14_031_500));
             Assert.True(await flex.SetSplitAsync(true));
-            Assert.True(Has(cmds, "slice set 1 xit_freq=1000"));
-            Assert.True(Has(cmds, "slice set 1 xit_on=1"));
+            Assert.True(Has(cmds, "slice create pan=0x40000000 freq=14.031500 mode=CW"));
+            Assert.True(Has(cmds, "slice set 2 tx=1"));
+            Assert.True(flex.Split);
+            Assert.Equal(14_031_500, flex.FreqB);
+            Assert.Equal(1, flex.SliceIndex);   // si resta sulla slice di ricezione
+            Assert.True(await flex.SetFreqBAsync(14_032_000));
+            Assert.True(Has(cmds, "slice tune 2 14.032000"));
+            Assert.True(await flex.SetSplitAsync(false));
+            Assert.True(Has(cmds, "slice set 1 tx=1"));
+            Assert.True(Has(cmds, "slice remove 2"));
+            Assert.False(flex.Split);
 
             // audio DAX in UDP alla porta registrata
             Assert.True(udpPort > 0);
@@ -147,6 +167,118 @@ namespace HfSunSdr.Tests
             Assert.Same(gotAudio.Task, await Task.WhenAny(gotAudio.Task, Task.Delay(3000)));
             Assert.Equal(24000, await gotAudio.Task);
             listener.Stop();
+        }
+
+        /// <summary>
+        /// Due operatori sulla stessa radio (MultiFlex, come II9P): postazione di sinistra con il panorama su DAX IQ 1
+        /// e lo skimmer di un'altra copia di CWKey acceso, postazione di destra (questo PC) con DAX IQ 2 scelto.
+        /// CWKey di destra deve legarsi alla postazione di destra, seguire la sua slice e non toccare DAX IQ 1.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]    // la postazione di destra ha il nome di questo PC
+        [InlineData(false)]   // nomi qualsiasi: decide il panorama già su DAX IQ 2
+        public async Task Due_operatori_DAX_IQ_2(bool stationIsThisPc)
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            var cmds = new List<string>();
+            string right = stationIsThisPc ? Environment.MachineName : "DESTRA";
+            var radio = Task.Run(async () =>
+            {
+                using var c = await listener.AcceptTcpClientAsync();
+                var st = c.GetStream();
+                var w = new System.IO.StreamWriter(st) { AutoFlush = true, NewLine = "\n" };
+                var rd = new System.IO.StreamReader(st);
+                await w.WriteLineAsync("V3.4.0.0");
+                await w.WriteLineAsync("H5A5A0009");
+                await w.WriteLineAsync("S5A5A0009|client 0x11111111 connected local_ptt=1 client_id=LEFT-1 program=SmartSDR-Win station=SINISTRA");
+                await w.WriteLineAsync($"S5A5A0009|client 0x22222222 connected local_ptt=1 client_id=RIGHT-2 program=SmartSDR-Win station={right}");
+                await w.WriteLineAsync("S5A5A0009|radio model=FLEX-6600 slices=4");
+                await w.WriteLineAsync("S5A5A0009|display pan 0x40000000 center=14.020000 bandwidth=0.2 daxiq_channel=1 client_handle=0x11111111");
+                await w.WriteLineAsync("S5A5A0009|display pan 0x40000001 center=7.020000 bandwidth=0.2 daxiq_channel=" + (stationIsThisPc ? "0" : "2") + " client_handle=0x22222222");
+                await w.WriteLineAsync("S5A5A0009|stream 0x20000000 type=dax_iq daxiq_channel=1 pan=0x40000000 daxiq_rate=48000 client_handle=0x33333333");
+                await w.WriteLineAsync("S5A5A0009|slice 0 in_use=1 RF_frequency=14.025000 mode=CW index_letter=A client_handle=0x11111111 tx=1 pan=0x40000000 dax=1");
+                await w.WriteLineAsync("S5A5A0009|slice 1 in_use=1 RF_frequency=7.015000 mode=CW index_letter=A client_handle=0x22222222 tx=1 pan=0x40000001 dax=0");
+                string? line;
+                while ((line = await rd.ReadLineAsync()) != null)
+                {
+                    int bar = line.IndexOf('|');
+                    string seq = line[1..bar], cmd = line[(bar + 1)..];
+                    lock (cmds) cmds.Add(cmd);
+                    string body = "";
+                    if (cmd.StartsWith("stream create type=dax_rx")) body = "04000008";
+                    if (cmd.StartsWith("stream create type=dax_iq")) body = "20000001";
+                    await w.WriteLineAsync($"R{seq}|0|{body}");
+                }
+            });
+
+            using var flex = new FlexClient("127.0.0.1", port, 0, 2) { IqWanted = 48000 };
+            flex.Start();
+            for (int i = 0; i < 100 && !flex.Ready; i++) await Task.Delay(50);
+            Assert.True(flex.Ready);
+            for (int i = 0; i < 60 && !Has(cmds, "stream set 0x20000001 daxiq_rate=48000"); i++) await Task.Delay(50);
+            Assert.True(Has(cmds, "client bind client_id=RIGHT-2"));
+            Assert.False(Has(cmds, "client bind client_id=LEFT-1"));
+            Assert.Equal(1, flex.SliceIndex);
+            Assert.Equal(7_015_000, flex.FreqA);
+            Assert.True(Has(cmds, "slice set 1 dax=2"));
+            Assert.True(Has(cmds, "stream create type=dax_iq daxiq_channel=2"));
+            // il panorama di sinistra (DAX IQ 1) non si tocca
+            lock (cmds) Assert.DoesNotContain(cmds, x => x.StartsWith("display pan set 0x40000000"));
+            if (stationIsThisPc) Assert.True(Has(cmds, "display pan set 0x40000001 daxiq_channel=2"));
+            else lock (cmds) Assert.DoesNotContain(cmds, x => x.StartsWith("display pan set"));
+            listener.Stop();
+        }
+
+        /// <summary>Una sola postazione con due panorami: la slice seguita in automatico è quella del panorama su DAX IQ 2.</summary>
+        [Fact]
+        public async Task Una_postazione_segue_il_panorama_del_DAX_IQ()
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            var cmds = new List<string>();
+            var radio = Task.Run(async () =>
+            {
+                using var c = await listener.AcceptTcpClientAsync();
+                var st = c.GetStream();
+                var w = new System.IO.StreamWriter(st) { AutoFlush = true, NewLine = "\n" };
+                var rd = new System.IO.StreamReader(st);
+                await w.WriteLineAsync("V3.4.0.0");
+                await w.WriteLineAsync("H5A5A0009");
+                await w.WriteLineAsync("S5A5A0009|client 0x11111111 connected local_ptt=1 client_id=ONE-1 program=SmartSDR-Win station=II9P");
+                await w.WriteLineAsync("S5A5A0009|display pan 0x40000000 center=14.020000 daxiq_channel=1 client_handle=0x11111111");
+                await w.WriteLineAsync("S5A5A0009|display pan 0x40000001 center=7.020000 daxiq_channel=2 client_handle=0x11111111");
+                await w.WriteLineAsync("S5A5A0009|slice 0 in_use=1 RF_frequency=14.025000 mode=CW index_letter=A client_handle=0x11111111 tx=1 pan=0x40000000 dax=1");
+                await w.WriteLineAsync("S5A5A0009|slice 1 in_use=1 RF_frequency=7.015000 mode=CW index_letter=B client_handle=0x11111111 tx=0 pan=0x40000001 dax=2");
+                string? line;
+                while ((line = await rd.ReadLineAsync()) != null)
+                {
+                    int bar = line.IndexOf('|');
+                    string seq = line[1..bar], cmd = line[(bar + 1)..];
+                    lock (cmds) cmds.Add(cmd);
+                    string body = cmd.StartsWith("stream create type=dax_rx") ? "04000008" : cmd.StartsWith("stream create type=dax_iq") ? "20000001" : "";
+                    await w.WriteLineAsync($"R{seq}|0|{body}");
+                }
+            });
+            using var flex = new FlexClient("127.0.0.1", port, 0, 2) { IqWanted = 48000 };
+            flex.Start();
+            for (int i = 0; i < 100 && !flex.Ready; i++) await Task.Delay(50);
+            for (int i = 0; i < 60 && !Has(cmds, "stream set 0x20000001 daxiq_rate=48000"); i++) await Task.Delay(50);
+            Assert.Equal(1, flex.SliceIndex);
+            Assert.True(Has(cmds, "stream create type=dax_rx dax_channel=2"));
+            Assert.True(Has(cmds, "stream create type=dax_iq daxiq_channel=2"));
+            lock (cmds) Assert.DoesNotContain(cmds, x => x.StartsWith("display pan set"));
+            listener.Stop();
+        }
+
+        [Fact]
+        public void Discovery_indirizzi_postazioni()
+        {
+            var m = FlexClient.ParseGuiClientIps("model=FLEX-6600 ip=192.168.1.50 gui_client_programs=SmartSDR-Win,SmartSDR-Win gui_client_handles=0x11111111,0x22222222 gui_client_ips=192.168.1.10,192.168.1.11", "192.168.1.50");
+            Assert.Equal(IPAddress.Parse("192.168.1.11"), m[0x22222222]);
+            Assert.Empty(FlexClient.ParseGuiClientIps("ip=192.168.1.99 gui_client_handles=0x1 gui_client_ips=1.2.3.4", "192.168.1.50"));
         }
 
         private static bool Has(List<string> cmds, string c) { lock (cmds) return cmds.Contains(c); }

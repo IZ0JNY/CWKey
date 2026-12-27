@@ -13,6 +13,34 @@ public static class Shot
     public static void Main(string[] args)
     {
         if (args.Length >= 3 && args[0] == "manual") { Manual.Make(args[1], args[2]); return; }
+        if (args.Length >= 3 && args[0] == "icomsim") { Manual.SimIcom(args[1], args[2]); return; }
+        if (args.Length >= 3 && args[0] == "ic7300sim") { Manual.SimIc7300(args[1], args[2]); return; }
+        if (args.Length >= 2 && args[0] == "icom") { Manual.PreviewIcom(args[1], args.Length >= 3 ? args[2] : "it"); return; }
+        if (args.Length >= 2 && args[0] == "forzacw") { Manual.ForceCw(args[1]); return; }
+        if (args.Length >= 2 && args[0] == "ftdx10") { Manual.PreviewFtdx10(args[1], args.Length >= 3 ? args[2] : "it"); return; }
+        if (args.Length >= 3 && args[0] == "ftdx10sim") { Manual.SimFtdx10(args[1], args[2]); return; }
+        if (args.Length >= 1 && args[0] == "audiopick")
+        {
+            var cases = new[] {
+                (new[] { "Microphone (Realtek Audio)", "Line (microHAM CODEC)", "Line (USB AUDIO  CODEC)" }, ""),
+                (new[] { "Line (microHAM CODEC)", "Microfono (USB Audio CODEC )" }, ""),
+                (new[] { "Line (microHAM CODEC)", "Line (USB AUDIO  CODEC)" }, "Line (microHAM CODEC)"),
+                (new[] { "Line (microHAM CODEC)", "Line (USB AUDIO  CODEC)" }, "Line (Missing)"),
+                (new[] { "Realtek", "Line (microHAM CODEC)" }, ""),
+                (new[] { "Realtek" }, "") };
+            foreach (var (names, dev) in cases) { int i = HfSunSdr.App.SoundIn.Pick(names, dev, "CODEC", out bool miss); Console.WriteLine($"[{string.Join(" | ", names)}] scelta «{dev}» -> {(i < 0 ? "nessuna" : names[i])}{(miss ? " (scelta non trovata)" : "")}"); }
+            return;
+        }
+        if (args.Length >= 2 && args[0] == "audio") { Manual.PreviewAudio(args[1]); return; }
+        if (args.Length >= 2 && args[0] == "dettagliato") { Manual.PreviewDetailed(args[1]); return; }
+        if (args.Length >= 2 && args[0] == "sessioni") { Manual.PreviewSessions(args[1]); return; }
+        if (args.Length >= 2 && args[0] == "v12") { Manual.Preview12(args[1]); return; }
+        if (args.Length >= 2 && args[0] == "led") { Manual.Led(args[1]); return; }
+        if (args.Length >= 2 && args[0] == "dragdds") { Manual.DragDds(args[1]); return; }
+        if (args.Length >= 1 && args[0] == "donors") { HfSunSdr.Update.Donors.RefreshAsync().GetAwaiter().GetResult(); Console.WriteLine(string.Join(" | ", HfSunSdr.Update.Donors.List)); return; }
+        if (args.Length >= 2 && args[0] == "welcome") { Manual.PreviewWelcome(args[1]); return; }
+        if (args.Length >= 2 && args[0] == "credits") { Manual.PreviewCredits(args[1]); return; }
+        if (args.Length >= 2 && args[0] == "preview") { Manual.Preview(args[1], args.Length >= 3 ? args[2] : "it"); return; }
         string outDir = args.Length > 0 ? args[0] : ".";
         int port = 40777;
         double snr = args.Length > 1 ? double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture) : 14;
@@ -32,7 +60,7 @@ public static class Shot
                 await st.WriteAsync(System.Text.Encoding.ASCII.GetBytes($"DX de IK0XYZ:   {f}  {call}   CQ   0930Z\r\n"));
             await System.Threading.Tasks.Task.Delay(60000);
         });
-        var s = new AppSettings { TciPort = port, MyCall = "IZ0JNY", IqRate = 48000, ClusterHost = "127.0.0.1", ClusterPort = 7399 };
+        var s = new AppSettings { TciPort = port, MyCall = "IZ0JNY", FirstRunDone = true, IqRate = 48000, ClusterHost = "127.0.0.1", ClusterPort = 7399 };
         // terzo e quarto argomento facoltativi: bianco della cascata (0…100) e zoom dell'interfaccia
         if (args.Length > 2) s.WaterfallWhite = double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture);
         if (args.Length > 3) s.UiScale = double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture);

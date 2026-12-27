@@ -85,7 +85,7 @@ namespace HfSunSdr.Flex
         // ================================================================ stato
 
         private string _radioIp = "";
-        public string Status { get; private set; } = Lang.T("SmartSDR non collegato", "SmartSDR not connected");
+        public string Status { get; private set; } = Lang.T("SmartSDR non collegato", "SmartSDR not connected", "SmartSDR no conectado", "SmartSDR non connecté", "SmartSDR не подключён", "SmartSDR nicht verbunden");
         public bool Connected { get; private set; }
         public bool Ready { get; private set; }
         public string Device { get; private set; } = "";
@@ -97,11 +97,14 @@ namespace HfSunSdr.Flex
         public int SliceIndex { get; private set; } = -1;
         public string SliceLetter => S?.Letter ?? "";
         public long FreqA => S?.Hz ?? 0;
-        public long FreqB => S is { } s ? (s.XitOn ? s.Hz + s.XitHz : s.Hz) : 0;
+        public long FreqB => SplitSlice is { } b ? b.Hz : (S is { } s ? (s.XitOn ? s.Hz + s.XitHz : s.Hz) : 0);
         public string Modulation => (S?.Mode ?? "").ToLowerInvariant();
         public bool Trx { get; private set; }
-        /// <summary>Lo split di SunKey su un Flex è l'XIT della slice: la trasmissione resta sulla stessa slice.</summary>
-        public bool Split => S?.XitOn ?? false;
+        /// <summary>
+        /// Split su un Flex: una seconda slice di trasmissione (VFO B) sullo stesso panorama, come il tasto SPLIT di
+        /// SmartSDR. La slice seguita (VFO A) resta quella di ricezione.
+        /// </summary>
+        public bool Split => SplitSlice != null;
         public bool Xit => S?.XitOn ?? false;
         public bool IsCw => Modulation == "cw";
         /// <summary>CW sotto i 10 MHz in banda laterale inferiore, se in SmartSDR è acceso «CWL».</summary>
@@ -116,6 +119,8 @@ namespace HfSunSdr.Flex
         public float RxDbm => float.NaN;
         /// <summary>Centro del panorama della slice (centro del flusso IQ).</summary>
         public long PanCenterHz => S != null && _pans.TryGetValue(S.Pan, out var c) ? c : 0;
+        /// <summary>Centro del panorama da cui arriva il DAX IQ (quello che ha il canale DAX IQ scelto).</summary>
+        private long IqCenterHz => _iqPan.Length > 0 && _pans.TryGetValue(_iqPan, out var c) ? c : PanCenterHz;
         public int IqRate { get; private set; }
 
         private bool _cwlEnabled;
@@ -140,6 +145,18 @@ namespace HfSunSdr.Flex
         private readonly ConcurrentDictionary<uint, (string id, string program, string station)> _guis = new();
         private Slice? S => SliceIndex >= 0 && _slices.TryGetValue(SliceIndex, out var s) && s.InUse ? s : null;
         private string _boundId = "";
+        /// <summary>Canale DAX IQ di ogni panorama (0 = nessuno) e chi lo possiede (client_handle).</summary>
+        private readonly ConcurrentDictionary<string, int> _panIq = new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<string, uint> _panOwner = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Flussi DAX IQ aperti da altri programmi (DAX, l'altra copia di CWKey…): panorama e canale.</summary>
+        private readonly ConcurrentDictionary<uint, (string pan, int ch, uint owner)> _iqStreams = new();
+        private string _iqPan = "";
+        /// <summary>Slice di trasmissione creata per lo split (-1 = nessuna) e la slice di ricezione a cui appartiene.</summary>
+        private int _splitSlice = -1, _splitRx = -1;
+        private long _pendingB;
+        private Slice? SplitSlice => _splitSlice >= 0 && _slices.TryGetValue(_splitSlice, out var b) && b.InUse ? b : null;
+        /// <summary>Handle della postazione legata (SmartSDR o Maestro), 0 se nessuna.</summary>
+        private uint BoundGui => _guis.FirstOrDefault(g => g.Value.id == _boundId).Key;
 
         // ================================================================ collegamento
 
@@ -155,25 +172,25 @@ namespace HfSunSdr.Flex
                     string ip = _host;
                     if (ip.Length == 0)
                     {
-                        Status = Lang.T("SmartSDR: cerco il FlexRadio in rete", "SmartSDR: looking for the FlexRadio on the network");
+                        Status = Lang.T("SmartSDR: cerco il FlexRadio in rete", "SmartSDR: looking for the FlexRadio on the network", "SmartSDR: buscando la FlexRadio en la red", "SmartSDR : recherche de la FlexRadio sur le réseau", "SmartSDR: поиск FlexRadio в сети", "SmartSDR: suche das FlexRadio im Netzwerk");
                         Changed();
                         var found = await DiscoverAsync(TimeSpan.FromSeconds(4), ct);
-                        if (found.Count == 0) throw new IOException(Lang.T("nessun FlexRadio trovato in rete (scrivi l'indirizzo nelle impostazioni)", "no FlexRadio found on the network (enter its address in the settings)"));
+                        if (found.Count == 0) throw new IOException(Lang.T("nessun FlexRadio trovato in rete (scrivi l'indirizzo nelle impostazioni)", "no FlexRadio found on the network (enter its address in the settings)", "no se encontró ninguna FlexRadio en la red (introduce su dirección en la configuración)", "aucune FlexRadio trouvée sur le réseau (saisissez son adresse dans les paramètres)", "FlexRadio в сети не найден (введите его адрес в настройках)", "kein FlexRadio im Netzwerk gefunden (Adresse in den Einstellungen eingeben)"));
                         var r = found[0];
                         ip = r.Ip;
                         if (Device.Length == 0) Device = r.Model;
-                        Write(Lang.T($"Trovato {r} (SmartSDR {r.Version})", $"Found {r} (SmartSDR {r.Version})"));
+                        Write(Lang.T($"Trovato {r} (SmartSDR {r.Version})", $"Found {r} (SmartSDR {r.Version})", $"Encontrada {r} (SmartSDR {r.Version})", $"Trouvée : {r} (SmartSDR {r.Version})", $"Найден {r} (SmartSDR {r.Version})", $"Gefunden: {r} (SmartSDR {r.Version})"));
                     }
                     _radioIp = ip;
-                    Status = Lang.T($"SmartSDR {Endpoint}: collegamento in corso", $"SmartSDR {Endpoint}: connecting");
+                    Status = Lang.T($"SmartSDR {Endpoint}: collegamento in corso", $"SmartSDR {Endpoint}: connecting", $"SmartSDR {Endpoint}: conectando", $"SmartSDR {Endpoint} : connexion en cours", $"SmartSDR {Endpoint}: подключение", $"SmartSDR {Endpoint}: verbinde");
                     Changed();
                     await RunSessionAsync(ip, ct);
-                    if (!ct.IsCancellationRequested) Write(Lang.T($"SmartSDR {Endpoint}: la radio ha chiuso il collegamento", $"SmartSDR {Endpoint}: the radio closed the connection"));
+                    if (!ct.IsCancellationRequested) Write(Lang.T($"SmartSDR {Endpoint}: la radio ha chiuso il collegamento", $"SmartSDR {Endpoint}: the radio closed the connection", $"SmartSDR {Endpoint}: la radio cerró la conexión", $"SmartSDR {Endpoint} : la radio a fermé la connexion", $"SmartSDR {Endpoint}: трансивер закрыл соединение", $"SmartSDR {Endpoint}: das Funkgerät hat die Verbindung geschlossen"));
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
                 {
                     string msg = ex.InnerException?.Message ?? ex.Message;
-                    Status = Lang.T($"SmartSDR {Endpoint} non raggiungibile: {msg}", $"SmartSDR {Endpoint} not reachable: {msg}");
+                    Status = Lang.T($"SmartSDR {Endpoint} non raggiungibile: {msg}", $"SmartSDR {Endpoint} not reachable: {msg}", $"SmartSDR {Endpoint} no accesible: {msg}", $"SmartSDR {Endpoint} injoignable : {msg}", $"SmartSDR {Endpoint} недоступен: {msg}", $"SmartSDR {Endpoint} nicht erreichbar: {msg}");
                     if (msg != _lastError) { _lastError = msg; Write(Status); }
                 }
                 catch { }
@@ -191,6 +208,8 @@ namespace HfSunSdr.Flex
             try { _udp?.Dispose(); } catch { }
             _tcp = null; _stream = null; _udp = null;
             _slices.Clear(); _pans.Clear(); _guis.Clear(); _spots.Clear();
+            _panIq.Clear(); _panOwner.Clear(); _iqStreams.Clear(); _iqPan = "";
+            _splitSlice = -1; _splitRx = -1; _pendingB = 0;
             _daxStream = 0; _iqStream = 0; _boundId = ""; SliceIndex = -1;
             ResetCwx();
             Changed();
@@ -208,7 +227,7 @@ namespace HfSunSdr.Flex
             _stream = tcp.GetStream();
             Connected = true;
             _lastError = "";
-            Write(Lang.T($"SmartSDR collegato a {Endpoint}", $"SmartSDR connected to {Endpoint}"));
+            Write(Lang.T($"SmartSDR collegato a {Endpoint}", $"SmartSDR connected to {Endpoint}", $"SmartSDR conectado a {Endpoint}", $"SmartSDR connecté à {Endpoint}", $"SmartSDR подключён к {Endpoint}", $"SmartSDR verbunden mit {Endpoint}"));
             Changed();
 
             // UDP per i flussi DAX: una porta libera scelta dal sistema (la 4991 la usano SmartSDR e DAX sullo stesso PC)
@@ -225,7 +244,7 @@ namespace HfSunSdr.Flex
                 string? line = await reader.ReadLineAsync(ct);
                 if (line == null) break;
                 try { OnLine(line); }
-                catch (Exception ex) { Write(Lang.T("SmartSDR riga non interpretata: ", "SmartSDR line not understood: ") + ex.Message); }
+                catch (Exception ex) { Write(Lang.T("SmartSDR riga non interpretata: ", "SmartSDR line not understood: ", "Línea SmartSDR no comprendida: ", "Ligne SmartSDR non comprise : ", "Непонятная строка SmartSDR: ", "SmartSDR-Zeile nicht verstanden: ") + ex.Message); }
             }
         }
 
@@ -237,11 +256,17 @@ namespace HfSunSdr.Flex
             await CommandAsync("client program " + Brand.Name);
             int udpPort = ((IPEndPoint)_udp!.Client.LocalEndPoint!).Port;
             var r = await CommandAsync($"client udpport {udpPort}");
-            if (r.code != 0) Write(Lang.T($"SmartSDR: porta UDP {udpPort} non registrata (codice {r.code:X8})", $"SmartSDR: UDP port {udpPort} not registered (code {r.code:X8})"));
+            if (r.code != 0) Write(Lang.T($"SmartSDR: porta UDP {udpPort} non registrata (codice {r.code:X8})", $"SmartSDR: UDP port {udpPort} not registered (code {r.code:X8})", $"SmartSDR: puerto UDP {udpPort} no registrado (código {r.code:X8})", $"SmartSDR : port UDP {udpPort} non enregistré (code {r.code:X8})", $"SmartSDR: UDP-порт {udpPort} не зарегистрирован (код {r.code:X8})", $"SmartSDR: UDP-Port {udpPort} nicht registriert (Code {r.code:X8})"));
+            // modello della radio (FLEX-8600…) anche quando l'indirizzo è scritto a mano e non c'è il discovery
+            var info = await CommandAsync("info");
+            if (info.code == 0 && ModelFromInfo(info.body) is { Length: > 0 } im) Device = im;
             foreach (var sub in new[] { "client all", "radio all", "slice all", "tx all", "cwx all", "pan all", "spot all", "daxiq all", "dax all" })
                 await CommandAsync("sub " + sub);
-            // legame alla postazione di SmartSDR o Maestro: CWX e DAX sono quelli di quella postazione
+            // legame alla postazione di SmartSDR o Maestro: CWX e DAX sono quelli di quella postazione.
+            // Intanto si ascolta il pacchetto di discovery: dice l'indirizzo IP di ogni postazione (gui_client_ips)
+            var guiIps = GuiClientIpsAsync(_radioIp, TimeSpan.FromMilliseconds(2500), ct);
             for (int i = 0; i < 30 && _guis.IsEmpty && !ct.IsCancellationRequested; i++) await Task.Delay(100, ct);
+            var ips = await guiIps;
             // la postazione con interfaccia: SmartSDR o Maestro, non i programmi CAT e DAX
             var guiList = _guis.Values.Where(g => g.id.Length > 0).ToList();
             foreach (var g in guiList) TraceLine($"postazione: {g.program} {g.station} {g.id}");
@@ -249,20 +274,38 @@ namespace HfSunSdr.Flex
             var order = guiList.Where(g => Has(g.program, "SmartSDR") && !Has(g.program, "CAT") && !Has(g.program, "DAX"))
                 .Concat(guiList.Where(g => Has(g.program, "Maestro")))
                 .Concat(guiList.Where(g => !Has(g.program, "CAT") && !Has(g.program, "DAX"))).ToList();
-            var pick = order.Count > 0 ? order[0] : default;
+            // Con più operatori sulla stessa radio (MultiFlex) ci si lega alla postazione di QUESTO computer:
+            // 1) quella con l'indirizzo IP di questo PC (dal discovery), 2) quella col nome di questo PC (SmartSDR
+            // usa il nome del computer come «station»), 3) l'unica che ha un panorama sul canale DAX IQ scelto.
+            var local = LocalAddresses();
+            var mineByIp = _guis.Where(g => g.Value.id.Length > 0 && ips.TryGetValue(g.Key, out var ip) && local.Contains(ip)).Select(g => g.Value).ToList();
+            var mineByName = guiList.Where(g => g.station.Trim().Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase)).ToList();
+            int iqCh = Math.Clamp(_daxChannel, 1, 4);
+            var ownersOfCh = _panIq.Where(p => p.Value == iqCh && _panOwner.TryGetValue(p.Key, out var o) && o != 0).Select(p => _panOwner[p.Key]).Distinct().ToList();
+            var mineByIq = ownersOfCh.Count == 1 && _guis.TryGetValue(ownersOfCh[0], out var gIq) && gIq.id.Length > 0 ? new List<(string id, string program, string station)> { gIq } : new();
+            string why = "";
+            var pick = default((string id, string program, string station));
+            if (guiList.Count > 1)
+            {
+                if (mineByIp.Count > 0) { pick = order.FirstOrDefault(g => mineByIp.Contains(g)); why = Lang.T("indirizzo IP di questo PC", "this PC's IP address", "dirección IP de este PC", "adresse IP de ce PC", "IP-адрес этого ПК", "IP-Adresse dieses PCs"); }
+                if (pick.id == null && mineByName.Count > 0) { pick = order.FirstOrDefault(g => mineByName.Contains(g)); why = Lang.T("nome di questo PC", "this PC's name", "nombre de este PC", "nom de ce PC", "имя этого ПК", "Name dieses PCs"); }
+                if (pick.id == null && mineByIq.Count > 0) { pick = mineByIq[0]; why = Lang.T($"panorama su DAX IQ {iqCh}", $"panadapter on DAX IQ {iqCh}", $"panorama en DAX IQ {iqCh}", $"panadapter sur DAX IQ {iqCh}", $"панорама на DAX IQ {iqCh}", $"Panadapter auf DAX IQ {iqCh}"); }
+            }
+            if (pick.id == null) pick = order.Count > 0 ? order[0] : default;
+            if (why.Length > 0) TraceLine($"postazione scelta per {why}: {pick.program} {pick.station}");
             if (pick is { id.Length: > 0 } gui)
             {
                 var b = await CommandAsync("client bind client_id=" + gui.id);
-                if (b.code == 0) { _boundId = gui.id; Write(Lang.T($"SmartSDR: legato a {gui.program} {gui.station}", $"SmartSDR: bound to {gui.program} {gui.station}").Trim()); }
-                else Write(Lang.T($"SmartSDR: legame a {gui.program} rifiutato (codice {b.code:X8} {b.body})", $"SmartSDR: bind to {gui.program} refused (code {b.code:X8} {b.body})"));
+                if (b.code == 0) { _boundId = gui.id; Write(Lang.T($"SmartSDR: legato a {gui.program} {gui.station}", $"SmartSDR: bound to {gui.program} {gui.station}", $"SmartSDR: enlazado a {gui.program} {gui.station}", $"SmartSDR : lié à {gui.program} {gui.station}", $"SmartSDR: привязан к {gui.program} {gui.station}", $"SmartSDR: gebunden an {gui.program} {gui.station}").Trim()); }
+                else Write(Lang.T($"SmartSDR: legame a {gui.program} rifiutato (codice {b.code:X8} {b.body})", $"SmartSDR: bind to {gui.program} refused (code {b.code:X8} {b.body})", $"SmartSDR: enlace con {gui.program} rechazado (código {b.code:X8} {b.body})", $"SmartSDR : liaison avec {gui.program} refusée (code {b.code:X8} {b.body})", $"SmartSDR: привязка к {gui.program} отклонена (код {b.code:X8} {b.body})", $"SmartSDR: Bindung an {gui.program} abgelehnt (Code {b.code:X8} {b.body})"));
             }
-            else Write(Lang.T($"SmartSDR: nessuna postazione aperta (SmartSDR o Maestro): {Brand.Name} segue comunque le slice", $"SmartSDR: no station open (SmartSDR or Maestro): {Brand.Name} follows the slices anyway"));
+            else Write(Lang.T($"SmartSDR: nessuna postazione aperta (SmartSDR o Maestro): {Brand.Name} segue comunque le slice", $"SmartSDR: no station open (SmartSDR or Maestro): {Brand.Name} follows the slices anyway", $"SmartSDR: ninguna estación abierta (SmartSDR o Maestro): {Brand.Name} sigue igualmente las slices", $"SmartSDR : aucune station ouverte (SmartSDR ou Maestro) : {Brand.Name} suit quand même les slices", $"SmartSDR: нет открытой станции (SmartSDR или Maestro): {Brand.Name} всё равно следит за slice", $"SmartSDR: keine Station offen (SmartSDR oder Maestro): {Brand.Name} folgt den Slices trotzdem"));
             await CommandAsync("slice list");
             for (int i = 0; i < 30 && PickSlice() < 0 && !ct.IsCancellationRequested; i++) await Task.Delay(100, ct);
             ChooseSlice();
             Ready = true;
-            Status = Lang.T($"SmartSDR {Endpoint} · {(Device.Length > 0 ? Device : "FlexRadio")} pronta", $"SmartSDR {Endpoint} · {(Device.Length > 0 ? Device : "FlexRadio")} ready");
-            Write(Lang.T($"SmartSDR pronto: {Device} {Version}", $"SmartSDR ready: {Device} {Version}").Trim());
+            Status = Lang.T($"SmartSDR {Endpoint} · {(Device.Length > 0 ? Device : "FlexRadio")} pronta", $"SmartSDR {Endpoint} · {(Device.Length > 0 ? Device : "FlexRadio")} ready", $"SmartSDR {Endpoint} · {(Device.Length > 0 ? Device : "FlexRadio")} lista", $"SmartSDR {Endpoint} · {(Device.Length > 0 ? Device : "FlexRadio")} prête", $"SmartSDR {Endpoint} · {(Device.Length > 0 ? Device : "FlexRadio")} готов", $"SmartSDR {Endpoint} · {(Device.Length > 0 ? Device : "FlexRadio")} bereit");
+            Write(Lang.T($"SmartSDR pronto: {Device} {Version}", $"SmartSDR ready: {Device} {Version}", $"SmartSDR listo: {Device} {Version}", $"SmartSDR prêt : {Device} {Version}", $"SmartSDR готов: {Device} {Version}", $"SmartSDR bereit: {Device} {Version}").Trim());
             Changed();
             await StartAudioAsync();
             if (IqWanted > 0) await StartIqAsync(IqWanted);
@@ -353,7 +396,7 @@ namespace HfSunSdr.Flex
                     break;
                 case "cwx": OnCwx(kv); break;
                 case "radio":
-                    if (kv.TryGetValue("model", out var model) && model.Length > 0) Device = model;
+                    if (kv.TryGetValue("model", out var model) && model.Trim('"').Length > 0) Device = model.Trim('"');
                     break;
                 case "client":
                     if (obj.Length >= 2 && TryHex(obj[1], out uint ch))
@@ -364,7 +407,29 @@ namespace HfSunSdr.Flex
                     }
                     break;
                 case "display":
-                    if (obj.Length >= 3 && obj[1] == "pan" && kv.TryGetValue("center", out var c) && TryMhz(c, out long ce)) { _pans[obj[2]] = ce; changed = true; }
+                    if (obj.Length >= 3 && obj[1] == "pan")
+                    {
+                        if (obj.Length >= 4 && obj[3] == "removed") { _pans.TryRemove(obj[2], out _); _panIq.TryRemove(obj[2], out _); _panOwner.TryRemove(obj[2], out _); changed = true; break; }
+                        if (kv.TryGetValue("center", out var c) && TryMhz(c, out long ce)) { _pans[obj[2]] = ce; changed = true; }
+                        if (kv.TryGetValue("daxiq_channel", out var dq)) _panIq[obj[2]] = TryInt(dq, out int dqc) && dqc > 0 && dqc <= 8 ? dqc : 0;
+                        if (kv.TryGetValue("client_handle", out var po) && TryHex(po, out uint pown)) _panOwner[obj[2]] = pown;
+                    }
+                    break;
+                case "stream":
+                    if (obj.Length >= 2 && TryHex(obj[1], out uint sid))
+                    {
+                        if (obj.Length >= 3 && obj[2] == "removed") { _iqStreams.TryRemove(sid, out _); break; }
+                        if (sid == _iqStream || sid == _daxStream) break;
+                        if (kv.TryGetValue("type", out var ty) && ty.Equals("dax_iq", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var old = _iqStreams.TryGetValue(sid, out var o) ? o : ("", 0, 0u);
+                            if (kv.TryGetValue("pan", out var spn)) old.Item1 = spn;
+                            if (kv.TryGetValue("daxiq_channel", out var sch) && TryInt(sch, out int schn)) old.Item2 = schn;
+                            if (kv.TryGetValue("client_handle", out var sow) && TryHex(sow, out uint sown)) old.Item3 = sown;
+                            if (old.Item3 != 0 && old.Item3 == Handle) break;
+                            _iqStreams[sid] = old;
+                        }
+                    }
                     break;
                 case "spot":
                     if (obj.Length >= 3 && obj[2] == "removed" && TryInt(obj[1], out int sx))
@@ -390,6 +455,8 @@ namespace HfSunSdr.Flex
             if (kv.TryGetValue("xit_freq", out var xf) && TryInt(xf, out int xhz)) s.XitHz = xhz;
             if (kv.TryGetValue("dax", out var dx) && TryInt(dx, out int dax)) s.Dax = dax;
             if (kv.TryGetValue("pan", out var pan)) s.Pan = pan;
+            // la slice dello split chiusa da SmartSDR: split spento
+            if (index == _splitSlice && !s.InUse) { _splitSlice = -1; _splitRx = -1; }
             // la slice seguita è stata chiusa, o con la scelta automatica la trasmissione è passata a un'altra slice
             if (Ready && (S == null || (_sliceChoice == 0 && kv.ContainsKey("tx") && PickSlice() != SliceIndex))) ChooseSlice();
             return true;
@@ -398,9 +465,11 @@ namespace HfSunSdr.Flex
         /// <summary>La slice da seguire: quella scelta (A…H) o, in automatico, la slice TX della postazione legata.</summary>
         private int PickSlice()
         {
-            var all = _slices.Values.Where(s => s.InUse).ToList();
+            // con lo split acceso si resta sulla slice di ricezione (VFO A), anche se la trasmissione è sulla slice B
+            if (_splitSlice >= 0 && _splitRx >= 0 && _slices.TryGetValue(_splitRx, out var rx) && rx.InUse) return rx.Index;
+            var all = _slices.Values.Where(s => s.InUse && s.Index != _splitSlice).ToList();
             if (all.Count == 0) return -1;
-            uint gui = _guis.FirstOrDefault(g => g.Value.id == _boundId).Key;
+            uint gui = BoundGui;
             var mine = gui != 0 && all.Any(s => s.Owner == gui) ? all.Where(s => s.Owner == gui).ToList() : all;
             if (_sliceChoice > 0)
             {
@@ -410,6 +479,12 @@ namespace HfSunSdr.Flex
                 var byIndex = all.FirstOrDefault(s => s.Index == _sliceChoice - 1);
                 return byIndex?.Index ?? -1;
             }
+            // in automatico, se un panorama ha già il canale DAX IQ scelto (l'operatore lo ha assegnato in SmartSDR o
+            // nel pannello DAX), si segue la slice di quel panorama: con due operatori ognuno resta sul suo
+            int iqCh = Math.Clamp(_daxChannel, 1, 4);
+            var iqPans = _panIq.Where(p => p.Value == iqCh).Select(p => p.Key).ToList();
+            var onIq = mine.Where(s => iqPans.Contains(s.Pan, StringComparer.OrdinalIgnoreCase)).ToList();
+            if (onIq.Count > 0) mine = onIq;
             return (mine.FirstOrDefault(s => s.Tx) ?? mine.FirstOrDefault(s => s.Active) ?? mine.OrderBy(s => s.Index).First()).Index;
         }
 
@@ -418,7 +493,7 @@ namespace HfSunSdr.Flex
             int pick = PickSlice();
             if (pick == SliceIndex) return;
             SliceIndex = pick;
-            if (S is { } s) Write(Lang.T($"SmartSDR: seguo la slice {(s.Letter.Length > 0 ? s.Letter : s.Index.ToString(CultureInfo.InvariantCulture))} ({s.Hz / 1e6:0.000000} MHz {s.Mode})", $"SmartSDR: following slice {(s.Letter.Length > 0 ? s.Letter : s.Index.ToString(CultureInfo.InvariantCulture))} ({s.Hz / 1e6:0.000000} MHz {s.Mode})"));
+            if (S is { } s) Write(Lang.T($"SmartSDR: seguo la slice {(s.Letter.Length > 0 ? s.Letter : s.Index.ToString(CultureInfo.InvariantCulture))} ({s.Hz / 1e6:0.000000} MHz {s.Mode})", $"SmartSDR: following slice {(s.Letter.Length > 0 ? s.Letter : s.Index.ToString(CultureInfo.InvariantCulture))} ({s.Hz / 1e6:0.000000} MHz {s.Mode})", $"SmartSDR: siguiendo la slice {(s.Letter.Length > 0 ? s.Letter : s.Index.ToString(CultureInfo.InvariantCulture))} ({s.Hz / 1e6:0.000000} MHz {s.Mode})", $"SmartSDR : suivi de la slice {(s.Letter.Length > 0 ? s.Letter : s.Index.ToString(CultureInfo.InvariantCulture))} ({s.Hz / 1e6:0.000000} MHz {s.Mode})", $"SmartSDR: слежение за slice {(s.Letter.Length > 0 ? s.Letter : s.Index.ToString(CultureInfo.InvariantCulture))} ({s.Hz / 1e6:0.000000} МГц {s.Mode})", $"SmartSDR: folge Slice {(s.Letter.Length > 0 ? s.Letter : s.Index.ToString(CultureInfo.InvariantCulture))} ({s.Hz / 1e6:0.000000} MHz {s.Mode})"));
             if (Ready) _ = Task.Run(async () => { await StartAudioAsync(); if (IqWanted > 0) await StartIqAsync(IqWanted); });
             Changed();
         }
@@ -426,6 +501,18 @@ namespace HfSunSdr.Flex
         // ================================================================ comandi
 
         /// <summary>Manda un comando e aspetta la risposta (codice 0 = riuscito; -1 = nessuna risposta).</summary>
+        /// <summary>Il modello dalla risposta a «info»: model="FLEX-8600",chassis_serial=…</summary>
+        public static string ModelFromInfo(string body)
+        {
+            foreach (var part in body.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                int eq = part.IndexOf('=');
+                if (eq > 0 && part[..eq].Trim().Equals("model", StringComparison.OrdinalIgnoreCase))
+                    return part[(eq + 1)..].Trim().Trim('"').Trim();
+            }
+            return "";
+        }
+
         public async Task<(int code, string body)> CommandAsync(string command, int timeoutMs = 3000)
         {
             var st = _stream;
@@ -464,18 +551,55 @@ namespace HfSunSdr.Flex
         /// </summary>
         public Task<bool> SetFreqBAsync(long hz)
         {
-            if (S is not { } s || s.Hz <= 0) return Task.FromResult(false);
-            long off = hz - s.Hz;
-            if (Math.Abs(off) > 99_999) { Write(Lang.T("SmartSDR: split oltre ±99,999 kHz non possibile con l'XIT", "SmartSDR: split beyond ±99.999 kHz not possible with XIT")); return Task.FromResult(false); }
-            s.XitHz = (int)off;
-            return Ok($"slice set {SliceArg} xit_freq={s.XitHz.ToString(CultureInfo.InvariantCulture)}");
+            if (S is null || hz <= 0) return Task.FromResult(false);
+            _pendingB = hz;
+            if (SplitSlice is not { } b) return Task.FromResult(true);   // la slice B si apre con SetSplitAsync(true)
+            b.Hz = hz;
+            return Ok($"slice tune {b.Index.ToString(CultureInfo.InvariantCulture)} {Mhz(hz)}");
         }
 
-        public Task<bool> SetSplitAsync(bool on)
+        private readonly SemaphoreSlim _splitLock = new(1, 1);
+
+        /// <summary>
+        /// Split acceso: si apre una slice B sullo stesso panorama (alla frequenza del VFO B, o 1 kHz sopra in CW come
+        /// fa SmartSDR) e diventa la slice di trasmissione. Spento: la trasmissione torna alla slice A e la B si chiude.
+        /// </summary>
+        public async Task<bool> SetSplitAsync(bool on)
         {
-            if (S is not { } s) return Task.FromResult(false);
-            s.XitOn = on;
-            return Ok($"slice set {SliceArg} xit_on={(on ? 1 : 0)}");
+            if (S is not { } s) return false;
+            await _splitLock.WaitAsync();
+            try
+            {
+                if (on)
+                {
+                    if (SplitSlice != null) return true;
+                    if (s.Pan.Length == 0) { Write(Lang.T($"SmartSDR: la slice {SliceLetter} non dice su quale panorama sta: niente split", $"SmartSDR: slice {SliceLetter} does not report its panadapter: no split", $"SmartSDR: la slice {SliceLetter} no indica su panorama: sin split", $"SmartSDR : la slice {SliceLetter} n'indique pas son panadapter : pas de split", $"SmartSDR: slice {SliceLetter} не сообщает свою панораму: без split", $"SmartSDR: Slice {SliceLetter} meldet keinen Panadapter: kein Split")); return false; }
+                    long hz = _pendingB > 0 && Math.Abs(_pendingB - s.Hz) < 1_000_000 ? _pendingB : s.Hz + 1000;
+                    var r = await CommandAsync($"slice create pan={s.Pan} freq={Mhz(hz)} mode=CW");
+                    if (r.code != 0 || !TryInt(r.body.Trim().Split(' ', ',', '|')[0], out int idx) || idx < 0)
+                    {
+                        Write(Lang.T($"SmartSDR: slice B per lo split non aperta (codice {r.code:X8} {r.body}). Ci sono slice libere?", $"SmartSDR: split slice B not opened (code {r.code:X8} {r.body}). Any free slice?", $"SmartSDR: slice B del split no abierta (código {r.code:X8} {r.body}). ¿Hay alguna slice libre?", $"SmartSDR : slice B du split non ouverte (code {r.code:X8} {r.body}). Une slice libre ?", $"SmartSDR: slice B для split не открыт (код {r.code:X8} {r.body}). Есть свободный slice?", $"SmartSDR: Split-Slice B nicht geöffnet (Code {r.code:X8} {r.body}). Ist ein Slice frei?"));
+                        return false;
+                    }
+                    _splitRx = s.Index; _splitSlice = idx;
+                    var b = _slices.GetOrAdd(idx, i => new Slice { Index = i });
+                    b.InUse = true; b.Hz = hz; b.Pan = s.Pan; b.Mode = "CW";
+                    if (!await Ok($"slice set {idx.ToString(CultureInfo.InvariantCulture)} tx=1"))
+                        Write(Lang.T("SmartSDR: la slice B non è diventata quella di trasmissione", "SmartSDR: slice B did not become the transmit slice", "SmartSDR: la slice B no se convirtió en la slice de transmisión", "SmartSDR : la slice B n'est pas devenue la slice d'émission", "SmartSDR: slice B не стал передающим", "SmartSDR: Slice B ist nicht zum Sende-Slice geworden"));
+                    Write(Lang.T($"SmartSDR: split acceso, VFO B = slice {(b.Letter.Length > 0 ? b.Letter : idx.ToString(CultureInfo.InvariantCulture))} su {hz / 1e6:0.000000} MHz (trasmissione)", $"SmartSDR: split on, VFO B = slice {(b.Letter.Length > 0 ? b.Letter : idx.ToString(CultureInfo.InvariantCulture))} on {hz / 1e6:0.000000} MHz (transmit)", $"SmartSDR: split activado, VFO B = slice {(b.Letter.Length > 0 ? b.Letter : idx.ToString(CultureInfo.InvariantCulture))} en {hz / 1e6:0.000000} MHz (transmisión)", $"SmartSDR : split activé, VFO B = slice {(b.Letter.Length > 0 ? b.Letter : idx.ToString(CultureInfo.InvariantCulture))} sur {hz / 1e6:0.000000} MHz (émission)", $"SmartSDR: split включён, VFO B = slice {(b.Letter.Length > 0 ? b.Letter : idx.ToString(CultureInfo.InvariantCulture))} на {hz / 1e6:0.000000} МГц (передача)", $"SmartSDR: Split an, VFO B = Slice {(b.Letter.Length > 0 ? b.Letter : idx.ToString(CultureInfo.InvariantCulture))} auf {hz / 1e6:0.000000} MHz (Senden)"));
+                    Changed();
+                    return true;
+                }
+                if (SplitSlice is not { } sb) { _splitSlice = -1; _splitRx = -1; return true; }
+                await Ok($"slice set {SliceArg} tx=1");
+                bool ok = await Ok($"slice remove {sb.Index.ToString(CultureInfo.InvariantCulture)}");
+                sb.InUse = false;
+                _splitSlice = -1; _splitRx = -1;
+                Write(Lang.T("SmartSDR: split spento, la trasmissione torna sulla slice " + SliceLetter, "SmartSDR: split off, transmit back on slice " + SliceLetter, "SmartSDR: split desactivado, la transmisión vuelve a la slice " + SliceLetter, "SmartSDR : split désactivé, l'émission revient sur la slice " + SliceLetter, "SmartSDR: split выключен, передача снова на slice " + SliceLetter, "SmartSDR: Split aus, Senden wieder auf Slice " + SliceLetter));
+                Changed();
+                return ok;
+            }
+            finally { _splitLock.Release(); }
         }
 
         public async Task<bool> SetXitAsync(bool on, int hz)
@@ -510,7 +634,7 @@ namespace HfSunSdr.Flex
         public Task<bool> SetCwMacrosDelayAsync(int ms)
         {
             CwMacrosDelay = Math.Clamp(ms, 0, 1000);
-            if (!_delayNoted) { _delayNoted = true; Write(Lang.T("SmartSDR: il ritardo PTT → CW si regola in SmartSDR (Settings › Radio Setup › TX › TX Delay)", "SmartSDR: the PTT → CW delay is set in SmartSDR (Settings › Radio Setup › TX › TX Delay)")); }
+            if (!_delayNoted) { _delayNoted = true; Write(Lang.T("SmartSDR: il ritardo PTT → CW si regola in SmartSDR (Settings › Radio Setup › TX › TX Delay)", "SmartSDR: the PTT → CW delay is set in SmartSDR (Settings › Radio Setup › TX › TX Delay)", "SmartSDR: el retardo PTT → CW se ajusta en SmartSDR (Settings › Radio Setup › TX › TX Delay)", "SmartSDR : le délai PTT → CW se règle dans SmartSDR (Settings › Radio Setup › TX › TX Delay)", "SmartSDR: задержка PTT → CW настраивается в SmartSDR (Settings › Radio Setup › TX › TX Delay)", "SmartSDR: die Verzögerung PTT → CW wird in SmartSDR eingestellt (Settings › Radio Setup › TX › TX Delay)")); }
             return Task.FromResult(true);
         }
 
@@ -540,7 +664,7 @@ namespace HfSunSdr.Flex
             int block = Interlocked.Increment(ref _cwxBlock);
             string wire = t.Replace(' ', '\u007f').Replace('"', '\u001e');
             var r = await CommandAsync($"cwx send \"{wire}\" {block.ToString(CultureInfo.InvariantCulture)}");
-            if (r.code != 0) { Write(Lang.T($"SmartSDR: CWX rifiutato (codice {r.code:X8})", $"SmartSDR: CWX refused (code {r.code:X8})")); return false; }
+            if (r.code != 0) { Write(Lang.T($"SmartSDR: CWX rifiutato (codice {r.code:X8})", $"SmartSDR: CWX refused (code {r.code:X8})", $"SmartSDR: CWX rechazado (código {r.code:X8})", $"SmartSDR : CWX refusé (code {r.code:X8})", $"SmartSDR: CWX отклонён (код {r.code:X8})", $"SmartSDR: CWX abgelehnt (Code {r.code:X8})")); return false; }
             // risposta: «indice del primo carattere,blocco»
             var p = r.body.Split(',');
             if (p.Length >= 1 && TryInt(p[0], out int first) && first >= 0)
@@ -630,33 +754,61 @@ namespace HfSunSdr.Flex
             if (r.code == 0 && TryHex(r.body.Trim(), out uint id))
             {
                 _daxStream = id; _daxStreamChannel = ch;
-                Write(Lang.T($"SmartSDR: audio DAX {ch} della slice {SliceLetter} avviato (flusso 0x{id:X8})", $"SmartSDR: DAX {ch} audio of slice {SliceLetter} started (stream 0x{id:X8})"));
+                Write(Lang.T($"SmartSDR: audio DAX {ch} della slice {SliceLetter} avviato (flusso 0x{id:X8})", $"SmartSDR: DAX {ch} audio of slice {SliceLetter} started (stream 0x{id:X8})", $"SmartSDR: audio DAX {ch} de la slice {SliceLetter} iniciado (stream 0x{id:X8})", $"SmartSDR : audio DAX {ch} de la slice {SliceLetter} démarré (flux 0x{id:X8})", $"SmartSDR: звук DAX {ch} от slice {SliceLetter} запущен (поток 0x{id:X8})", $"SmartSDR: DAX-{ch}-Audio von Slice {SliceLetter} gestartet (Stream 0x{id:X8})"));
             }
-            else Write(Lang.T($"SmartSDR: flusso audio DAX {ch} non creato (codice {r.code:X8} {r.body})", $"SmartSDR: DAX {ch} audio stream not created (code {r.code:X8} {r.body})"));
+            else Write(Lang.T($"SmartSDR: flusso audio DAX {ch} non creato (codice {r.code:X8} {r.body})", $"SmartSDR: DAX {ch} audio stream not created (code {r.code:X8} {r.body})", $"SmartSDR: stream de audio DAX {ch} no creado (código {r.code:X8} {r.body})", $"SmartSDR : flux audio DAX {ch} non créé (code {r.code:X8} {r.body})", $"SmartSDR: аудиопоток DAX {ch} не создан (код {r.code:X8} {r.body})", $"SmartSDR: DAX-{ch}-Audiostream nicht erstellt (Code {r.code:X8} {r.body})"));
         }
 
         /// <summary>Flusso DAX IQ del panorama della slice, per lo skimmer: 48, 96 o 192 kHz.</summary>
         public async Task StartIqAsync(int rate)
         {
             IqWanted = rate;
-            if (S is not { } s) { Write(Lang.T("SmartSDR: skimmer in attesa, nessuna slice", "SmartSDR: skimmer waiting, no slice")); return; }
-            if (s.Pan.Length == 0) { Write(Lang.T($"SmartSDR: la slice {SliceLetter} non dice su quale panorama sta: niente DAX IQ", $"SmartSDR: slice {SliceLetter} does not report its panadapter: no DAX IQ")); return; }
+            if (S is not { } s) { Write(Lang.T("SmartSDR: skimmer in attesa, nessuna slice", "SmartSDR: skimmer waiting, no slice", "SmartSDR: skimmer en espera, sin slice", "SmartSDR : skimmer en attente, pas de slice", "SmartSDR: скиммер ждёт, нет slice", "SmartSDR: Skimmer wartet, kein Slice")); return; }
+            if (s.Pan.Length == 0) { Write(Lang.T($"SmartSDR: la slice {SliceLetter} non dice su quale panorama sta: niente DAX IQ", $"SmartSDR: slice {SliceLetter} does not report its panadapter: no DAX IQ", $"SmartSDR: la slice {SliceLetter} no indica su panorama: sin DAX IQ", $"SmartSDR : la slice {SliceLetter} n'indique pas son panadapter : pas de DAX IQ", $"SmartSDR: slice {SliceLetter} не сообщает свою панораму: без DAX IQ", $"SmartSDR: Slice {SliceLetter} meldet keinen Panadapter: kein DAX IQ")); return; }
             int ch = Math.Clamp(_daxChannel, 1, 4);
-            var pr = await CommandAsync($"display pan set {s.Pan} daxiq_channel={ch.ToString(CultureInfo.InvariantCulture)}");
-            if (pr.code != 0) Write(Lang.T($"SmartSDR: panorama {s.Pan} su DAX IQ {ch} rifiutato (codice {pr.code:X8} {pr.body})", $"SmartSDR: panadapter {s.Pan} on DAX IQ {ch} refused (code {pr.code:X8} {pr.body})"));
+            string C(int x) => x.ToString(CultureInfo.InvariantCulture);
+            // Il canale DAX IQ scelto si rispetta e non si toglie a nessuno: se un panorama è già su quel canale si usa
+            // quello; altrimenti il canale va sul panorama della slice, ma solo se quel panorama non è già il DAX IQ di
+            // un altro (per esempio dell'altro operatore): spostarlo gli fermerebbe lo skimmer.
+            uint gui = BoundGui;
+            var withCh = _panIq.Where(p => p.Value == ch).Select(p => p.Key).ToList();
+            string? target = withCh.FirstOrDefault(p => p.Equals(s.Pan, StringComparison.OrdinalIgnoreCase))
+                ?? withCh.FirstOrDefault(p => gui != 0 && _panOwner.TryGetValue(p, out var o) && o == gui)
+                ?? (withCh.Count == 1 ? withCh[0] : null);
+            if (target != null)
+            {
+                _iqPan = target;
+                if (!target.Equals(s.Pan, StringComparison.OrdinalIgnoreCase))
+                    Write(Lang.T($"SmartSDR: DAX IQ {ch} è sul panorama {target}, non su quello della slice {SliceLetter}: lo skimmer usa quel panorama", $"SmartSDR: DAX IQ {ch} is on panadapter {target}, not on slice {SliceLetter}'s: the skimmer uses that panadapter", $"SmartSDR: DAX IQ {ch} está en el panorama {target}, no en el de la slice {SliceLetter}: el skimmer usa ese panorama", $"SmartSDR : DAX IQ {ch} est sur le panadapter {target}, pas sur celui de la slice {SliceLetter} : le skimmer utilise ce panadapter", $"SmartSDR: DAX IQ {ch} на панораме {target}, а не на панораме slice {SliceLetter}: скиммер использует эту панораму", $"SmartSDR: DAX IQ {ch} liegt auf Panadapter {target}, nicht auf dem von Slice {SliceLetter}: der Skimmer nutzt diesen Panadapter"));
+            }
+            else
+            {
+                int cur = _panIq.TryGetValue(s.Pan, out var cc) ? cc : 0;
+                bool busy = cur > 0 && cur != ch && _iqStreams.Values.Any(x => x.pan.Equals(s.Pan, StringComparison.OrdinalIgnoreCase) || (x.pan.Length == 0 && x.ch == cur));
+                if (busy)
+                {
+                    Write(Lang.T($"SmartSDR: il panorama della slice {SliceLetter} è già su DAX IQ {cur}, usato da un altro programma: non lo sposto su DAX IQ {ch}. Scegli la slice giusta (A…H) nelle impostazioni, o un panorama libero",
+                                 $"SmartSDR: slice {SliceLetter}'s panadapter is already on DAX IQ {cur}, used by another program: not moving it to DAX IQ {ch}. Choose the right slice (A…H) in the settings, or a free panadapter", $"SmartSDR: el panorama de la slice {SliceLetter} ya está en DAX IQ {cur}, usado por otro programa: no lo muevo a DAX IQ {ch}. Elige la slice correcta (A…H) en la configuración, o un panorama libre", $"SmartSDR : le panadapter de la slice {SliceLetter} est déjà sur DAX IQ {cur}, utilisé par un autre programme : je ne le déplace pas sur DAX IQ {ch}. Choisissez la bonne slice (A…H) dans les paramètres, ou un panadapter libre", $"SmartSDR: панорама slice {SliceLetter} уже на DAX IQ {cur} и используется другой программой: не переношу её на DAX IQ {ch}. Выберите нужный slice (A…H) в настройках или свободную панораму", $"SmartSDR: der Panadapter von Slice {SliceLetter} liegt schon auf DAX IQ {cur} und wird von einem anderen Programm benutzt: ich verschiebe ihn nicht auf DAX IQ {ch}. Wähle in den Einstellungen den richtigen Slice (A…H) oder einen freien Panadapter"));
+                    return;
+                }
+                var pr = await CommandAsync($"display pan set {s.Pan} daxiq_channel={C(ch)}");
+                if (pr.code != 0) Write(Lang.T($"SmartSDR: panorama {s.Pan} su DAX IQ {ch} rifiutato (codice {pr.code:X8} {pr.body})", $"SmartSDR: panadapter {s.Pan} on DAX IQ {ch} refused (code {pr.code:X8} {pr.body})", $"SmartSDR: panorama {s.Pan} en DAX IQ {ch} rechazado (código {pr.code:X8} {pr.body})", $"SmartSDR : panadapter {s.Pan} sur DAX IQ {ch} refusé (code {pr.code:X8} {pr.body})", $"SmartSDR: панорама {s.Pan} на DAX IQ {ch} отклонена (код {pr.code:X8} {pr.body})", $"SmartSDR: Panadapter {s.Pan} auf DAX IQ {ch} abgelehnt (Code {pr.code:X8} {pr.body})"));
+                else _panIq[s.Pan] = ch;
+                _iqPan = s.Pan;
+            }
             if (_iqStream == 0)
             {
                 var r = await CommandAsync($"stream create type=dax_iq daxiq_channel={ch.ToString(CultureInfo.InvariantCulture)}");
                 if (r.code != 0 || !TryHex(r.body.Trim(), out uint id))
                 {
-                    Write(Lang.T($"SmartSDR: flusso DAX IQ {ch} non creato (codice {r.code:X8} {r.body})", $"SmartSDR: DAX IQ {ch} stream not created (code {r.code:X8} {r.body})"));
+                    Write(Lang.T($"SmartSDR: flusso DAX IQ {ch} non creato (codice {r.code:X8} {r.body})", $"SmartSDR: DAX IQ {ch} stream not created (code {r.code:X8} {r.body})", $"SmartSDR: stream DAX IQ {ch} no creado (código {r.code:X8} {r.body})", $"SmartSDR : flux DAX IQ {ch} non créé (code {r.code:X8} {r.body})", $"SmartSDR: поток DAX IQ {ch} не создан (код {r.code:X8} {r.body})", $"SmartSDR: DAX-IQ-{ch}-Stream nicht erstellt (Code {r.code:X8} {r.body})"));
                     return;
                 }
                 _iqStream = id;
             }
             var rr = await CommandAsync($"stream set 0x{_iqStream:X8} daxiq_rate={rate.ToString(CultureInfo.InvariantCulture)}");
-            if (rr.code != 0) Write(Lang.T($"SmartSDR: velocità DAX IQ {rate} rifiutata (codice {rr.code:X8} {rr.body})", $"SmartSDR: DAX IQ rate {rate} refused (code {rr.code:X8} {rr.body})"));
-            Write(Lang.T($"SmartSDR: DAX IQ {ch} avviato (flusso 0x{_iqStream:X8}, panorama {s.Pan}, {rate / 1000} kHz)", $"SmartSDR: DAX IQ {ch} started (stream 0x{_iqStream:X8}, panadapter {s.Pan}, {rate / 1000} kHz)"));
+            if (rr.code != 0) Write(Lang.T($"SmartSDR: velocità DAX IQ {rate} rifiutata (codice {rr.code:X8} {rr.body})", $"SmartSDR: DAX IQ rate {rate} refused (code {rr.code:X8} {rr.body})", $"SmartSDR: velocidad DAX IQ {rate} rechazada (código {rr.code:X8} {rr.body})", $"SmartSDR : débit DAX IQ {rate} refusé (code {rr.code:X8} {rr.body})", $"SmartSDR: частота DAX IQ {rate} отклонена (код {rr.code:X8} {rr.body})", $"SmartSDR: DAX-IQ-Rate {rate} abgelehnt (Code {rr.code:X8} {rr.body})"));
+            Write(Lang.T($"SmartSDR: DAX IQ {ch} avviato (flusso 0x{_iqStream:X8}, panorama {_iqPan}, {rate / 1000} kHz)", $"SmartSDR: DAX IQ {ch} started (stream 0x{_iqStream:X8}, panadapter {_iqPan}, {rate / 1000} kHz)", $"SmartSDR: DAX IQ {ch} iniciado (stream 0x{_iqStream:X8}, panorama {_iqPan}, {rate / 1000} kHz)", $"SmartSDR : DAX IQ {ch} démarré (flux 0x{_iqStream:X8}, panadapter {_iqPan}, {rate / 1000} kHz)", $"SmartSDR: DAX IQ {ch} запущен (поток 0x{_iqStream:X8}, панорама {_iqPan}, {rate / 1000} кГц)", $"SmartSDR: DAX IQ {ch} gestartet (Stream 0x{_iqStream:X8}, Panadapter {_iqPan}, {rate / 1000} kHz)"));
             // controllo: dopo 4 s deve essere arrivato qualcosa sulla porta UDP
             long iqBefore = Interlocked.Read(ref _iqPackets);
             _ = Task.Run(async () =>
@@ -664,7 +816,7 @@ namespace HfSunSdr.Flex
                 await Task.Delay(4000);
                 if (IqWanted == 0 || Interlocked.Read(ref _iqPackets) > iqBefore) return;
                 Write(Lang.T($"SmartSDR: nessun pacchetto IQ in 4 s (UDP {UdpPort}: audio {Interlocked.Read(ref _audioPackets)}, altri {Interlocked.Read(ref _otherPackets)}). Se anche l'audio è 0: firewall di Windows o antivirus su CWKey (rete privata e pubblica)",
-                             $"SmartSDR: no IQ packet in 4 s (UDP {UdpPort}: audio {Interlocked.Read(ref _audioPackets)}, other {Interlocked.Read(ref _otherPackets)}). If audio is 0 too: Windows firewall for CWKey (private and public networks)"));
+                             $"SmartSDR: no IQ packet in 4 s (UDP {UdpPort}: audio {Interlocked.Read(ref _audioPackets)}, other {Interlocked.Read(ref _otherPackets)}). If audio is 0 too: Windows firewall for CWKey (private and public networks)", $"SmartSDR: ningún paquete IQ en 4 s (UDP {UdpPort}: audio {Interlocked.Read(ref _audioPackets)}, otros {Interlocked.Read(ref _otherPackets)}). Si el audio también es 0: cortafuegos de Windows o antivirus para CWKey (redes privadas y públicas)", $"SmartSDR : aucun paquet IQ en 4 s (UDP {UdpPort} : audio {Interlocked.Read(ref _audioPackets)}, autres {Interlocked.Read(ref _otherPackets)}). Si l'audio est aussi à 0 : pare-feu Windows ou antivirus pour CWKey (réseaux privés et publics)", $"SmartSDR: нет пакетов IQ за 4 с (UDP {UdpPort}: аудио {Interlocked.Read(ref _audioPackets)}, другие {Interlocked.Read(ref _otherPackets)}). Если и аудио 0: брандмауэр Windows или антивирус для CWKey (частные и общественные сети)", $"SmartSDR: kein IQ-Paket in 4 s (UDP {UdpPort}: Audio {Interlocked.Read(ref _audioPackets)}, andere {Interlocked.Read(ref _otherPackets)}). Wenn auch Audio 0 ist: Windows-Firewall oder Virenschutz für CWKey (private und öffentliche Netzwerke)"));
             });
         }
 
@@ -738,18 +890,71 @@ namespace HfSunSdr.Flex
                 if (IqWanted == 0 || IqData == null) return;
                 int pairs = Vita49.IqToFloats(payload, ref _iqBuf);
                 IqRate = rate;
-                long center = PanCenterHz;
+                long center = IqCenterHz;
                 if (center <= 0)
                 {
                     // centro del panorama non ancora noto: si usa la frequenza della slice
                     center = FreqA;
-                    if (!_centerNoted) { _centerNoted = true; Write(Lang.T("SmartSDR: centro del panorama non noto, uso la frequenza della slice", "SmartSDR: panadapter centre unknown, using the slice frequency")); }
+                    if (!_centerNoted) { _centerNoted = true; Write(Lang.T("SmartSDR: centro del panorama non noto, uso la frequenza della slice", "SmartSDR: panadapter centre unknown, using the slice frequency", "SmartSDR: centro del panorama desconocido, uso la frecuencia de la slice", "SmartSDR : centre du panadapter inconnu, j'utilise la fréquence de la slice", "SmartSDR: центр панорамы неизвестен, использую частоту slice", "SmartSDR: Mitte des Panadapters unbekannt, nutze die Slice-Frequenz")); }
                 }
                 if (pairs > 0 && center > 0) { try { IqData?.Invoke(_iqBuf, pairs, rate, center); } catch { } }
             }
         }
 
         // ================================================================ discovery
+
+        /// <summary>
+        /// Indirizzi IP delle postazioni (SmartSDR, Maestro) dal pacchetto di discovery della radio: gui_client_handles
+        /// e gui_client_ips nello stesso ordine. Vuoto se il discovery non arriva (radio in un'altra rete, VPN).
+        /// </summary>
+        private static async Task<Dictionary<uint, IPAddress>> GuiClientIpsAsync(string radioIp, TimeSpan wait, CancellationToken ct)
+        {
+            var map = new Dictionary<uint, IPAddress>();
+            try
+            {
+                using var udp = new UdpClient();
+                udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+                udp.Client.Bind(new IPEndPoint(IPAddress.Any, 4992));
+                using var t = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                t.CancelAfter(wait);
+                while (!t.IsCancellationRequested)
+                {
+                    var r = await udp.ReceiveAsync(t.Token);
+                    var m = ParseGuiClientIps(Vita49.DiscoveryText(r.Buffer), radioIp);
+                    if (m.Count > 0) return m;
+                }
+            }
+            catch { }
+            return map;
+        }
+
+        /// <summary>Handle → indirizzo IP delle postazioni nel testo di discovery della radio indicata (pubblico per i test).</summary>
+        public static Dictionary<uint, IPAddress> ParseGuiClientIps(string text, string radioIp)
+        {
+            var map = new Dictionary<uint, IPAddress>();
+            var kv = KeyValues(text);
+            if (radioIp.Length > 0 && kv.TryGetValue("ip", out var ip) && ip != radioIp) return map;
+            if (!kv.TryGetValue("gui_client_handles", out var hs) || !kv.TryGetValue("gui_client_ips", out var ips)) return map;
+            var h = hs.Split(',', StringSplitOptions.TrimEntries);
+            var a = ips.Split(',', StringSplitOptions.TrimEntries);
+            for (int i = 0; i < Math.Min(h.Length, a.Length); i++)
+                if (TryHex(h[i], out uint hh) && IPAddress.TryParse(a[i], out var addr)) map[hh] = addr;
+            return map;
+        }
+
+        /// <summary>Gli indirizzi IP di questo computer.</summary>
+        private static HashSet<IPAddress> LocalAddresses()
+        {
+            var set = new HashSet<IPAddress> { IPAddress.Loopback };
+            try
+            {
+                foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+                    foreach (var ua in ni.GetIPProperties().UnicastAddresses)
+                        set.Add(ua.Address);
+            }
+            catch { }
+            return set;
+        }
 
         /// <summary>Ascolta i pacchetti di discovery dei FlexRadio sulla porta UDP 4992.</summary>
         public static async Task<List<FlexRadioInfo>> DiscoverAsync(TimeSpan wait, CancellationToken ct = default)

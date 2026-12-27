@@ -13,7 +13,7 @@ h1 { font-size: 24pt; color: #0b2a5c; margin: 0 0 4pt; }
 h1 + p strong { font-size: 13pt; color: #2c4a7a; }
 h2 { font-size: 15pt; color: #0b2a5c; border-bottom: 2px solid #3c8de0; padding-bottom: 2pt; margin-top: 18pt; page-break-after: avoid; }
 h3 { font-size: 12pt; color: #2c4a7a; margin-top: 12pt; page-break-after: avoid; }
-img { max-width: 100%; max-height: 120mm; display: block; margin: 8pt auto; border: 1px solid #c8cfd9; border-radius: 4px; page-break-inside: avoid; }
+img { max-width: 100%; max-height: 95mm; display: block; margin: 8pt auto; border: 1px solid #c8cfd9; border-radius: 4px; page-break-inside: avoid; }
 p:has(img) { page-break-inside: avoid; text-align: center; }
 table { border-collapse: collapse; margin: 6pt 0; page-break-inside: avoid; }
 th, td { border: 1px solid #c8cfd9; padding: 3pt 8pt; text-align: left; vertical-align: top; }
@@ -30,6 +30,16 @@ li { margin: 2pt 0; }
 .toc ol { margin: 0; padding-left: 18pt; }
 h2 { page-break-before: auto; }
 """
+import re as _re
+_m = _re.search(r'manual/(\w\w)/', md)
+lang = _m.group(1) if _m else 'en'
+# il manuale romeno usa le immagini inglesi: la lingua si riconosce dal nome del file (MANUAL-RO.md)
+if os.path.basename(src).upper().endswith('-RO.MD'): lang = 'ro'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cover import cover_html, cover_pro_html, COVER_CSS
 title = md.splitlines()[0].lstrip('# ').strip()
 html = f"<!doctype html><html><head><meta charset='utf-8'><title>{title}</title><style>{css}</style></head><body>{body}</body></html>"
 open(out, 'w', encoding='utf-8').write(html)
+# copertina a parte (pagina intera senza margini): render.js la mette davanti
+cov = f"<!doctype html><html><head><meta charset='utf-8'><style>@page {{ size: A4; margin: 0; }} body {{ margin: 0; }} {COVER_CSS}</style></head><body>{(cover_pro_html if title.startswith('CWK PRO') else cover_html)(lang, base)}</body></html>"
+open(out[:-5] + '.cover.html' if out.endswith('.html') else out + '.cover.html', 'w', encoding='utf-8').write(cov)

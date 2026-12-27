@@ -1,0 +1,129 @@
+# Copertina del manuale, nello stile del blog iz0jny.it: barra in alto, grande titolo, schede, numeri, riquadri.
+T = {
+ 'it': dict(sub='Manuale utente', tag='Tutto il CW della banda, in una finestra.',
+   lead='Decodifica con rete neurale DeepCW, skimmer di banda e keyer con macro. Collegamento diretto alla radio, senza cavi audio.',
+   radios='Per la tua radio', stats=[('8', 'tipi di radio'), ('7', 'lingue'), ('192 kHz', 'di banda nello skimmer'), ('32', 'macro, normali e contest')],
+   cards=[('DECODIFICA', 'Una stazione, lettera per lettera'), ('SKIMMER', 'Tutta la banda in una lista'), ('CONTEST', 'Enter fa quasi tutto')],
+   ver='Versione 1.2', foot='Sviluppato da IZ0JNY con IC8TEM · DeepCW di e04 · Software libero GPL 3.0'),
+ 'en': dict(sub='User manual', tag='All the CW on the band, in one window.',
+   lead='Decoding with the DeepCW neural network, a band skimmer and a keyer with macros. Direct link to the radio, no audio cables.',
+   radios='For your radio', stats=[('8', 'kinds of radio'), ('7', 'languages'), ('192 kHz', 'of band in the skimmer'), ('32', 'macros, normal and contest')],
+   cards=[('DECODE', 'One station, letter by letter'), ('SKIMMER', 'The whole band in one list'), ('CONTEST', 'Enter does almost everything')],
+   ver='Version 1.2', foot='Developed by IZ0JNY with IC8TEM · DeepCW by e04 · Free software GPL 3.0'),
+ 'es': dict(sub='Manual de usuario', tag='Todo el CW de la banda, en una ventana.',
+   lead='Decodificación con la red neuronal DeepCW, skimmer de banda y manipulador con macros. Conexión directa a la radio, sin cables de audio.',
+   radios='Para tu radio', stats=[('8', 'tipos de radio'), ('7', 'idiomas'), ('192 kHz', 'de banda en el skimmer'), ('32', 'macros, normales y de concurso')],
+   cards=[('DECODIFICAR', 'Una estación, letra a letra'), ('SKIMMER', 'Toda la banda en una lista'), ('CONTEST', 'Enter lo hace casi todo')],
+   ver='Versión 1.2', foot='Desarrollado por IZ0JNY con IC8TEM · DeepCW de e04 · Software libre GPL 3.0'),
+ 'fr': dict(sub='Manuel utilisateur', tag='Tout le CW de la bande, dans une fenêtre.',
+   lead='Décodage par le réseau neuronal DeepCW, skimmer de bande et manipulateur avec macros. Liaison directe avec la radio, sans câbles audio.',
+   radios='Pour votre radio', stats=[('8', 'types de radio'), ('7', 'langues'), ('192 kHz', 'de bande dans le skimmer'), ('32', 'macros, normales et concours')],
+   cards=[('DÉCODAGE', 'Une station, lettre par lettre'), ('SKIMMER', 'Toute la bande dans une liste'), ('CONTEST', 'Entrée fait presque tout')],
+   ver='Version 1.2', foot='Développé par IZ0JNY avec IC8TEM · DeepCW par e04 · Logiciel libre GPL 3.0'),
+ 'de': dict(sub='Benutzerhandbuch', tag='Das ganze CW des Bandes, in einem Fenster.',
+   lead='Dekodierung mit dem neuronalen Netz DeepCW, Band-Skimmer und Keyer mit Makros. Direkte Verbindung zum Funkgerät, ohne Audiokabel.',
+   radios='Für dein Funkgerät', stats=[('8', 'Arten von Funkgeräten'), ('7', 'Sprachen'), ('192 kHz', 'Band im Skimmer'), ('32', 'Makros, normal und Contest')],
+   cards=[('DEKODIEREN', 'Eine Station, Buchstabe für Buchstabe'), ('SKIMMER', 'Das ganze Band in einer Liste'), ('CONTEST', 'Enter erledigt fast alles')],
+   ver='Version 1.2', foot='Entwickelt von IZ0JNY mit IC8TEM · DeepCW von e04 · Freie Software GPL 3.0'),
+ 'ru': dict(sub='Руководство пользователя', tag='Весь CW диапазона — в одном окне.',
+   lead='Декодирование нейросетью DeepCW, скиммер диапазона и ключ с макросами. Прямое подключение к трансиверу, без звуковых кабелей.',
+   radios='Для вашего трансивера', stats=[('8', 'типов трансиверов'), ('7', 'языков'), ('192 кГц', 'полосы в скиммере'), ('32', 'макроса, обычные и Contest')],
+   cards=[('ДЕКОДЕР', 'Одна станция, буква за буквой'), ('SKIMMER', 'Весь диапазон в одном списке'), ('CONTEST', 'Enter делает почти всё')],
+   ver='Версия 1.2', foot='Разработчик IZ0JNY совместно с IC8TEM · DeepCW от e04 · Свободное ПО GPL 3.0'),
+ 'ro': dict(sub='Manual de utilizare', tag='Tot CW-ul din bandă, într-o singură fereastră.',
+   lead='Decodare cu rețeaua neurală DeepCW, skimmer de bandă și keyer cu macro-uri. Legătură directă cu stația, fără cabluri audio.',
+   radios='Pentru stația ta', stats=[('8', 'tipuri de stații'), ('7', 'limbi'), ('192 kHz', 'de bandă în skimmer'), ('32', 'macro-uri, normale și de concurs')],
+   cards=[('DECODARE', 'O stație, literă cu literă'), ('SKIMMER', 'Toată banda într-o listă'), ('CONTEST', 'Enter face aproape totul')],
+   ver='Versiunea 1.2', foot='Dezvoltat de IZ0JNY cu IC8TEM · Română: YO7SY · DeepCW de e04 · GPL 3.0'),
+}
+RADIOS = ['SunSDR · ExpertSDR3', 'SunSDR MB1', 'FlexRadio · SmartSDR', 'Icom IC-7610 / IC-7760', 'Icom IC-7300', 'Yaesu FTDX10', 'Hermes Lite 2 · Thetis']
+NAV = ['Decode', 'Skimmer', 'Pile Up', 'Contest', 'DX Alert']
+CARD_IMG = ['v07-decode', 'v07-skimmer-pileup', 'v07-decode-contest']
+
+COVER_CSS = """
+.cover { width: 210mm; height: 297mm; box-sizing: border-box; background: #0a0f1a; color: #e9eef6; position: relative; overflow: hidden; font-family: 'DejaVu Sans', Arial, sans-serif; }
+.cover .nav { display: flex; align-items: center; justify-content: space-between; padding: 9mm 14mm 0; font-size: 9pt; color: #9fb0c8; }
+.cover .brand { font-weight: bold; font-size: 13pt; color: #fff; letter-spacing: .5pt; }
+.cover .brand span { color: #ffc439; }
+.cover .links span { margin-left: 11pt; }
+.cover .hero { padding: 16mm 14mm 0; }
+.cover .kicker { font-size: 9pt; letter-spacing: 2pt; color: #ffc439; text-transform: uppercase; font-weight: bold; }
+.cover h1.ct { font-size: 56pt; line-height: 1; margin: 4pt 0 0; color: #fff; border: 0; }
+.cover .morse { font-family: 'DejaVu Sans Mono', monospace; color: #3c8de0; font-size: 14pt; letter-spacing: 3pt; margin: 4pt 0 6pt; }
+.cover .tag { font-size: 20pt; font-weight: bold; color: #fff; margin: 4pt 0 6pt; line-height: 1.2; }
+.cover .lead { font-size: 11pt; color: #b8c6da; max-width: 150mm; margin: 0; }
+.cover .rlabel { font-size: 8.5pt; color: #8193ad; margin: 9pt 0 4pt; text-transform: uppercase; letter-spacing: 1pt; }
+.cover .tabs span { display: inline-block; padding: 4pt 10pt; margin: 0 5pt 5pt 0; border: 1px solid #2d4466; border-radius: 14pt; font-size: 9.5pt; color: #dbe6f5; background: #111a2b; }
+.cover .tabs span:first-child { background: #3c8de0; border-color: #3c8de0; color: #fff; }
+.cover .shot { margin: 8mm 14mm 0; border-radius: 8pt; overflow: hidden; border: 1px solid #22324d; box-shadow: 0 10pt 30pt rgba(0,0,0,.6); height: 72mm; }
+.cover .shot img { width: 100%; height: 72mm; object-fit: cover; object-position: top; border: 0; margin: 0; max-height: none; border-radius: 0; }
+.cover .stats { display: flex; margin: 8mm 14mm 0; border-top: 1px solid #22324d; border-bottom: 1px solid #22324d; }
+.cover .stat { flex: 1; padding: 6pt 0; text-align: center; }
+.cover .stat b { display: block; font-size: 18pt; color: #ffc439; }
+.cover .stat span { font-size: 8pt; color: #9fb0c8; }
+.cover .cards { display: flex; gap: 5mm; margin: 7mm 14mm 0; }
+.cover .card { flex: 1; background: #111a2b; border: 1px solid #22324d; border-radius: 6pt; overflow: hidden; }
+.cover .card img { width: 100%; height: 24mm; object-fit: cover; object-position: top; border: 0; margin: 0; max-height: none; border-radius: 0; }
+.cover .card div { padding: 4pt 7pt 6pt; }
+.cover .card i { font-style: normal; font-size: 7pt; font-weight: bold; letter-spacing: 1pt; color: #0a0f1a; background: #ffc439; padding: 1pt 4pt; border-radius: 3pt; }
+.cover .card p { margin: 3pt 0 0; font-size: 9pt; color: #dbe6f5; }
+.cover .foot { position: absolute; left: 14mm; right: 14mm; bottom: 9mm; display: flex; justify-content: space-between; font-size: 8pt; color: #8193ad; border-top: 1px solid #22324d; padding-top: 5pt; }
+.cover .foot b { color: #ffc439; }
+"""
+
+def cover_html(lang, base):
+    t = T.get(lang, T['en'])
+    import os
+    folder = lang if os.path.isdir(os.path.join(base, 'manual', lang)) else 'en'
+    img = lambda n: f'file://{base}/manual/{folder}/{n}.png'
+    nav = ''.join(f'<span>{n}</span>' for n in NAV)
+    tabs = ''.join(f'<span>{r}</span>' for r in RADIOS)
+    stats = ''.join(f'<div class="stat"><b>{a}</b><span>{b}</span></div>' for a, b in t['stats'])
+    cards = ''.join(f'<div class="card"><img src="{img(CARD_IMG[i])}"><div><i>{k}</i><p>{v}</p></div></div>' for i, (k, v) in enumerate(t['cards']))
+    return f"""<div class="cover">
+<div class="nav"><div class="brand">IZ<span>Ø</span>JNY</div><div class="links">{nav}</div></div>
+<div class="hero"><div class="kicker">{t['sub']} · {t['ver']}</div>
+<h1 class="ct">CWKey</h1><div class="morse">-.-. .-- -.- . -.--</div>
+<div class="tag">{t['tag']}</div><p class="lead">{t['lead']}</p>
+<div class="rlabel">{t['radios']}</div><div class="tabs">{tabs}</div></div>
+<div class="shot"><img src="{img('v07-decode')}"></div>
+<div class="stats">{stats}</div>
+<div class="cards">{cards}</div>
+<div class="foot"><span>{t['foot']}</span><b>iz0jny.it/cwkey</b></div>
+</div>"""
+
+# Copertina della famiglia CWK PRO (1.4): stesso stile, tre programmi invece delle radio
+T_PRO = {
+ 'it': dict(sub='Manuale utente', ver='Versione 1.4', tag='Un programma per ogni radio. Lo stesso motore potenziato.',
+   lead='Decodifica DeepCW con il motore potenziato per i segnali deboli, skimmer di banda, Trust, Contest, Pile Up, DX Alert e keyer con macro.',
+   radios='Tre programmi', eds=['CWK for EESDR · SunSDR, MB1', 'CWK for ICOM · IC-7610, IC-7760, IC-7300', 'CWK for Flex · FlexRadio'],
+   stats=[('3', 'programmi, uno per radio'), ('39/40', 'stazioni lette a 3 dB*'), ('192 kHz', 'di banda nello skimmer'), ('AUTO', 'QSO guidati (EESDR)')],
+   cards=[('MOTORE POTENZIATO', 'Nominativi letti interi, anche deboli'), ('CONTEST', 'QSO, moltiplicatori e punti'), ('AUTO', 'Il QSO CW passo passo')],
+   foot='Sviluppato da Ivan IZ0JNY e Yasu JI0VIF · con IC8TEM · DeepCW di e04 · *prova con radio simulata'),
+ 'en': dict(sub='User manual', ver='Version 1.4', tag='One program for each radio. The same enhanced engine.',
+   lead='DeepCW decoding with the enhanced engine for weak signals, band skimmer, Trust, Contest, Pile Up, DX Alert and a keyer with macros.',
+   radios='Three programs', eds=['CWK for EESDR · SunSDR, MB1', 'CWK for ICOM · IC-7610, IC-7760, IC-7300', 'CWK for Flex · FlexRadio'],
+   stats=[('3', 'programs, one per radio'), ('39/40', 'stations read at 3 dB*'), ('192 kHz', 'of band in the skimmer'), ('AUTO', 'guided QSOs (EESDR)')],
+   cards=[('ENHANCED ENGINE', 'Whole callsigns, even weak ones'), ('CONTEST', 'QSOs, multipliers and points'), ('AUTO', 'The CW QSO step by step')],
+   foot='Developed by Ivan IZ0JNY and Yasu JI0VIF · with IC8TEM · DeepCW by e04 · *test with simulated radio'),
+}
+
+def cover_pro_html(lang, base):
+    t = T_PRO.get(lang, T_PRO['en'])
+    img = lambda n: f'file://{base}/manual/pro/{lang}/{n}.png'
+    nav = ''.join(f'<span>{n}</span>' for n in NAV)
+    tabs = ''.join(f'<span>{r}</span>' for r in t['eds'])
+    stats = ''.join(f'<div class="stat"><b>{a}</b><span>{b}</span></div>' for a, b in t['stats'])
+    imgs = ['pro-skimmer', 'pro-contest', 'pro-auto']
+    cards = ''.join(f'<div class="card"><img src="{img(imgs[i])}"><div><i>{k}</i><p>{v}</p></div></div>' for i, (k, v) in enumerate(t['cards']))
+    return f"""<div class="cover">
+<div class="nav"><div class="brand">IZ<span>Ø</span>JNY · JI<span>Ø</span>VIF</div><div class="links">{nav}</div></div>
+<div class="hero"><div class="kicker">{t['sub']} · {t['ver']}</div>
+<h1 class="ct">CWK <span style="color:#ffc439">PRO</span></h1><div class="morse">-.-. .-- -.-   .--. .-. ---</div>
+<div class="tag">{t['tag']}</div><p class="lead">{t['lead']}</p>
+<div class="rlabel">{t['radios']}</div><div class="tabs">{tabs}</div></div>
+<div class="shot"><img src="{img('pro-skimmer')}"></div>
+<div class="stats">{stats}</div>
+<div class="cards">{cards}</div>
+<div class="foot"><span>{t['foot']}</span><b>github.com/IZ0JNY/CWKey</b></div>
+</div>"""

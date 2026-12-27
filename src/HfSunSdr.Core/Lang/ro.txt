@@ -1,0 +1,1751 @@
+# CWKey — fișier de limbă: română
+# Fiecare text are două rânduri: EN: textul englez din program, TR: traducerea.
+# \n = rând nou; {0}, {1}… = părțile care se schimbă (numere, frecvențe, indicative); {{ }} = acolade adevărate.
+# Un text care lipsește de aici apare în engleză. Pentru o probă fără recompilare: copiază fișierul în Documente › CWKey › lang.
+@code ro
+@name Română
+
+EN: next?
+TR: următorul?
+
+EN: Add to the message:
+TR: Adaugă în mesaj:
+
+EN: the other station's call
+TR: indicativul corespondentului
+
+EN: serial number
+TR: numărul de ordine
+
+EN: Write the messages as you send them: your call, name and zones are already those in ⚙. Only {0} (the box at the bottom) and {1} (001, 002…, with the Contest button) change every QSO. 
+TR: Scrie mesajele așa cum le transmiți: indicativul tău, numele și zonele sunt deja cele din ⚙. Doar {0} (caseta de jos) și {1} (001, 002…, cu butonul Contest) se schimbă la fiecare QSO. 
+
+EN: ⇧F1–⇧F8: second bank, with Shift + F1…F8 or Shift + click on the key. 
+TR: ⇧F1–⇧F8: a doua bancă, cu Shift + F1…F8 sau Shift + clic pe tastă. 
+
+EN: |SK| |KN| |AR| |BT| joined prosigns; > raises and < lowers the speed by 2 WPM from that point (5NN >TU<).
+TR: |SK| |KN| |AR| |BT| prosemne legate; > crește și < scade viteza cu 2 WPM din acel punct (5NN >TU<).
+
+EN: Save
+TR: Salvează
+
+EN: Cancel
+TR: Anulează
+
+EN: CW decoder, skimmer and keyer for SunSDR (TCI), SunSDR MB1, FlexRadio 6000 and 8000 series (SmartSDR API) and Icom IC-7610 / IC-7760 (USB)
+TR: Decodor, skimmer și keyer CW pentru SunSDR (TCI), SunSDR MB1, FlexRadio seriile 6000 și 8000 (API SmartSDR), Icom IC-7610 / IC-7760 (USB) și Hermes Lite 2 / ANAN / Red Pitaya (TCI din Thetis)
+
+EN: Developed by IZ0JNY, with IC8TEM (Costantino Cerrotta) as co-developer: TCI link, decoder, waterfall and macros come from his IP-TRX-CTRL.
+TR: Dezvoltat de IZ0JNY, cu IC8TEM (Costantino Cerrotta) co-dezvoltator: legătura TCI, decodorul, cascada și macro-urile vin din IP-TRX-CTRL al lui. Versiunea în limba română: YO7SY.
+
+EN: Developed by IZ0JNY, with IC8TEM (Costantino Cerrotta) as co-developer: TCI link, decoder, waterfall and macros come from his IP-TRX-CTRL. Hermes Lite 2 / Thetis support: YO7SY.
+TR: Dezvoltat de IZ0JNY, cu IC8TEM (Costantino Cerrotta) co-dezvoltator: legătura TCI, decodorul, cascada și macro-urile vin din IP-TRX-CTRL al lui. Versiunea în limba română și suportul Hermes Lite 2 / Thetis: YO7SY.
+
+EN: Donors
+TR: Susținători
+
+EN: Free software under the GNU General Public License 3.0 or later (GPL 3.0). No warranty.\nSource code: https://github.com/IZ0JNY/CWKey
+TR: Software liber sub GNU General Public License 3.0 sau ulterioară (GPL 3.0). Fără nicio garanție.\nCod sursă: https://github.com/IZ0JNY/CWKey
+
+EN: Third-party components
+TR: Componente terțe
+
+EN: • DeepCW, neural network for CW — e04, MIT license: github.com/e04/web-deep-cw-decoder and github.com/e04/deepcw-engine (model model_narrow.onnx)\n
+TR: • DeepCW, rețea neurală pentru CW — e04, licență MIT: github.com/e04/web-deep-cw-decoder și github.com/e04/deepcw-engine (modelul model_narrow.onnx)\n
+
+EN: • cty.dat (DXCC prefixes) — AD1C, country-files.com\n
+TR: • cty.dat (prefixe DXCC) — AD1C, country-files.com\n
+
+EN: • TCI specification — Expert Electronics, MIT\n
+TR: • Specificația TCI — Expert Electronics, MIT\n
+
+EN: • Avalonia UI, .NET, ONNX Runtime, Microsoft.Data.Sqlite — MIT; SQLite — public domain
+TR: • Avalonia UI, .NET, ONNX Runtime, Microsoft.Data.Sqlite — MIT; SQLite — domeniu public
+
+EN: Check for updates
+TR: Caută actualizări
+
+EN: Go to the release
+TR: Mergi la versiune
+
+EN: Project page
+TR: Pagina proiectului
+
+EN: Checking GitHub…
+TR: Verific GitHub…
+
+EN: You already have the latest version ({0}).
+TR: Ai deja cea mai nouă versiune ({0}).
+
+EN: Version {0} is out
+TR: A apărut versiunea {0}
+
+EN: GitHub is not answering: 
+TR: GitHub nu răspunde: 
+
+EN: Close
+TR: Închide
+
+EN: Callsign
+TR: Indicativ
+
+EN: RST sent
+TR: RST trimis
+
+EN: RST received
+TR: RST primit
+
+EN: Name
+TR: Nume
+
+EN: Notes
+TR: Note
+
+EN: {0} kHz{1} {2} {3} · start {4} UTC, end {5} UTC
+TR: {0} kHz{1} {2} {3} · început {4} UTC, sfârșit {5} UTC
+
+EN: Welcome to {0}
+TR: Bun venit în {0}
+
+EN: Before you start, two things:
+TR: Înainte de a începe, două lucruri:
+
+EN: 1. Your callsign (used in the macros and the log)
+TR: 1. Indicativul tău (folosit în macro-uri și în log)
+
+EN: for example IK0ABC
+TR: de exemplu YO7SY
+
+EN: {0} · CQ zone {1} · ITU zone {2} (from the callsign)
+TR: {0} · zona CQ {1} · zona ITU {2} (din indicativ)
+
+EN: 2. Your radio
+TR: 2. Stația ta
+
+EN: TCI port
+TR: Port TCI
+
+EN: Open Thetis (2.10.3.13 or newer) and in Setup turn on the TCI server (Serial/Network/Midi CAT › Network), with "emulate ExpertSDR3" ticked. The Thetis port is usually 50001: it must be the same as below. Put the radio in CWU or CWL.
+TR: Deschide Thetis (2.10.3.13 sau mai nou) și în Setup pornește serverul TCI (Serial/Network/Midi CAT › Network), cu „emulate ExpertSDR3” bifat. Portul Thetis e de obicei 50001: trebuie să fie același cu cel de mai jos. Pune stația pe CWU sau CWL.
+
+EN: Turn on the TCI server of the radio program (deskHPSDR, piHPSDR, Quisk…) and enter its port below (often 50001).
+TR: Pornește serverul TCI al programului stației (deskHPSDR, piHPSDR, Quisk…) și scrie mai jos portul lui (adesea 50001).
+
+EN: Connect the USB cable to the IC-7610 [USB 1] socket (on the IC-7760: the controller [USB B] socket): {0} finds the port by itself and takes everything from the radio. For the skimmer also connect the USB 3.0 cable to the [USB 2] socket (IC-7760: the RF deck [USB] socket) and install the Icom "USB I/Q Package" driver for your radio.
+TR: Leagă cablul USB la mufa [USB 1] a IC-7610 (la IC-7760: mufa [USB B] a controller-ului): {0} găsește singur portul și ia totul de la stație. Pentru skimmer leagă și cablul USB 3.0 la mufa [USB 2] (IC-7760: mufa [USB] a modulului RF) și instalează driverul Icom "USB I/Q Package" pentru stația ta.
+
+EN: As for the SunSDR: in ExpertSDR3 go to Options › TCI and tick "Enable" (port usually 40001). In addition {0} sends the frequency to the amplifier (for example SPE Expert) like a Kenwood radio, on COM1 at 4800 baud: port and speed can be changed in ⚙ › Connection.
+TR: Ca la SunSDR: în ExpertSDR3 mergi la Options › TCI și bifează "Enable" (portul de obicei 40001). În plus, {0} trimite frecvența la amplificator (de exemplu SPE Expert) ca o stație Kenwood, pe COM1 la 4800 baud: portul și viteza se schimbă în ⚙ › Conexiune.
+
+EN: Switch on the Flex and open SmartSDR: {0} finds the radio on the network by itself. On Windows, if asked, allow {0} through the firewall for private and public networks.
+TR: Pornește Flex-ul și deschide SmartSDR: {0} găsește singur stația în rețea. Pe Windows, dacă ți se cere, permite {0} în firewall pentru rețelele private și publice.
+
+EN: In ExpertSDR3 go to Options › TCI and tick "Enable". The port is usually 40001: it must be the same as below.
+TR: În ExpertSDR3 mergi la Options › TCI și bifează "Enable". Portul e de obicei 40001: trebuie să fie același cu cel de mai jos.
+
+EN: Enter your callsign
+TR: Scrie indicativul tău
+
+EN: Start
+TR: Începe
+
+EN: Thanks to the donors of
+TR: Mulțumiri susținătorilor din
+
+EN: You can change everything later with the ⚙ button.
+TR: Poți schimba totul mai târziu cu butonul ⚙.
+
+EN: Callsign of the DX to hunt
+TR: Indicativul DX-ului căutat
+
+EN: When the skimmer decodes it anywhere in the panorama, the DX Alert button blinks. Empty: no DX.
+TR: Când skimmer-ul îl decodează oriunde în panoramă, butonul DX Alert clipește. Gol: niciun DX.
+
+EN: developed by IZ0JNY
+TR: dezvoltat de IZ0JNY
+
+EN: {0} is free and was born from a passion for CW. If you like it and use it regularly, please consider sending a small contribution to its developer: even a small gesture helps it grow.
+TR: {0} este gratuit și s-a născut din pasiunea pentru CW. Dacă îți place și îl folosești des, te rog să te gândești la o mică contribuție pentru dezvoltatorul lui: chiar și un gest mic îl ajută să crească.
+
+EN: Contribute with PayPal (as you wish)
+TR: Contribuie cu PayPal (cât dorești)
+
+EN: Contact: ivan@iz0jny.it
+TR: Contact: ivan@iz0jny.it
+
+EN: Thank you and good DX! 73 de IZ0JNY
+TR: Mulțumesc și DX-uri frumoase! 73 de IZ0JNY
+
+EN: Voluntary contribution to {0}
+TR: Contribuție voluntară pentru {0}
+
+EN: Don't show again
+TR: Nu mai arăta
+
+EN: Continue
+TR: Continuă
+
+EN: Black
+TR: Negru
+
+EN: Charcoal
+TR: Cărbune
+
+EN: Dark grey
+TR: Gri închis
+
+EN: Slate grey
+TR: Gri ardezie
+
+EN: Medium grey
+TR: Gri mediu
+
+EN: Midnight blue
+TR: Albastru miez de noapte
+
+EN: Dark blue
+TR: Albastru închis
+
+EN: Navy blue
+TR: Bleumarin
+
+EN: Teal
+TR: Verde-albăstrui
+
+EN: Dark green
+TR: Verde închis
+
+EN: Forest green
+TR: Verde de pădure
+
+EN: Dark purple
+TR: Mov închis
+
+EN: Dark burgundy
+TR: Vișiniu închis
+
+EN: Dark brown
+TR: Maro închis
+
+EN: White
+TR: Alb
+
+EN: Light grey
+TR: Gri deschis
+
+EN: Grey
+TR: Gri
+
+EN: Green
+TR: Verde
+
+EN: Light green
+TR: Verde deschis
+
+EN: Yellow
+TR: Galben
+
+EN: Gold
+TR: Auriu
+
+EN: Orange
+TR: Portocaliu
+
+EN: Red
+TR: Roșu
+
+EN: Pink
+TR: Roz
+
+EN: Purple
+TR: Mov
+
+EN: Blue
+TR: Albastru
+
+EN: Light blue
+TR: Albastru deschis
+
+EN: Cyan
+TR: Cyan
+
+EN: Amber
+TR: Chihlimbar
+
+EN: Settings
+TR: Setări
+
+EN: Station
+TR: Stația
+
+EN: Connection
+TR: Conexiune
+
+EN: Display
+TR: Afișare
+
+EN: Decoding
+TR: Decodare
+
+EN: Skimmer & spots
+TR: Skimmer și spoturi
+
+EN: Log & updates
+TR: Log și actualizări
+
+EN: The new language applies from the next start of {0}
+TR: Noua limbă se aplică de la următoarea pornire a {0}
+
+EN: Radio
+TR: Stația
+
+EN: Radio type
+TR: Tipul stației
+
+EN: SunSDR2 DX/PRO/QRP with ExpertSDR3 (TCI link); MB1: like the SunSDR plus the Kenwood CAT port for the amplifier; or FLEX-6400/6500/6600/6700, FLEX-8400/8600 and Aurora with SmartSDR v3 or v4 (network API); Hermes Lite 2, ANAN or Red Pitaya with Thetis 2.10.3.13 or newer (TCI)
+TR: SunSDR2 DX/PRO/QRP cu ExpertSDR3 (legătură TCI); MB1: ca SunSDR plus portul CAT Kenwood pentru amplificator; FLEX-6400/6500/6600/6700, FLEX-8400/8600 și Aurora cu SmartSDR v3 sau v4 (API de rețea); Hermes Lite 2, ANAN sau Red Pitaya cu Thetis 2.10.3.13 sau mai nou (TCI)
+
+EN: TCI connection (ExpertSDR3 › Options › TCI)
+TR: Conexiune TCI (ExpertSDR3 › Options › TCI)
+
+EN: Address
+TR: Adresă
+
+EN: Port
+TR: Port
+
+EN: Receiver (TRX)
+TR: Receptor (TRX)
+
+EN: SmartSDR connection (FlexRadio)
+TR: Conexiune SmartSDR (FlexRadio)
+
+EN: Radio address
+TR: Adresa stației
+
+EN: empty = find it on the network
+TR: gol = o caută în rețea
+
+EN: IP address of the FlexRadio (shown in SmartSDR's radio chooser). Empty: {0} looks for the radio on the local network
+TR: Adresa IP a FlexRadio (apare în lista de stații din SmartSDR). Gol: {0} caută stația în rețeaua locală
+
+EN: Automatic (TX slice)
+TR: Automat (slice-ul cu TX)
+
+EN: The slice {0} listens to and tunes. Automatic: the one with transmit (TX) in SmartSDR
+TR: Slice-ul pe care {0} îl ascultă și îl acordează. Automat: cel cu emisia (TX) în SmartSDR
+
+EN: DAX channel
+TR: Canal DAX
+
+EN: DAX channel for the decoder audio, if the slice has none yet (the audio comes over the network, the DAX program is not needed). The skimmer uses DAX IQ with the same number (1–4)
+TR: Canalul DAX pentru audio-ul decodorului, dacă slice-ul nu are încă unul (audio-ul vine prin rețea, programul DAX nu e necesar). Skimmer-ul folosește DAX IQ cu același număr (1–4)
+
+EN: Icom IC-7610 / IC-7760 connection (USB)
+TR: Conexiune Icom IC-7610 / IC-7760 (USB)
+
+EN: Automatic (I find it)
+TR: Automat (îl găsesc eu)
+
+EN: USB port
+TR: Port USB
+
+EN: The COM port of the radio's USB cable. Automatic: CWKey tries the ports and uses the one where the radio answers (address and speed are taken from the radio)
+TR: Portul COM al cablului USB al stației. Automat: CWKey încearcă porturile și îl folosește pe cel la care răspunde stația (adresa și viteza se iau de la stație)
+
+EN: Normal USB cable on the [USB 1] socket (IC-7760: controller [USB B]): frequency, mode and CW macros.\nFor the skimmer: USB 3.0 cable on the [USB 2] socket (IC-7760: RF deck [USB]) and the Icom "USB I/Q Package" driver.
+TR: Cablu USB normal la mufa [USB 1] (IC-7760: controller-ul, [USB B]): frecvență, mod și macro-uri CW.\nPentru skimmer: cablu USB 3.0 la mufa [USB 2] (IC-7760: modulul RF, [USB]) și driverul Icom "USB I/Q Package".
+
+EN: TCI connection (Thetis › Setup › Network › TCI Server)
+TR: Conexiune TCI (Thetis › Setup › Network › TCI Server)
+
+EN: TCI connection (the program's TCI server)
+TR: Conexiune TCI (serverul TCI al programului)
+
+EN: Kenwood CAT on COM port (amplifier, MB1 only)
+TR: CAT Kenwood pe port COM (amplificator, doar MB1)
+
+EN: CAT port
+TR: Port CAT
+
+EN: on (emulates a Kenwood radio)
+TR: pornit (emulează o stație Kenwood)
+
+EN: For amplifiers such as SPE Expert 1K / 1.5K: on the amp choose CAT KENWOOD and the same speed. The frequency comes from ExpertSDR3 via TCI
+TR: Pentru amplificatoare ca SPE Expert 1K / 1.5K: pe amplificator alege CAT KENWOOD și aceeași viteză. Frecvența vine de la stație prin TCI
+
+EN: COM port
+TR: Port COM
+
+EN: Speed (baud)
+TR: Viteză (baud)
+
+EN: 8 bits, no parity, 1 stop bit, no flow control
+TR: 8 biți, fără paritate, 1 bit de stop, fără control al fluxului
+
+EN: Emulated radio
+TR: Stație emulată
+
+EN: Automatic send
+TR: Trimitere automată
+
+EN: send the frequency continuously
+TR: trimite frecvența continuu
+
+EN: Besides answering when the amp asks (FA; IF;), sends IF; by itself continuously, every half second and at once when you change frequency, mode or band: needed by devices that listen without asking
+TR: Pe lângă răspunsul la întrebările amplificatorului (FA; IF;), trimite singur IF; continuu, la fiecare jumătate de secundă și imediat când schimbi frecvența, modul sau banda: necesar pentru aparatele care ascultă fără să întrebe
+
+EN: Operator
+TR: Operator
+
+EN: My callsign
+TR: Indicativul meu
+
+EN: My zones
+TR: Zonele mele
+
+EN: Detected automatically from the callsign; change them only if you are in a different zone from your prefix
+TR: Găsite automat din indicativ; schimbă-le doar dacă ești în altă zonă decât prefixul tău
+
+EN: My name
+TR: Numele meu
+
+EN: Report
+TR: Raport
+
+EN: Serial number
+TR: Număr de ordine
+
+EN: Contest serial number, sent with three digits: 001, 002… (after 999 it becomes 1000). Goes up by one for every QSO logged in contest mode
+TR: Numărul de ordine de concurs, trimis din trei cifre: 001, 002… (după 999 devine 1000). Crește cu unu la fiecare QSO înregistrat în modul concurs
+
+EN: Reset to 001
+TR: Înapoi la 001
+
+EN: New contest
+TR: Concurs nou
+
+EN: Cut numbers
+TR: Cifre scurte
+
+EN: in the serial 0 → T and 9 → N (007 → TT7)
+TR: în numărul de ordine 0 → T și 9 → N (007 → TT7)
+
+EN: Only for {{NR}} with the Contest button on; the 599 report becomes 5NN only if you write it that way in the macro
+TR: Doar pentru {{NR}} cu butonul Contest pornit; raportul 599 devine 5NN doar dacă îl scrii așa în macro
+
+EN: Contest macros (replace the normal ones with the Contest button on)
+TR: Macro-uri de concurs (le înlocuiesc pe cele normale când butonul Contest e pornit)
+
+EN: Add to the message
+TR: Adaugă în mesaj
+
+EN: Enter with Contest on: F1 CQ, then F2 exchange, then F3 TU and log the QSO.
+TR: Enter cu Contest pornit: F1 CQ, apoi F2 schimbul, apoi F3 TU și QSO-ul se înregistrează.
+
+EN: CW transmit
+TR: Emisie CW
+
+EN: PTT → CW delay (ms)
+TR: Întârziere PTT → CW (ms)
+
+EN: UDP send
+TR: Trimitere UDP
+
+EN: send the QSO to the logging program
+TR: trimite QSO-ul programului de log
+
+EN: Format
+TR: Format
+
+EN: like WSJT-X/JTDX (Logged ADIF)
+TR: ca WSJT-X/JTDX (Logged ADIF)
+
+EN: like WSJT-X (QSO Logged)
+TR: ca WSJT-X (QSO Logged)
+
+EN: plain ADIF text
+TR: text ADIF simplu
+
+EN: Like WSJT-X/JTDX: works with the Log4OM inbound UDP connection you already use for JTDX (type JT_MESSAGE, usually port 2237). 
+TR: Ca WSJT-X/JTDX: merge cu conexiunea UDP de intrare din Log4OM pe care o folosești deja pentru JTDX (tip JT_MESSAGE, de obicei portul 2237). 
+
+EN: Plain ADIF text: needs a connection of type ADIF_MESSAGE (for example on port 2333)
+TR: Text ADIF simplu: necesită o conexiune de tip ADIF_MESSAGE (de exemplu pe portul 2333)
+
+EN: UDP port
+TR: Port UDP
+
+EN: ADIF file
+TR: Fișier ADIF
+
+EN: Documents › {0} › {1}
+TR: Documente › {0} › {1}
+
+EN: Every QSO is also appended to this file: any logger can import it if the UDP send did not arrive
+TR: Fiecare QSO se adaugă și în acest fișier: orice program de log îl poate importa dacă trimiterea UDP nu a ajuns
+
+EN: Decoder
+TR: Decodor
+
+EN: Engine
+TR: Motor
+
+EN: DeepCW neural network (otherwise: classic)
+TR: Rețeaua neurală DeepCW (altfel: clasic)
+
+EN: DeepCW makes far fewer errors with noise, QSB and nearby stations; the text arrives about 2 seconds late
+TR: DeepCW greșește mult mai rar la zgomot, QSB și stații apropiate; textul apare cu circa 2 secunde întârziere
+
+EN: Pitch from the radio
+TR: Pitch de la stație
+
+EN: from the SmartSDR CW pitch
+TR: din pitch-ul CW al SmartSDR
+
+EN: from the ExpertSDR3 receive filter
+TR: din filtrul de recepție al programului stației
+
+EN: Automatic lock
+TR: Agățare automată
+
+EN: follows the signal near the pitch
+TR: urmărește semnalul de lângă pitch
+
+EN: Threshold (classic, 0.25–0.75)
+TR: Prag (clasic, 0,25–0,75)
+
+EN: Auto-centering (AFC)
+TR: Centrare automată (AFC)
+
+EN: moves the VFO to keep the signal on the pitch (off: the decoder follows by itself)
+TR: mută VFO-ul ca semnalul să rămână pe pitch (oprit: decodorul urmărește singur)
+
+EN: Fixed RX speed (classic)
+TR: Viteză RX fixă (clasic)
+
+EN: Classic decoder only; 0 = automatic. DeepCW finds the speed by itself
+TR: Doar decodorul clasic; 0 = automat. DeepCW găsește singur viteza
+
+EN: Waterfall and zoom
+TR: Cascadă și zoom
+
+EN: Waterfall intensity
+TR: Intensitatea cascadei
+
+EN: Also with Ctrl + wheel on the waterfall; the wheel alone changes the speed
+TR: Și cu Ctrl + rotiță pe cascadă; rotița singură schimbă viteza
+
+EN: White of strong signals
+TR: Albul semnalelor puternice
+
+EN: To the left very strong signals stay green and do not dazzle; also with Shift + wheel on the waterfall
+TR: Spre stânga, semnalele foarte puternice rămân verzi și nu orbesc; și cu Shift + rotiță pe cascadă
+
+EN: Interface zoom
+TR: Zoom interfață
+
+EN: Automatic
+TR: Automat
+
+EN: For large high-resolution screens; also with Ctrl + "+", Ctrl + "−" and Ctrl + 0
+TR: Pentru ecrane mari de rezoluție înaltă; și cu Ctrl + "+", Ctrl + "−" și Ctrl + 0
+
+EN: current
+TR: actual
+
+EN: Text appearance
+TR: Aspectul textului
+
+EN: Default (monospace)
+TR: Implicit (monospațiat)
+
+EN: Font
+TR: Font
+
+EN: For the decoded text, the skimmer list, the macro buttons and the transmit box. A monospaced font keeps the columns aligned
+TR: Pentru textul decodat, lista skimmer-ului, tastele macro și caseta de emisie. Un font monospațiat păstrează coloanele aliniate
+
+EN: Decode size
+TR: Mărime decodare
+
+EN: Skimmer size
+TR: Mărime skimmer
+
+EN: Macro button size
+TR: Mărime taste macro
+
+EN: Text colour
+TR: Culoarea textului
+
+EN: Decoded text and the text in the skimmer list
+TR: Textul decodat și textul din lista skimmer-ului
+
+EN: Background colour
+TR: Culoarea fundalului
+
+EN: Window background when it is opaque (black by default). With the ◐ button the background becomes transparent
+TR: Fundalul ferestrei când e opacă (implicit negru). Cu butonul ◐ fundalul devine transparent
+
+EN: Large text
+TR: Text mare
+
+EN: larger text, letters and callsigns
+TR: text, litere și indicative mai mari
+
+EN: One switch for those who see poorly or sit far from the monitor: larger letters under the waterfall and larger callsigns (bold), taller waterfall, decoded text at least 22 points and skimmer at least 16. Untick it to go back to the sizes chosen above
+TR: Un singur buton pentru cine vede mai greu sau stă departe de monitor: litere mai mari sub cascadă și indicative mai mari (îngroșate), cascadă mai înaltă, textul decodat de cel puțin 22 de puncte și skimmer-ul de cel puțin 16. Debifează ca să revii la mărimile alese mai sus
+
+EN: Callsigns already worked
+TR: Indicative deja lucrate
+
+EN: Colours from my log
+TR: Culori din logul meu
+
+EN: use {0}
+TR: folosește {0}
+
+EN: {0} reads its own QSO file ({1}, the Log QSO one) once at startup and keeps it in memory; every QSO you log is added at once. It does not read other programs' logs and does not slow down decoding
+TR: {0} citește propriul fișier de QSO-uri ({1}, cel de la Log QSO) o dată la pornire și îl ține în memorie; fiecare QSO înregistrat se adaugă imediat. Nu citește logurile altor programe și nu încetinește decodarea
+
+EN: Never worked
+TR: Nelucrat niciodată
+
+EN: Worked on another band
+TR: Lucrat pe altă bandă
+
+EN: Dupe (this band)
+TR: Dublură (banda asta)
+
+EN: Skimmer (IQ stream)
+TR: Skimmer (flux IQ)
+
+EN: Bandwidth
+TR: Lățime de bandă
+
+EN: Detection threshold (dB)
+TR: Prag de detecție (dB)
+
+EN: Signals with DeepCW
+TR: Semnale cu DeepCW
+
+EN: The strongest skimmer signals decoded with the neural network; each costs about 0.6 % of one core (the work is spread over the PC cores)
+TR: Cele mai puternice semnale din skimmer, decodate cu rețeaua neurală; fiecare costă circa 0,6 % dintr-un nucleu (lucrul e împărțit pe nucleele PC-ului)
+
+EN: Inverted spectrum
+TR: Spectru inversat
+
+EN: swap I and Q
+TR: inversează I și Q
+
+EN: Allow CWKey to move the panorama centre
+TR: Permite CWKey să mute centrul panoramei
+
+EN: Drag the strip with the mouse. The VFO does not change.
+TR: Trage banda cu mouse-ul. VFO-ul nu se schimbă.
+
+EN: SunSDR / ExpertSDR3 only. Ticked: a hand appears on the skimmer strip; dragging, CWKey asks ExpertSDR3 to move the panorama (and skimmer) centre. A click without dragging still moves the listening frequency. Off: CWKey does not touch the panorama
+TR: Doar SunSDR / ExpertSDR3. Bifat: pe banda skimmer-ului apare o mână; când tragi, CWKey îi cere ExpertSDR3 să mute centrul panoramei (și al skimmer-ului). Un clic fără tragere mută în continuare frecvența de ascultare. Debifat: CWKey nu atinge panorama
+
+EN: ExpertSDR3 centre
+TR: Centrul ExpertSDR3
+
+EN: on {0} only
+TR: doar în {0}
+
+EN: on {0} and {1}
+TR: în {0} și în {1}
+
+EN: Decoded callsigns
+TR: Indicative decodate
+
+EN: {0}: in green on the waterfall. {1}: green spots on the radio panorama (via {2})
+TR: {0}: cu verde pe cascadă. {1}: spoturi verzi pe panorama stației (prin {2})
+
+EN: Last and previous 599
+TR: Ultimul și penultimul 599
+
+EN: {0}: red and orange arrows in the skimmer. {1}: red and orange "599-CALL" spots on the panorama
+TR: {0}: săgeți roșii și portocalii în skimmer. {1}: spoturi "599-INDICATIV" roșii și portocalii pe panoramă
+
+EN: Spot colour on {0}
+TR: Culoarea spoturilor în {0}
+
+EN: Colour of the decoded callsigns on the {0} panorama. Font and size are set by {0}
+TR: Culoarea indicativelor decodate pe panorama din {0}. Fontul și mărimea le stabilește {0}
+
+EN: Last 599 colour
+TR: Culoare ultimul 599
+
+EN: Previous 599 colour
+TR: Culoare penultimul 599
+
+EN: Spots to logging programs
+TR: Spoturi către programele de log
+
+EN: Telnet server on localhost
+TR: Server Telnet pe localhost
+
+EN: Telnet port
+TR: Port Telnet
+
+EN: DX cluster (callsigns on the waterfall)
+TR: DX cluster (indicative pe cascadă)
+
+EN: show the cluster spots
+TR: arată spoturile din cluster
+
+EN: 127.0.0.1 = Log4OM on this PC
+TR: 127.0.0.1 = Log4OM pe acest PC
+
+EN: In Log4OM: Settings › Cluster › enable the internal "Cluster server" (it forwards the spots Log4OM receives) and enter its port here. Any DX cluster works too (telnet host and port): the login is your callsign
+TR: În Log4OM: Settings › Cluster › activează "Cluster server" intern (retransmite spoturile primite de Log4OM) și scrie aici portul lui. Merge și orice DX cluster (host și port telnet): autentificarea se face cu indicativul tău
+
+EN: Other
+TR: Altele
+
+EN: Frequency change
+TR: Schimbare de frecvență
+
+EN: clear the decode screen
+TR: golește ecranul de decodare
+
+EN: When you turn the knob or change band (moves of 300 Hz or more, once the knob stops) the decoded text is cleared. Clicks on the waterfall and skimmer double-clicks do not count
+TR: Când rotești butonul sau schimbi banda (salturi de 300 Hz sau mai mult, după ce butonul se oprește), textul decodat se șterge. Clicurile pe cascadă și dublu-clicurile din skimmer nu contează
+
+EN: Updates and log file
+TR: Actualizări și fișierul jurnal
+
+EN: Updates
+TR: Actualizări
+
+EN: check GitHub at startup and every 2 hours
+TR: verifică GitHub la pornire și la fiecare 2 ore
+
+EN: Open the log folder
+TR: Deschide folderul jurnalului
+
+EN: If something goes wrong, send the developer the file {0} found in this folder ({1})
+TR: Dacă ceva nu merge, trimite dezvoltatorului fișierul {0} din acest folder ({1})
+
+EN: Copy report
+TR: Copiază raportul
+
+EN: Copies version, system, radio and the last log lines to the clipboard: paste them into a message or e-mail to the developer (Ctrl + V)
+TR: Copiază în clipboard versiunea, sistemul, stația și ultimele rânduri din jurnal: lipește-le într-un mesaj sau e-mail către dezvoltator (Ctrl + V)
+
+EN: Copied ✓
+TR: Copiat ✓
+
+EN: Failed
+TR: Eșuat
+
+EN: Log for the developer
+TR: Jurnal pentru dezvoltator
+
+EN: First-run setup…
+TR: Configurarea de la prima pornire…
+
+EN: Contribution window…
+TR: Fereastra de contribuție…
+
+EN: Show again
+TR: Arată din nou
+
+EN: Callsign database
+TR: Baza de date de indicative
+
+EN: SCP.DB or MASTER.SCP (empty: next to the program)
+TR: SCP.DB sau MASTER.SCP (gol: lângă program)
+
+EN: Path of the SCP.DB (SQLite) or MASTER.SCP file: the skimmer prefers known callsigns and fixes nearly-right ones
+TR: Calea fișierului SCP.DB (SQLite) sau MASTER.SCP: skimmer-ul preferă indicativele cunoscute și le corectează pe cele aproape corecte
+
+EN: {0} cty.dat: {1} entities, {2} ({3})
+TR: {0} cty.dat: {1} entități, {2} ({3})
+
+EN: {0} cty.dat not read: {1}
+TR: {0} cty.dat necitit: {1}
+
+EN: {0} Callsign database: {1} from {2}
+TR: {0} Baza de indicative: {1} din {2}
+
+EN: {0} No callsign database (SCP.DB or MASTER.SCP)
+TR: {0} Nicio bază de indicative (SCP.DB sau MASTER.SCP)
+
+EN: {0} Callsign database not read: {1}
+TR: {0} Baza de indicative necitită: {1}
+
+EN: {0} Downloaded MASTER.SCP to {1}
+TR: {0} MASTER.SCP descărcat în {1}
+
+EN: {0} MASTER.SCP not downloaded: {1}
+TR: {0} MASTER.SCP nedescărcat: {1}
+
+EN: {0} Spots for logging programs on telnet://localhost:{1}
+TR: {0} Spoturi pentru programele de log pe telnet://localhost:{1}
+
+EN: {0} Spot server not started: {1}
+TR: {0} Serverul de spoturi nu a pornit: {1}
+
+EN: DeepCW model not found
+TR: Modelul DeepCW nu a fost găsit
+
+EN: {0} DeepCW not available ({1}): using the classic decoder
+TR: {0} DeepCW indisponibil ({1}): folosesc decodorul clasic
+
+EN: log
+TR: jurnal
+
+EN: {0} Radio disconnected
+TR: {0} Stație deconectată
+
+EN: {0} CW pitch
+TR: Pitch CW {0}
+
+EN: {0} filter
+TR: filtrul {0}
+
+EN: filter centre in the audio
+TR: centrul filtrului în audio
+
+EN: {0} Kenwood CAT on {1} at {2} baud
+TR: {0} CAT Kenwood pe {1} la {2} baud
+
+EN: {0} CAT: cannot open {1} ({2})
+TR: {0} CAT: nu pot deschide {1} ({2})
+
+EN: {0} s  white {1}%
+TR: {0} s  alb {1}%
+
+EN: {0}: looking for the radio on the USB ports
+TR: {0}: caut stația pe porturile USB
+
+EN: {0} does not answer on {1}
+TR: {0} nu răspunde pe {1}
+
+EN: {0} not found on the COM ports (USB cable on the {1} socket, Icom driver installed?)
+TR: {0} negăsit pe porturile COM (cablul USB la mufa {1}, driverul Icom instalat?)
+
+EN: {0} connected on {1} ({2} baud, CI-V {3}h)
+TR: {0} conectat pe {1} ({2} baud, CI-V {3}h)
+
+EN: {0}: {1}
+TR: {0}: {1}
+
+EN: the radio stopped answering on the COM port
+TR: stația nu mai răspunde pe portul COM
+
+EN: {0}: the PTT to CW delay is set in the radio
+TR: {0}: întârzierea PTT → CW se setează în stație
+
+EN: {0}: IQ not available ({1}); the skimmer and the decoder need the USB 3.0 cable
+TR: {0}: IQ indisponibil ({1}); skimmer-ul și decodorul au nevoie de cablul USB 3.0
+
+EN: {0}: {1} socket (IQ) not found: USB 3.0 cable connected and "{0} USB I/Q Package" driver installed?
+TR: {0}: mufa {1} (IQ) negăsită: cablul USB 3.0 e legat și driverul "{0} USB I/Q Package" instalat?
+
+EN: {0}: cannot open "{1}" (code {2}); is another program (HDSDR) using it?
+TR: {0}: nu pot deschide "{1}" (cod {2}); îl folosește alt program (HDSDR)?
+
+EN: {0}: IQ only (no COM port for frequency and macros)
+TR: {0}: doar IQ (fără port COM pentru frecvență și macro-uri)
+
+EN: IQ read failed (code {0})
+TR: Citirea IQ a eșuat (cod {0})
+
+EN: {0}: the {1} socket sends no IQ
+TR: {0}: mufa {1} nu trimite IQ
+
+EN: {0} · developed by IZ0JNY
+TR: {0} · dezvoltat de IZ0JNY
+
+EN: {0} not connected
+TR: {0} neconectat
+
+EN: Decode
+TR: Decodare
+
+EN: Always on top
+TR: Mereu deasupra
+
+EN: Credits: authors, license and update check
+TR: Credite: autori, licență și verificarea actualizărilor
+
+EN: Restart {0} for the new language
+TR: Repornește {0} pentru noua limbă
+
+EN: Split of a few Hz for pileups (XIT): click on/off, wheel ±10 Hz, Shift + wheel ±1 Hz, right-click flips the sign; at most ±50 Hz. Transmit only: in receive the decoder follows the station by itself
+TR: Split de câțiva Hz pentru pile-up (XIT): clic pornit/oprit, rotiță ±10 Hz, Shift + rotiță ±1 Hz, clic dreapta schimbă semnul; maximum ±50 Hz. Doar la emisie: la recepție decodorul urmărește singur stația
+
+EN: Contest mode. On: Enter in the callsign box sends the right macro (empty → CQ with F1; with a callsign → the exchange with Shift + F2; Enter again → TU with Shift + F3 and the QSO is logged by itself). The serial {{NR}} goes up only after logging. Off: everything as before
+TR: Modul concurs. Pornit: Enter în caseta indicativului trimite macro-ul potrivit (gol → CQ cu F1; cu un indicativ → schimbul cu Shift + F2; încă un Enter → TU cu Shift + F3 și QSO-ul se înregistrează singur). Numărul {{NR}} crește doar după înregistrare. Oprit: totul ca înainte
+
+EN: 599 function: on, CWKey marks with the red (1, last) and orange (2, previous) arrows where it heard the last 599 or 5NN reports, and uses them for Pile Up. Off: no arrows, no 599 spots and no 599 analysis
+TR: Funcția 599: pornită, CWKey marchează cu săgeata roșie (1, ultimul) și portocalie (2, penultimul) unde a auzit ultimele rapoarte 599 sau 5NN și le folosește pentru Pile Up. Oprită: fără săgeți, fără spoturi 599 și fără analiza 599
+
+EN: Pile Up: click to turn it on or off. On, below the skimmer strip you see where the previous and the last station got through (the 599s), whether it moves up or down, by how much, and the likely next frequency
+TR: Pile Up: clic ca să-l pornești sau să-l oprești. Pornit, sub banda skimmer-ului vezi unde au trecut stația anterioară și ultima (cele cu 599), dacă se mută în sus sau în jos, cu cât și frecvența următoare probabilă
+
+EN: DX Alert: click and type the callsign of the DX you are looking for. The button turns yellow; when the skimmer decodes it anywhere in the panorama, the button and its callsign in the column blink. With Pile Up on, the line below the strip follows it
+TR: DX Alert: clic și scrie indicativul DX-ului pe care îl cauți. Butonul devine galben; când skimmer-ul îl decodează oriunde în panoramă, butonul și indicativul lui din coloană clipesc. Cu Pile Up pornit, linia de sub bandă îl urmărește
+
+EN: Double-click a callsign: if valid (prefix in cty.dat) it goes to the callsign box and to Log4OM
+TR: Dublu-clic pe un indicativ: dacă e valid (prefix în cty.dat) merge în caseta indicativului și în Log4OM
+
+EN: White of strong signals in the waterfall: to the left peaks stay green and do not dazzle, to the right they reach white (also Shift + wheel on the waterfall)
+TR: Albul semnalelor puternice în cascadă: spre stânga vârfurile rămân verzi și nu orbesc, spre dreapta ajung la alb (și cu Shift + rotiță pe cascadă)
+
+EN: Click a trace: the radio goes to that signal and puts it on the pitch. Wheel: waterfall speed; Ctrl + wheel: intensity; Shift + wheel: white of strong signals. Drag the edge below the waterfall to enlarge it. Letters appear under the marks that produced them (grey until they are certain)
+TR: Clic pe o urmă: stația merge pe acel semnal și îl pune pe pitch. Rotiță: viteza cascadei; Ctrl + rotiță: intensitate; Shift + rotiță: albul semnalelor puternice. Trage marginea de sub cascadă ca s-o mărești. Literele apar sub semnele care le-au produs (gri până devin sigure)
+
+EN: ✕ Clear
+TR: ✕ Șterge
+
+EN: Clears the decode screen: text and letters under the waterfall (Ctrl + Del)
+TR: Golește ecranul de decodare: textul și literele de sub cascadă (Ctrl + Del)
+
+EN: Auto-centering: the radio follows the decoded signal and keeps it on the pitch
+TR: Centrare automată: stația urmărește semnalul decodat și îl ține pe pitch
+
+EN: Cluster on / off: DX cluster callsigns (via Log4OM) on the waterfall in light blue ◆, next to the decoded ones in green. Address and port in ⚙
+TR: Cluster pornit / oprit: indicativele din DX cluster (prin Log4OM) pe cascadă, cu albastru deschis ◆, lângă cele decodate cu verde. Adresa și portul în ⚙
+
+EN: Saves the last minute of audio to a WAV file (Documents › {0}): send it if something does not decode well
+TR: Salvează ultimul minut de audio într-un fișier WAV (Documente › {0}): trimite-l dacă ceva nu se decodează bine
+
+EN: Drag to enlarge or shrink the waterfall
+TR: Trage ca să mărești sau să micșorezi cascada
+
+EN: Double-click: the radio goes to the signal and switches to Decode, with the text the skimmer had already decoded
+TR: Dublu-clic: stația merge pe semnal și trece pe Decodare, cu textul deja decodat de skimmer
+
+EN: The skimmer keeps working when you switch to Decode or Macros (green spots and 599s included). Turn it off here when you don't need it
+TR: Skimmer-ul continuă să lucreze când treci pe Decodare sau Macro (inclusiv spoturile verzi și 599). Oprește-l de aici când nu ai nevoie de el
+
+EN: Shows only callsigns never worked and those worked on another band (no dupes), from your log
+TR: Arată doar indicativele nelucrate niciodată și cele lucrate pe altă bandă (fără dubluri), din logul tău
+
+EN: Shows only stations calling CQ (or TEST)
+TR: Arată doar stațiile care cheamă CQ (sau TEST)
+
+EN: Skimmer bandwidth
+TR: Lățimea de bandă a skimmer-ului
+
+EN: The DX's last two 599s: frequencies, spacing and direction. With three or more 599s it recognises the pattern (fixed, going up, going down, back and forth) and shows with the empty cyan arrow where it will probably listen next. Click: transmit (VFO B, split) goes there
+TR: Ultimele două 599 ale DX-ului: frecvențe, distanța dintre ele și direcția. Cu trei sau mai multe 599 recunoaște tiparul (fix, în sus, în jos, înainte și înapoi) și arată cu săgeata cyan goală unde va asculta probabil data viitoare. Clic: emisia (VFO B, split) merge acolo
+
+EN: Arrows: red = last 599, orange = the one before. Click: listen (VFO A). Right-click: transmit in split (VFO B). Wheel: zoom
+TR: Săgeți: roșu = ultimul 599, portocaliu = cel dinainte. Clic: ascultă (VFO A). Clic dreapta: emisie în split (VFO B). Rotiță: zoom
+
+EN: Text to send (Enter)
+TR: Text de transmis (Enter)
+
+EN: Transmit speed in WPM (wheel or up/down arrows)
+TR: Viteza de emisie în WPM (rotiță sau săgețile sus/jos)
+
+EN: Logs the QSO: sends it as ADIF to Log4OM (UDP) and appends it to the .adi file (Ctrl + Enter)
+TR: Înregistrează QSO-ul: îl trimite ca ADIF la Log4OM (UDP) și îl adaugă în fișierul .adi (Ctrl + Enter)
+
+EN: Stops transmitting (Esc)
+TR: Oprește emisia (Esc)
+
+EN: Transmitted text. Right-click: clears the history
+TR: Text transmis. Clic dreapta: șterge istoricul
+
+EN: Background {0} % opaque (click or wheel for transparency)
+TR: Fundal opac {0} % (clic sau rotiță pentru transparență)
+
+EN: [{0}{1} from the skimmer]
+TR: [{0}{1} din skimmer]
+
+EN: Disconnect
+TR: Deconectează
+
+EN: Connect
+TR: Conectează
+
+EN: Closes the link to {0} without closing {1}
+TR: Închide legătura cu {0} fără să închidă {1}
+
+EN: Connects to {0} with the settings in ⚙
+TR: Se conectează la {0} cu setările din ⚙
+
+EN: (empty)
+TR: (gol)
+
+EN: First enter your callsign in ⚙ › Operator
+TR: Mai întâi scrie indicativul tău în ⚙ › Operator
+
+EN: Radio not connected: nothing sent
+TR: Stația nu e conectată: nu s-a trimis nimic
+
+EN: Type the callsign first
+TR: Scrie întâi indicativul
+
+EN: UDP send: 
+TR: Trimitere UDP: 
+
+EN: QSO with {0} NOT logged
+TR: QSO cu {0} NEÎNREGISTRAT
+
+EN: ✓ {0} (from the callsign database)
+TR: ✓ {0} (din baza de indicative)
+
+EN: cty.dat not loaded yet
+TR: cty.dat încă nu e încărcat
+
+EN: Callsign from the text: {0} ({1})
+TR: Indicativ din text: {0} ({1})
+
+EN: "{0}" is not a valid callsign: {1}
+TR: „{0}” nu e un indicativ valid: {1}
+
+EN: New frequency {0}: screen cleared
+TR: Frecvență nouă {0}: ecran golit
+
+EN: , text from the skimmer
+TR: , text din skimmer
+
+EN: Split turned off on the radio: XIT off
+TR: Split oprit din stație: XIT oprit
+
+EN: Status to Log4OM: 
+TR: Stare către Log4OM: 
+
+EN: {0} {1} is out: click to open the release page and pick the file
+TR: A apărut {0} {1}: clic ca să deschizi pagina versiunii și să alegi fișierul
+
+EN: New version {0} {1}: click ⬆ at the top
+TR: Versiune nouă {0} {1}: clic pe ⬆ sus
+
+EN: Update available: {0} → {1}
+TR: Actualizare disponibilă: {0} → {1}
+
+EN: Update check failed: 
+TR: Verificarea actualizărilor a eșuat: 
+
+EN: Nothing to record: no audio from the radio
+TR: Nimic de înregistrat: niciun audio de la stație
+
+EN: Recorded: {0}
+TR: Înregistrat: {0}
+
+EN: Saved in Documents › {0}: 
+TR: Salvat în Documente › {0}: 
+
+EN: Recording failed: 
+TR: Înregistrarea a eșuat: 
+
+EN: last 599
+TR: ultimul 599
+
+EN: previous 599
+TR: penultimul 599
+
+EN: Connected
+TR: Conectat
+
+EN: Radio disconnected (Connect button)
+TR: Stație deconectată (butonul Conectează)
+
+EN: Disconnected
+TR: Deconectat
+
+EN:  · TX on {0}
+TR:  · TX pe {0}
+
+EN: Connected, CW mode
+TR: Conectat, mod CW
+
+EN: Connected: put the radio in CW to decode
+TR: Conectat: pune stația pe CW ca să decodez
+
+EN: {0} connected, waiting for the radio
+TR: {0} conectat, aștept stația
+
+EN: {0} {1} not reachable
+TR: {0} {1} inaccesibil
+
+EN: DeepCW decoding
+TR: Decodare DeepCW
+
+EN: Classic decoding
+TR: Decodare clasică
+
+EN:  · pitch {0} Hz, signal at {1} Hz · dash/dot {2}:1 (adapts from 2:1 to 4:1), weight {3} %
+TR:  · pitch {0} Hz, semnal la {1} Hz · linie/punct {2}:1 (se adaptează de la 2:1 la 4:1), greutate {3} %
+
+EN: waiting for the IQ stream…
+TR: aștept fluxul IQ…
+
+EN: radio not connected
+TR: stația nu e conectată
+
+EN: {0} stations · {1} kHz · {2} signals
+TR: {0} stații · {1} kHz · {2} semnale
+
+EN:  · {0} loggers connected
+TR:  · {0} programe de log conectate
+
+EN: Icom not found: USB cable on the [USB 1] (IC-7610) or [USB B] (IC-7760) socket? (hover for help)
+TR: Icom negăsit: cablul USB e la mufa [USB 1] (IC-7610) sau [USB B] (IC-7760)? (ține mouse-ul aici pentru ajutor)
+
+EN: Flex connected: open SmartSDR or Maestro (hover for help)
+TR: Flex conectat: deschide SmartSDR sau Maestro (ține mouse-ul aici pentru ajutor)
+
+EN: FlexRadio not found: is it on and on the network? (hover for help)
+TR: FlexRadio negăsit: e pornit și în rețea? (ține mouse-ul aici pentru ajutor)
+
+EN: TCI connected: waiting for the state from {0} (hover for help)
+TR: TCI conectat: aștept starea de la {0} (ține mouse-ul aici pentru ajutor)
+
+EN: {0} does not answer: is it open, with the TCI server on? (hover for help)
+TR: {0} nu răspunde: e deschis, cu serverul TCI pornit? (ține mouse-ul aici pentru ajutor)
+
+EN: TCI connected: press Start in ExpertSDR3 (hover for help)
+TR: TCI conectat: apasă Start în ExpertSDR3 (ține mouse-ul aici pentru ajutor)
+
+EN: ExpertSDR3 does not answer: is it open, with TCI on? (hover for help)
+TR: ExpertSDR3 nu răspunde: e deschis, cu TCI pornit? (ține mouse-ul aici pentru ajutor)
+
+EN: 1. Switch on the radio and connect the USB cable to the [USB 1] socket on the back of the IC-7610, or to the [USB B] socket on the back of the IC-7760 controller (Icom "USB Driver" installed).\n2. {0} tries the COM ports by itself; if you like, choose it in ⚙ › Connection.\n3. For the skimmer and the decoder also connect the USB 3.0 cable to the [USB 2] socket of the IC-7610, or to the [USB] socket of the IC-7760 RF deck, and install the Icom "USB I/Q Package" for your radio. Close HDSDR if it is open.\n4. For CW macros set break-in (BK-IN) to SEMI or FULL.
+TR: 1. Pornește stația și leagă cablul USB la mufa [USB 1] din spatele IC-7610 sau la mufa [USB B] din spatele controller-ului IC-7760 (cu driverul Icom "USB Driver" instalat).\n2. {0} încearcă singur porturile COM; dacă vrei, alege-l în ⚙ › Conexiune.\n3. Pentru skimmer și decodor leagă și cablul USB 3.0 la mufa [USB 2] a IC-7610 sau la mufa [USB] a modulului RF al IC-7760 și instalează pachetul Icom "USB I/Q Package" pentru stația ta. Închide HDSDR dacă e deschis.\n4. Pentru macro-urile CW pune break-in (BK-IN) pe SEMI sau FULL.
+
+EN: {0} is connected to the radio but is waiting for a SmartSDR or Maestro station to bind to.\n1. Open SmartSDR (or switch on Maestro) and connect it to the radio.\n2. Check there is a slice in CW.\n3. If audio or the skimmer do not arrive: on Windows add {0} to the apps allowed through the firewall, for both private and public networks.
+TR: {0} e conectat la stație, dar așteaptă o stație SmartSDR sau Maestro de care să se lege.\n1. Deschide SmartSDR (sau pornește Maestro) și conectează-l la stație.\n2. Verifică să existe un slice pe CW.\n3. Dacă nu vin audio sau skimmer-ul: pe Windows adaugă {0} la aplicațiile permise în firewall, pentru rețelele private și publice.
+
+EN: 1. Check the FlexRadio is on and on the same network as the PC.\n2. In ⚙ › Radio leave the address empty to find it automatically, or type the IP shown in SmartSDR.\n3. On Windows add {0} to the apps allowed through the firewall (private and public networks).\n4. Then press Connect.
+TR: 1. Verifică dacă FlexRadio e pornit și în aceeași rețea cu PC-ul.\n2. În ⚙ › Stația lasă adresa goală ca să-l găsească automat sau scrie IP-ul afișat în SmartSDR.\n3. Pe Windows adaugă {0} la aplicațiile permise în firewall (rețele private și publice).\n4. Apoi apasă Conectează.
+
+EN: 1. Open Thetis (2.10.3.13 or newer) and switch the radio on with Power.\n2. In Thetis › Setup find the TCI Server section (Serial/Network/Midi CAT › Network): turn the server on and tick "emulate ExpertSDR3".\n3. The port there (usually 50001) must be the same as in ⚙ › Connection in {0} (now {1}); the address is 127.0.0.1 if Thetis is on this PC.\n4. Put the radio in CWU or CWL, then press Connect.
+TR: 1. Deschide Thetis (2.10.3.13 sau mai nou) și pornește stația cu Power.\n2. În Thetis › Setup caută secțiunea TCI Server (Serial/Network/Midi CAT › Network): pornește serverul și bifează „emulate ExpertSDR3”.\n3. Portul de acolo (de obicei 50001) trebuie să fie același cu cel din ⚙ › Conexiune în {0} (acum {1}); adresa e 127.0.0.1 dacă Thetis e pe acest PC.\n4. Pune stația pe CWU sau CWL, apoi apasă Conectează.
+
+EN: 1. Open the radio program and turn on its TCI server.\n2. The server port (often 50001) must be the same as in ⚙ › Connection in {0} (now {1}).\n3. Then press Connect. The log tells you whether audio and IQ arrive.
+TR: 1. Deschide programul stației și pornește-i serverul TCI.\n2. Portul serverului (adesea 50001) trebuie să fie același cu cel din ⚙ › Conexiune în {0} (acum {1}).\n3. Apoi apasă Conectează. Jurnalul arată dacă sosesc audio și IQ.
+
+EN: TCI answers but the radio has not started.\n1. In ExpertSDR3 press the Start button (top left) to switch the radio on.\n2. Wait for the waterfall to appear: CWKey connects by itself.
+TR: TCI răspunde, dar stația n-a pornit.\n1. În ExpertSDR3 apasă butonul Start (stânga sus) ca să pornești stația.\n2. Așteaptă să apară cascada: CWKey se conectează singur.
+
+EN: 1. Open ExpertSDR3.\n2. In ExpertSDR3 go to Options › TCI and tick "Enable".\n3. The port there must be the same as in ⚙ › Radio in {0} (now {1}); the address is 127.0.0.1 if ExpertSDR3 is on this PC.\n4. Then press Connect.
+TR: 1. Deschide ExpertSDR3.\n2. În ExpertSDR3 mergi la Options › TCI și bifează "Enable".\n3. Portul de acolo trebuie să fie același cu cel din ⚙ › Stația în {0} (acum {1}); adresa e 127.0.0.1 dacă ExpertSDR3 e pe acest PC.\n4. Apoi apasă Conectează.
+
+EN: DUPE
+TR: DUBLURĂ
+
+EN: other band
+TR: altă bandă
+
+EN: .
+TR: .
+
+EN: ↑ UP
+TR: ↑ SUS
+
+EN: ↓ DOWN
+TR: ↓ JOS
+
+EN:  not heard yet   ·   
+TR:  încă neauzit   ·   
+
+EN: listening: no 599 decoded yet
+TR: ascult: niciun 599 decodat încă
+
+EN: previous 
+TR: penultimul 
+
+EN: last 
+TR: ultimul 
+
+EN:    ·   = same
+TR:    ·   = la fel
+
+EN:    ·   same spot
+TR:    ·   același loc
+
+EN:    ·   next ≈ 
+TR:    ·   următorul ≈ 
+
+EN: the TCI program
+TR: programul TCI
+
+EN: SmartSDR not connected
+TR: SmartSDR neconectat
+
+EN: SmartSDR: looking for the FlexRadio on the network
+TR: SmartSDR: caut FlexRadio în rețea
+
+EN: no FlexRadio found on the network (enter its address in the settings)
+TR: niciun FlexRadio găsit în rețea (scrie adresa lui în setări)
+
+EN: Found {0} (SmartSDR {1})
+TR: Găsit {0} (SmartSDR {1})
+
+EN: SmartSDR {0}: connecting
+TR: SmartSDR {0}: conectare în curs
+
+EN: SmartSDR {0}: the radio closed the connection
+TR: SmartSDR {0}: stația a închis conexiunea
+
+EN: SmartSDR {0} not reachable: {1}
+TR: SmartSDR {0} inaccesibil: {1}
+
+EN: SmartSDR connected to {0}
+TR: SmartSDR conectat la {0}
+
+EN: SmartSDR line not understood: 
+TR: Linie SmartSDR neînțeleasă: 
+
+EN: SmartSDR: UDP port {0} not registered (code {1})
+TR: SmartSDR: portul UDP {0} neînregistrat (cod {1})
+
+EN: this PC's IP address
+TR: adresa IP a acestui PC
+
+EN: this PC's name
+TR: numele acestui PC
+
+EN: panadapter on DAX IQ {0}
+TR: panadapter pe DAX IQ {0}
+
+EN: SmartSDR: bound to {0} {1}
+TR: SmartSDR: legat de {0} {1}
+
+EN: SmartSDR: bind to {0} refused (code {1} {2})
+TR: SmartSDR: legarea de {0} refuzată (cod {1} {2})
+
+EN: SmartSDR: no station open (SmartSDR or Maestro): {0} follows the slices anyway
+TR: SmartSDR: nicio stație deschisă (SmartSDR sau Maestro): {0} urmărește oricum slice-urile
+
+EN: SmartSDR {0} · {1} ready
+TR: SmartSDR {0} · {1} gata
+
+EN: SmartSDR ready: {0} {1}
+TR: SmartSDR gata: {0} {1}
+
+EN: SmartSDR: following slice {0} ({1} MHz {2})
+TR: SmartSDR: urmăresc slice-ul {0} ({1} MHz {2})
+
+EN: SmartSDR: slice {0} does not report its panadapter: no split
+TR: SmartSDR: slice-ul {0} nu își anunță panadapter-ul: fără split
+
+EN: SmartSDR: split slice B not opened (code {0} {1}). Any free slice?
+TR: SmartSDR: slice-ul B de split nu s-a deschis (cod {0} {1}). Există un slice liber?
+
+EN: SmartSDR: slice B did not become the transmit slice
+TR: SmartSDR: slice-ul B nu a devenit slice-ul de emisie
+
+EN: SmartSDR: split on, VFO B = slice {0} on {1} MHz (transmit)
+TR: SmartSDR: split pornit, VFO B = slice-ul {0} pe {1} MHz (emisie)
+
+EN: SmartSDR: split off, transmit back on slice {0}
+TR: SmartSDR: split oprit, emisia revine pe slice-ul {0}
+
+EN: SmartSDR: the PTT → CW delay is set in SmartSDR (Settings › Radio Setup › TX › TX Delay)
+TR: SmartSDR: întârzierea PTT → CW se setează în SmartSDR (Settings › Radio Setup › TX › TX Delay)
+
+EN: SmartSDR: CWX refused (code {0})
+TR: SmartSDR: CWX refuzat (cod {0})
+
+EN: SmartSDR: DAX {0} audio of slice {1} started (stream 0x{2})
+TR: SmartSDR: audio DAX {0} al slice-ului {1} pornit (flux 0x{2})
+
+EN: SmartSDR: DAX {0} audio stream not created (code {1} {2})
+TR: SmartSDR: fluxul audio DAX {0} nu a fost creat (cod {1} {2})
+
+EN: SmartSDR: skimmer waiting, no slice
+TR: SmartSDR: skimmer-ul așteaptă, niciun slice
+
+EN: SmartSDR: slice {0} does not report its panadapter: no DAX IQ
+TR: SmartSDR: slice-ul {0} nu își anunță panadapter-ul: fără DAX IQ
+
+EN: SmartSDR: DAX IQ {0} is on panadapter {1}, not on slice {2}'s: the skimmer uses that panadapter
+TR: SmartSDR: DAX IQ {0} e pe panadapter-ul {1}, nu pe al slice-ului {2}: skimmer-ul folosește acel panadapter
+
+EN: SmartSDR: slice {0}'s panadapter is already on DAX IQ {1}, used by another program: not moving it to DAX IQ {2}. Choose the right slice (A…H) in the settings, or a free panadapter
+TR: SmartSDR: panadapter-ul slice-ului {0} e deja pe DAX IQ {1}, folosit de alt program: nu îl mut pe DAX IQ {2}. Alege slice-ul potrivit (A…H) în setări sau un panadapter liber
+
+EN: SmartSDR: panadapter {0} on DAX IQ {1} refused (code {2} {3})
+TR: SmartSDR: panadapter {0} pe DAX IQ {1} refuzat (cod {2} {3})
+
+EN: SmartSDR: DAX IQ {0} stream not created (code {1} {2})
+TR: SmartSDR: fluxul DAX IQ {0} nu a fost creat (cod {1} {2})
+
+EN: SmartSDR: DAX IQ rate {0} refused (code {1} {2})
+TR: SmartSDR: rata DAX IQ {0} refuzată (cod {1} {2})
+
+EN: SmartSDR: DAX IQ {0} started (stream 0x{1}, panadapter {2}, {3} kHz)
+TR: SmartSDR: DAX IQ {0} pornit (flux 0x{1}, panadapter {2}, {3} kHz)
+
+EN: SmartSDR: no IQ packet in 4 s (UDP {0}: audio {1}, other {2}). If audio is 0 too: Windows firewall for CWKey (private and public networks)
+TR: SmartSDR: niciun pachet IQ în 4 s (UDP {0}: audio {1}, altele {2}). Dacă și audio e 0: firewall-ul Windows pentru CWKey (rețele private și publice)
+
+EN: SmartSDR: panadapter centre unknown, using the slice frequency
+TR: SmartSDR: centrul panadapter-ului necunoscut, folosesc frecvența slice-ului
+
+EN: empty text
+TR: text gol
+
+EN: characters not allowed
+TR: caractere nepermise
+
+EN: too many slashes
+TR: prea multe bare
+
+EN: not shaped like a callsign
+TR: nu are forma unui indicativ
+
+EN: unknown prefix
+TR: prefix necunoscut
+
+EN: SunSDR with ExpertSDR3 (TCI)
+TR: SunSDR cu ExpertSDR3 (TCI)
+
+EN: SunSDR MB1 (TCI + CAT for the amplifier)
+TR: SunSDR MB1 (TCI + CAT pentru amplificator)
+
+EN: Other program with a TCI server
+TR: Alt program cu server TCI
+
+EN: «CALL»
+TR: «INDICATIV»
+
+EN: «SERIAL»
+TR: «NUMĂR»
+
+EN: TCI not connected
+TR: TCI neconectat
+
+EN: TCI {0}: connecting
+TR: TCI {0}: conectare în curs
+
+EN: TCI {0} connected, waiting for the radio state
+TR: TCI {0} conectat, aștept starea stației
+
+EN: TCI connected to {0}
+TR: TCI conectat la {0}
+
+EN: TCI {0}: {1} closed the connection
+TR: TCI {0}: {1} a închis conexiunea
+
+EN: TCI {0} not reachable: {1}
+TR: TCI {0} inaccesibil: {1}
+
+EN: TCI {0}: {1} did not send "ready": starting with the state received
+TR: TCI {0}: {1} nu a trimis „ready”: pornesc cu starea primită
+
+EN: TCI: no audio from Thetis. Thetis 2.10.3.13 or newer is needed; in Setup › Network › TCI turn on "emulate ExpertSDR3"
+TR: TCI: niciun audio de la Thetis. E nevoie de Thetis 2.10.3.13 sau mai nou; în Setup › Network › TCI activează „emulate ExpertSDR3”
+
+EN: TCI: no audio from {0}: the server may not send audio over TCI
+TR: TCI: niciun audio de la {0}: poate serverul nu trimite audio prin TCI
+
+EN: TCI: no IQ stream from {0}: the skimmer stays idle
+TR: TCI: niciun flux IQ de la {0}: skimmer-ul stă pe loc
+
+EN: TCI message not understood: 
+TR: Mesaj TCI neînțeles: 
+
+EN: TCI ready: {0} {1}
+TR: TCI gata: {0} {1}
+
+EN: TCI: audio arriving ({0} Hz, {1} ch, format {2})
+TR: TCI: sosește audio ({0} Hz, {1} can., format {2})
+
+EN: TCI: IQ stream arriving ({0} Hz, format {1})
+TR: TCI: sosește fluxul IQ ({0} Hz, format {1})
+
+EN: TCI: {0} does not report the IQ centre (DDS): using the VFO frequency
+TR: TCI: {0} nu anunță centrul IQ (DDS): folosesc frecvența VFO
+
+# texte compuse din mai multe bucăți
+EN: Wait between switching to transmit and the first CW element, to give amplifier and antenna relays time (on a Flex it is set in SmartSDR: Settings › Radio Setup › TX › TX Delay)
+TR: Așteptarea dintre trecerea pe emisie și primul element CW, ca să aibă timp releele amplificatorului și ale antenei (la Flex se setează în SmartSDR: Settings › Radio Setup › TX › TX Delay)
+
+EN: Wait between switching to transmit and the first CW element, to give amplifier and antenna relays time (ExpertSDR3 CW_MACROS_DELAY)
+TR: Așteptarea dintre trecerea pe emisie și primul element CW, ca să aibă timp releele amplificatorului și ale antenei (CW_MACROS_DELAY al ExpertSDR3)
+
+EN: {0}: IQ on via "{1}" (OK)
+TR: {0}: IQ pornit prin „{1}” (OK)
+
+EN: {0}: IQ on via "{1}" (no confirmation)
+TR: {0}: IQ pornit prin „{1}” (fără confirmare)
+
+EN: QSO with {0} logged: file
+TR: QSO cu {0} înregistrat: fișier
+
+EN: QSO with {0} logged: {1} and file
+TR: QSO cu {0} înregistrat: {1} și fișier
+
+EN: QSO with {0} logged: {1}
+TR: QSO cu {0} înregistrat: {1}
+
+EN: TCI {0} · radio ready
+TR: TCI {0} · stația gata
+
+EN: TCI {0} · {1} ready
+TR: TCI {0} · {1} gata
+
+EN: «CALL»
+TR: «INDICATIV»
+
+EN: «SERIAL»
+TR: «NUMĂR»
+
+EN: «MY CALL»
+TR: «INDICATIVUL MEU»
+
+EN: «MY NAME»
+TR: «NUMELE MEU»
+
+EN: «REPORT»
+TR: «RAPORT»
+
+EN: «CQ ZONE»
+TR: «ZONA CQ»
+
+EN: «ITU ZONE»
+TR: «ZONA ITU»
+
+EN: Answer
+TR: Răspuns
+
+EN: Report
+TR: Raport
+
+EN: Exchange
+TR: Schimb
+
+EN: Name/QTH
+TR: Nume/QTH
+
+EN: His call
+TR: Indicativul lui
+
+# --- CWKey 1.2: FTDX10, IC-7300, driver IQ Icom, split, fine dello sviluppo ---
+
+EN:  · no scope data
+TR:  · fără date de la scope
+
+EN: 1. Download the "USB I/Q Package for HDSDR" for the {0} from the Icom website.\n2. Open the zip and install the driver inside it.\n3. Connect the USB 3.0 cable to the radio's {1} socket and to a USB 3.0 port on the PC.\n{2} finds the socket by itself, no restart needed.
+TR: 1. Descarcă de pe site-ul Icom „USB I/Q Package for HDSDR” pentru {0}.\n2. Deschide arhiva zip și instalează driverul din ea.\n3. Conectează cablul USB 3.0 la mufa {1} a stației și la un port USB 3.0 al PC-ului.\n{2} găsește singur mufa, fără repornire.
+
+EN: 1. Switch on the radio and connect the USB cable (Silicon Labs "CP210x" driver installed).\n2. Check the radio menu "CAT RATE" and set the same speed in ⚙ › Radio.\n3. CAT port: leave Automatic, or choose the one called "Enhanced COM Port".\n4. Close other programs using the same port (logger, CW Skimmer).
+TR: 1. Pornește stația și conectează cablul USB (driverul Silicon Labs „CP210x” instalat).\n2. Vezi în stație meniul „CAT RATE” și pune aceeași viteză în ⚙ › Stație.\n3. Portul CAT: lasă Automat sau alege-l pe cel numit „Enhanced COM Port”.\n4. Închide celelalte programe care folosesc același port (log, CW Skimmer).
+
+EN: 1. Switch on the radio and connect the USB cable to the [USB] socket on the back (Icom "USB Driver" installed).\n2. In the radio: MENU › SET › Connectors › CI-V › "CI-V USB Port" = Unlink from [REMOTE], "CI-V USB Baud Rate" = 115200; "ACC/USB Output Select" = AF.\n3. {0} finds the COM port and the "USB Audio CODEC" sound card by itself.\n4. For CW macros set break-in (BK-IN) to SEMI or FULL.\n\n
+TR: 1. Pornește stația și conectează cablul USB la mufa [USB] din spate (driverul Icom „USB Driver” instalat).\n2. În stație: MENU › SET › Connectors › CI-V › „CI-V USB Port” = Unlink from [REMOTE], „CI-V USB Baud Rate” = 115200; „ACC/USB Output Select” = AF.\n3. {0} găsește singur portul COM și placa de sunet „USB Audio CODEC”.\n4. Pentru macro-urile CW pune break-in (BK-IN) pe SEMI sau FULL.\n\n
+
+EN: 73 and good DX, Ivan IZ0JNY
+TR: 73 și DX-uri bune, Ivan IZ0JNY
+
+EN: A single USB cable between the radio and the PC (Silicon Labs "CP210x" driver installed): the radio shows two COM ports (Enhanced and Standard) and the "USB Audio CODEC" sound card. {0} finds the CAT port by itself and takes the audio from the radio. The speed of the radio menu "CAT RATE" must be the same as in ⚙ › Radio (38400 unless you change it). CW macros are sent by the radio keyer: keep break-in on.
+TR: Un singur cablu USB între stație și PC (driverul Silicon Labs „CP210x” instalat): stația arată două porturi COM (Enhanced și Standard) și placa de sunet „USB Audio CODEC”. {0} găsește singur portul CAT și ia audio de la stație. Viteza din meniul stației „CAT RATE” trebuie să fie aceeași ca în ⚙ › Stație (38400 dacă nu o schimbi). Macro-urile CW sunt transmise de keyer-ul stației: ține break-in pornit.
+
+EN: A single USB cable on the [USB] socket on the back of the radio (Icom "USB Driver" installed): {0} finds the COM port and the "USB Audio CODEC" sound card by itself. In the radio: MENU › SET › Connectors › CI-V › "CI-V USB Port" = Unlink from [REMOTE] and "CI-V USB Baud Rate" = 115200; "ACC/USB Output Select" = AF.
+TR: Un singur cablu USB la mufa [USB] din spatele stației (driverul Icom „USB Driver” instalat): {0} găsește singur portul COM și placa de sunet „USB Audio CODEC”. În stație: MENU › SET › Connectors › CI-V › „CI-V USB Port” = Unlink from [REMOTE] și „CI-V USB Baud Rate” = 115200; „ACC/USB Output Select” = AF.
+
+EN: Audio from "{0}"
+TR: Audio de la „{0}”
+
+EN: CAT not connected
+TR: CAT neconectat
+
+EN: CAT {0} not reachable: {1}
+TR: CAT {0} inaccesibil: {1}
+
+EN: CAT {0}: connected
+TR: CAT {0}: conectat
+
+EN: CAT {0}: opening the port
+TR: CAT {0}: deschid portul
+
+EN: CAT: keyer memory {0} cannot be read: its message will not be put back after transmitting
+TR: CAT: memoria keyer-ului {0} nu se poate citi: mesajul ei nu va fi pus la loc după transmisie
+
+EN: CAT: the radio did not understand a command ("?;")
+TR: CAT: stația nu a înțeles o comandă („?;”)
+
+EN: CAT: with the radio keyer the PTT → CW delay is the FTDX10 break-in delay (radio menu)
+TR: CAT: cu keyer-ul stației, întârzierea PTT → CW este întârzierea break-in a FTDX10 (meniul stației)
+
+EN: CAT: write failed ({0})
+TR: CAT: scriere eșuată ({0})
+
+EN: CW keyed with DTR/RTS (on the radio: PC KEYING)
+TR: CW manipulat cu DTR/RTS (în stație: PC KEYING)
+
+EN: CW transmission
+TR: Transmisie CW
+
+EN: CWKey development stops here
+TR: Dezvoltarea CWKey se oprește aici
+
+EN: Colour of the decoded callsigns on the {0} panorama. Font and size are set by {1}
+TR: Culoarea indicativelor decodate pe panorama {0}. Fontul și mărimea le stabilește {1}
+
+EN: Contest mode. On: Enter in the callsign box sends the right macro (empty → CQ with F1; with a callsign → the exchange with Shift + F2; Enter again → TU with Shift + F3 and the QSO is logged by itself). The serial {NR} goes up only after logging. Off: everything as before
+TR: Modul Contest. Pornit: Enter în caseta indicativului trimite macro-ul potrivit (gol → CQ cu F1; cu un indicativ → schimbul cu Shift + F2; încă un Enter → TU cu Shift + F3 și QSO-ul se înregistrează singur). Numărul {NR} crește doar după înregistrare. Oprit: totul ca înainte
+
+EN: DTR/RTS of a COM port
+TR: DTR/RTS de la un port COM
+
+EN: FTDX10 not found: USB cable connected and same "CAT RATE"? (hover for help)
+TR: FTDX10 negăsit: cablul USB conectat și același „CAT RATE”? (treci cu mouse-ul pentru ajutor)
+
+EN: FTDX10: no I/Q from the radio, skimmer not available
+TR: FTDX10: fără I/Q de la stație, skimmer indisponibil
+
+EN: Heartfelt thanks to the donors who contributed:
+TR: Mulțumiri din suflet donatorilor care au contribuit:
+
+EN: IC-7300 not found: USB cable on the radio [USB] socket? (hover for help)
+TR: IC-7300 negăsit: cablul USB în mufa [USB] a stației? (treci cu mouse-ul pentru ajutor)
+
+EN: Icom IC-7300 connection (USB)
+TR: Conexiune Icom IC-7300 (USB)
+
+EN: Icom IQ driver not installed
+TR: Driverul IQ Icom nu este instalat
+
+EN: KEY and PTT cannot share the same line
+TR: KEY și PTT nu pot folosi aceeași linie
+
+EN: KEY line
+TR: Linia KEY
+
+EN: KEY port
+TR: Portul KEY
+
+EN: Keyer memory
+TR: Memoria keyer-ului
+
+EN: Keying port not opened ({0}): using the radio keyer
+TR: Portul de manipulare nu s-a deschis ({0}): folosesc keyer-ul stației
+
+EN: Keying stopped: {0}
+TR: Manipulare oprită: {0}
+
+EN: No radio sound card found: no decoding
+TR: Nu am găsit placa de sunet a stației: fără decodare
+
+EN: None (radio break-in)
+TR: Niciunul (break-in-ul stației)
+
+EN: Note: the FTDX10 sends only audio to the PC, not I/Q. Decoding works on the stations inside the radio filter; there is no full-band skimmer.
+TR: Atenție: FTDX10 trimite la PC doar audio, nu I/Q. Decodarea funcționează pe stațiile din filtrul stației; nu există skimmer pe toată banda.
+
+EN: Note: the IC-7300 sends only audio to the PC, not I/Q. The decoder and the skimmer see only the stations inside the radio filter (about 3 kHz). The panorama at the top is the image of the radio scope: stations outside the filter are visible but are not decoded until you tune onto them. Without an external SDR you cannot see and decode the whole band.
+TR: Atenție: IC-7300 trimite la PC doar audio, nu I/Q. Decodorul și skimmer-ul văd doar stațiile din filtrul stației (circa 3 kHz). Panorama de sus este imaginea scope-ului stației: stațiile din afara filtrului se văd, dar nu se decodează până nu te acorzi pe ele. Fără un SDR extern nu se poate vedea și decoda toată banda.
+
+EN: Only for {NR} with the Contest button on; the 599 report becomes 5NN only if you write it that way in the macro
+TR: Doar pentru {NR} cu butonul Contest pornit; raportul 599 devine 5NN doar dacă îl scrii așa în macro
+
+EN: Open the Icom page
+TR: Deschide pagina Icom
+
+EN: Panorama width (radio scope). Decoding stays inside the radio filter, about 3 kHz
+TR: Lățimea panoramei (scope-ul stației). Decodarea rămâne în filtrul stației, circa 3 kHz
+
+EN: Radio keyer (via CAT)
+TR: Keyer-ul stației (prin CAT)
+
+EN: Radio switched to CW
+TR: Stația trecută pe CW
+
+EN: Radio: {0}
+TR: Stație: {0}
+
+EN: Sound card not opened: {0}
+TR: Placa de sunet nu s-a deschis: {0}
+
+EN: Source code on GitHub
+TR: Codul sursă pe GitHub
+
+EN: Speed (CAT RATE)
+TR: Viteză (CAT RATE)
+
+EN: Split off
+TR: Split oprit
+
+EN: Split on
+TR: Split pornit
+
+EN: Split on / off. On: you transmit on the TX frequency shown under the frequency (if none, 1 kHz up). It also turns on with a right-click on the skimmer
+TR: Split pornit / oprit. Pornit: transmiți pe frecvența TX scrisă sub frecvență (dacă nu există, cu 1 kHz mai sus). Se pornește și cu clic dreapta pe skimmer
+
+EN: Switch on the Flex and open SmartSDR: {0} finds the radio on the network by itself. On Windows, if asked, allow {1} through the firewall for private and public networks.
+TR: Pornește Flex-ul și deschide SmartSDR: {0} găsește singur stația în rețea. Pe Windows, dacă ți se cere, permite {1} în firewall pentru rețelele private și publice.
+
+EN: The FTDX10 sends no IQ to the PC: the full-band skimmer is not available, decoding works on the radio audio
+TR: FTDX10 nu trimite IQ la PC: skimmer-ul pe toată banda nu este disponibil, decodarea funcționează pe audio de la stație
+
+EN: The Icom IQ driver is missing
+TR: Lipsește driverul IQ de la Icom
+
+EN: The "Enhanced COM Port" of the radio USB cable. Automatic: CWKey tries the ports and uses the one where the FTDX10 answers
+TR: „Enhanced COM Port” al cablului USB al stației. Automat: CWKey încearcă porturile și îl folosește pe cel la care răspunde FTDX10
+
+EN: The radio text memory (1–5) where {0} writes the macros. The message that was there is read first and put back unchanged after transmitting
+TR: Memoria de text a stației (1–5) în care {0} scrie macro-urile. Mesajul care era acolo este citit înainte și pus la loc neschimbat după transmisie
+
+EN: The radio was in {0}: switched to CW
+TR: Stația era pe {0}: trecută pe CW
+
+EN: The same as the radio menu "CAT RATE"
+TR: Aceeași ca în meniul stației „CAT RATE”
+
+EN: This PC does not have the Icom driver for the {0} IQ socket of the {1}. {2} still connects (frequency, macros and transmit), but the skimmer and the decoder get no signal.
+TR: Acest PC nu are driverul Icom pentru mufa IQ {0} a {1}. {2} se conectează totuși (frecvență, macro-uri și transmisie), dar skimmer-ul și decodorul rămân fără semnal.
+
+EN: Usually the "Standard COM Port" of the USB cable. On the radio set the same lines in the USB port menus (PC KEYING)
+TR: De obicei „Standard COM Port” al cablului USB. În stație setează aceleași linii în meniurile portului USB (PC KEYING)
+
+EN: With version 1.2, public development of CWKey stops here. There have been many requests, but time and contributions are scarce.\n\nCWKey is already complete and working, and it will keep working as it is. The source code is free (GNU GPL 3.0) on GitHub: anyone who wishes can take it and carry on the development.\n\nIf you are interested in new developments and support, please write to the author: ivan@iz0jny.it
+TR: Cu versiunea 1.2, dezvoltarea publică a CWKey se oprește aici. Cererile au fost multe, dar timpul și contribuțiile sunt puține.\n\nCWKey este deja complet și funcțional și va continua să funcționeze așa cum este. Codul sursă este liber (GNU GPL 3.0) pe GitHub: cine dorește îl poate prelua și poate continua dezvoltarea.\n\nCine este interesat de dezvoltări noi și de asistență poate scrie autorului: ivan@iz0jny.it
+
+EN: Yaesu FTDX10 connection (USB, CAT)
+TR: Conexiune Yaesu FTDX10 (USB, CAT)
+
+
+EN: audio from the radio USB sound card not available yet on this system
+TR: audio de la placa de sunet USB a stației nu este încă disponibil pe acest sistem
+
+EN: cannot open the sound card "{0}" (error {1})
+TR: nu pot deschide placa de sunet „{0}” (eroare {1})
+
+EN: check the port and "CAT RATE"
+TR: verifică portul și „CAT RATE”
+
+EN: no port answers like a Yaesu radio (radio on, USB cable, CP210x driver?)
+TR: niciun port nu răspunde ca o stație Yaesu (stația pornită, cablul USB, driverul CP210x?)
+
+EN: radio "USB Audio CODEC" sound card not found (cards: {0})
+TR: placa de sunet „USB Audio CODEC” a stației negăsită (plăci: {0})
+
+EN: radio audio from "{0}" (48 kHz)
+TR: audio de la stație din „{0}” (48 kHz)
+
+EN: radio audio from {0}
+TR: audio de la stație din {0}
+
+EN: sound card {0} not available {1}
+TR: placa de sunet {0} indisponibilă {1}
+
+EN: test audio from {0}
+TR: audio de probă din {0}
+
+EN: the radio does not answer ({0})
+TR: stația nu răspunde ({0})
+
+EN: the sound card "{0}" does not start
+TR: placa de sunet „{0}” nu pornește
+
+EN: the sound card "{0}" stopped sending audio
+TR: placa de sunet „{0}” nu mai trimite audio
+
+EN: {0} is connected to the radio but is waiting for a SmartSDR or Maestro station to bind to.\n1. Open SmartSDR (or switch on Maestro) and connect it to the radio.\n2. Check there is a slice in CW.\n3. If audio or the skimmer do not arrive: on Windows add {1} to the apps allowed through the firewall, for both private and public networks.
+TR: {0} este conectat la stație, dar așteaptă să se lege o stație SmartSDR sau Maestro.\n1. Deschide SmartSDR (sau pornește Maestro) și conectează-l la stație.\n2. Verifică să existe un slice pe CW.\n3. Dacă nu sosesc audio sau skimmer-ul: pe Windows adaugă {1} la aplicațiile permise prin firewall, pentru rețelele private și publice.
+
+EN: {0} stations · decoding in the filter (~3 kHz)
+TR: {0} stații · decodare în filtru (~3 kHz)
+
+EN: {0}: IQ on via "{1}" ({2})
+TR: {0}: IQ pornit prin „{1}” ({2})
+
+EN: {0}: for the panorama set in the radio MENU › SET › Connectors › CI-V › "CI-V USB Port" = Unlink from [REMOTE] and "CI-V USB Baud Rate" = 115200 (now {1} baud)
+TR: {0}: pentru panoramă setează în stație MENU › SET › Connectors › CI-V › „CI-V USB Port” = Unlink from [REMOTE] și „CI-V USB Baud Rate” = 115200 (acum {1} baud)
+
+EN: {0}: {1} socket (IQ) not found: USB 3.0 cable connected and "{2} USB I/Q Package" driver installed?
+TR: {0}: mufa {1} (IQ) negăsită: cablul USB 3.0 conectat și driverul „{2} USB I/Q Package” instalat?
+
+# --- CWKey 1.2: sesioni (più copie sullo stesso PC) ---
+
+EN:   (already open)
+TR:   (deja deschisă)
+
+EN: A new session starts from the current settings (callsign, macros, colours) with the next free spot port (7301, 7302…). Then choose the radio, receiver or slice in ⚙.
+TR: O sesiune nouă pornește de la setările actuale (indicativ, macro-uri, culori) cu următorul port de spoturi liber (7301, 7302…). Apoi alege în ⚙ stația, receptorul sau slice-ul.
+
+EN: CWKey is already open
+TR: CWKey este deja deschis
+
+EN: CWKey is already open on this PC. To open another copy (for example a second skimmer on another radio or receiver) choose a session: each session has its own settings, spot port and log.
+TR: CWKey este deja deschis pe acest PC. Pentru a deschide încă o copie (de exemplu un al doilea skimmer pe altă stație sau alt receptor) alege o sesiune: fiecare sesiune are setările ei, portul ei de spoturi și registrul ei.
+
+EN: New session:
+TR: Sesiune nouă:
+
+EN: Open
+TR: Deschide
+
+EN: Open another copy of CWKey?
+TR: Deschizi încă o copie a CWKey?
+
+EN: Session "{0}" is already open: choose another one.
+TR: Sesiunea „{0}” este deja deschisă: alege alta.
+
+EN: Sessions
+TR: Sesiuni
+
+# --- CWKey 1.2: porta spot in rete ---
+
+EN: From the network
+TR: Din rețea
+
+EN: Off: the spot port answers only programs on this PC. On: also the other PCs on the network (for example a spot aggregator on another computer). On Windows, the first time, allow CWKey through the firewall.
+TR: Oprit: portul de spoturi răspunde doar programelor de pe acest PC. Pornit: și celorlalte PC-uri din rețea (de exemplu un agregator de spoturi pe alt calculator). Pe Windows, prima dată, permite CWKey în firewall.
+
+EN: other PCs can connect too
+TR: se pot conecta și alte PC-uri
+
+EN: {0} Spot port {1} also open to the other PCs on the network
+TR: {0} Portul de spoturi {1} deschis și pentru celelalte PC-uri din rețea
+
+EN: Detailed log
+TR: Jurnal detaliat
+
+EN: also write spots, connected programs and radio events
+TR: scrie și spoturile, programele conectate și evenimentele stației
+
+EN: For testing: the log gets every callsign read by the skimmer (frequency, dB, WPM and decoded text), every spot sent on the Telnet port, the programs that connect or disconnect, radio state changes and the IQ received each minute. Each copy (session) writes its own file. After the test send the file to the developer with \"Open the log folder\", then turn it off
+TR: Pentru teste: în jurnal ajung fiecare indicativ citit de skimmer (frecvență, dB, WPM și textul decodat), fiecare spot trimis pe portul Telnet, programele care se conectează sau se deconectează, schimbările de stare ale stației și IQ-ul primit în fiecare minut. Fiecare copie (sesiune) scrie propriul fișier. După test trimite fișierul dezvoltatorului cu „Deschide folderul jurnalului”, apoi dezactivează-l
+
+EN: Automatic (radio USB Audio CODEC)
+TR: Automată (USB Audio CODEC al stației)
+
+EN: Sound card
+TR: Placă de sunet
+
+EN: Where the radio audio for the decoder and the skimmer comes from. Automatic: the radio \"USB Audio CODEC\" card, even if the PC has other \"CODEC\" cards (for example microHAM). Pick one only if automatic gets it wrong
+TR: De unde vine audio de la stație pentru decodor și skimmer. Automată: placa „USB Audio CODEC” a stației, chiar dacă în PC sunt și alte plăci „CODEC” (de exemplu microHAM). Alege una doar dacă alegerea automată greșește
+
+EN: sound card \"{0}\" chosen in ⚙ not found: choosing automatically
+TR: placa de sunet „{0}” aleasă în ⚙ nu a fost găsită: aleg automat
+
+EN: sound cards: {0}
+TR: plăci de sunet: {0}
+
+EN: radio \"USB Audio CODEC\" sound card not found (cards: {0})
+TR: placa de sunet „USB Audio CODEC” a stației nu a fost găsită (plăci: {0})
+
+EN: cannot open the sound card \"{0}\" (error {1})
+TR: nu pot deschide placa de sunet „{0}” (eroare {1})
+
+EN: the sound card \"{0}\" does not start
+TR: placa de sunet „{0}” nu pornește
+
+EN: the sound card \"{0}\" stopped sending audio
+TR: placa de sunet „{0}” nu mai trimite audio
+
+# CWK for EESDR (1.3)
+EN: developed by Ivan IZ0JNY and Yasu JI0VIF
+TR: dezvoltat de Ivan IZ0JNY și Yasu JI0VIF
+EN: {0} · developed by Ivan IZ0JNY and Yasu JI0VIF
+TR: {0} · dezvoltat de Ivan IZ0JNY și Yasu JI0VIF
+EN: CW decoder, skimmer and keyer for SunSDR (TCI) and SunSDR MB1
+TR: Decodor, skimmer și manipulator CW pentru SunSDR (TCI) și SunSDR MB1
+EN: Developed by Ivan IZ0JNY and Yasu JI0VIF, with IC8TEM (Costantino Cerrotta) as co-developer: TCI link, decoder, waterfall and macros come from his IP-TRX-CTRL.
+TR: Dezvoltat de Ivan IZ0JNY și Yasu JI0VIF, cu IC8TEM (Costantino Cerrotta) co-dezvoltator: legătura TCI, decodorul, cascada și macro-urile vin din IP-TRX-CTRL al lui. Versiunea în limba română: YO7SY.
+EN: SunSDR2 DX/PRO/QRP with ExpertSDR3 (TCI link); MB1: like the SunSDR plus the Kenwood CAT port for the amplifier
+TR: SunSDR2 DX/PRO/QRP cu ExpertSDR3 (legătură TCI); MB1: ca SunSDR plus portul CAT Kenwood pentru amplificator

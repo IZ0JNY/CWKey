@@ -20,4 +20,6 @@ find "$APP/Contents/MacOS" -type f -exec chmod 755 {} +
 "$SIGN" sign "$APP"
 "$SIGN" verify "$APP" || true
 cp "$HERE/LEGGIMI.txt" "$WORK/LEGGIMI - README.txt"
-(cd "$WORK" && zip -q -r -y "$OUT" "CWKey.app" "LEGGIMI - README.txt")
+# licenze anche fuori dall'app, accanto al LEGGIMI (dentro restano in Contents/Resources)
+cp "$APP/Contents/Resources/LICENSE.txt" "$APP/Contents/Resources/THIRD-PARTY-NOTICES.txt" "$WORK/"
+(cd "$WORK" && zip -q -r -y "$OUT" "CWKey.app" "LEGGIMI - README.txt" "LICENSE.txt" "THIRD-PARTY-NOTICES.txt")

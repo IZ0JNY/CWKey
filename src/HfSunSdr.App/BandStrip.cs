@@ -33,22 +33,77 @@ namespace HfSunSdr.App
         public List<(long hz, string call)> ClusterSpots { get; } = new();
         /// <summary>Ultimi rapporti 599: [0] l'ultimo, [1] il penultimo.</summary>
         public List<(long hz, string call, DateTime utc)> Reports { get; } = new();
+        /// <summary>Dove probabilmente il DX ascolterà dopo (schema dei 599); 0 = nessuna previsione.</summary>
+        public long NextHz { get; set; }
+        /// <summary>Colore di un nominativo secondo il proprio log; null = colore di sempre.</summary>
+        public Func<string, IBrush?>? CallColor { get; set; }
+        private static readonly IBrush BgBrush = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(Color.FromArgb(150, 4, 10, 28), 0), new GradientStop(Color.FromArgb(150, 8, 22, 48), 1) },
+        };
+        private static readonly IBrush FillBrush = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(Color.FromArgb(170, 70, 200, 255), 0), new GradientStop(Color.FromArgb(25, 40, 110, 200), 1) },
+        };
+        private static readonly IPen GlowPen = new Pen(new SolidColorBrush(Color.FromArgb(60, 120, 220, 255)), 3, lineJoin: PenLineJoin.Round);
+        private static readonly IPen LinePen = new Pen(new SolidColorBrush(Color.FromArgb(235, 170, 235, 255)), 1, lineJoin: PenLineJoin.Round);
+        private static readonly IPen GridPen = new Pen(new SolidColorBrush(Color.FromArgb(28, 160, 200, 255)), 1);
+        public static readonly IBrush NextBrush = new SolidColorBrush(Color.FromRgb(0, 229, 255));
         public event Action<long>? LeftClicked;
         public event Action<long>? RightClicked;
+        /// <summary>Striscia trascinata (solo se <see cref="DragMovesCenter"/>): di quanti Hz spostare il centro.</summary>
+        public event Action<long>? CenterDragged;
+        /// <summary>Acceso: con il tasto sinistro si trascina la striscia (manina) invece di cliccare.</summary>
+        public bool DragMovesCenter
+        {
+            get => _dragOn;
+            set { if (_dragOn == value) return; _dragOn = value; Cursor = new Cursor(value ? StandardCursorType.Hand : StandardCursorType.Cross); }
+        }
+        private bool _dragOn;
+        private double? _dragX;          // dove è iniziato il trascinamento
+        private bool _dragging;
+        private double _dragOffset;      // Hz: spostamento mostrato finché arriva il nuovo centro
+        private DateTime _dragAt;
 
         public static readonly IBrush LastBrush = new SolidColorBrush(Color.FromRgb(255, 64, 64));
         public static readonly IBrush PrevBrush = new SolidColorBrush(Color.FromRgb(255, 170, 40));
 
         public BandStrip() { ClipToBounds = true; Cursor = new Cursor(StandardCursorType.Cross); }
 
+        public void ClearSpectrum()
+        {
+            _row = null;
+            _center = 0;
+            _rate = 0;
+            _spanHz = 0;
+            _viewCenter = 0;
+            _dragOffset = 0;
+            _dragX = null;
+            _dragging = false;
+
+            VfoA = 0;
+            VfoB = 0;
+            Split = false;
+            NextHz = 0;
+
+            Stations.Clear();
+            ClusterSpots.Clear();
+            Reports.Clear();
+
+            InvalidateVisual();
+        }
+
         public void SetSpectrum(float[] row, long centerHz, int rate)
         {
+            if (centerHz != _center || (DateTime.UtcNow - _dragAt).TotalSeconds > 3) { if (!_dragging) _dragOffset = 0; }
             _row = row; _center = centerHz; _rate = rate;
             if (_viewCenter == 0) _viewCenter = centerHz;
         }
 
         private double Span => _spanHz <= 0 || _rate == 0 ? Math.Max(1, _rate * 0.96) : Math.Min(_spanHz, _rate * 0.96);
-        private double ViewCenter => _spanHz <= 0 ? _center : _viewCenter;
+        private double ViewCenter => (_spanHz <= 0 ? _center : _viewCenter) + _dragOffset;
         private double X(double hz) => (hz - (ViewCenter - Span / 2)) / Span * Bounds.Width;
         private long Hz(double x) => (long)Math.Round(ViewCenter - Span / 2 + x / Bounds.Width * Span);
 
@@ -56,7 +111,18 @@ namespace HfSunSdr.App
         {
             double w = Bounds.Width, h = Bounds.Height;
             if (w < 20 || h < 10) return;
-            ctx.FillRectangle(new SolidColorBrush(Color.FromArgb(70, 0, 0, 0)), new Rect(0, 0, w, h));
+            // fondo: sfumatura blu notte verso il basso (solo grafica, pennelli fissi: nessun costo in più)
+            ctx.FillRectangle(BgBrush, new Rect(0, 0, w, h));
+            // griglia leggera sulle tacche della scala
+            {
+                double gspan = Span;
+                double gstep = gspan > 60000 ? 10000 : gspan > 25000 ? 5000 : gspan > 10000 ? 2000 : gspan > 4000 ? 1000 : 500;
+                for (double f = Math.Ceiling((ViewCenter - gspan / 2) / gstep) * gstep; f < ViewCenter + gspan / 2; f += gstep)
+                {
+                    double gx = Math.Round(X(f)) + 0.5;
+                    ctx.DrawLine(GridPen, new Point(gx, 0), new Point(gx, h - 16));
+                }
+            }
             var tf = new Typeface("Consolas, Menlo, DejaVu Sans Mono, monospace");
             if (_row != null && _rate > 0)
             {
@@ -82,14 +148,18 @@ namespace HfSunSdr.App
                     g.LineTo(new Point(w, h));
                     g.EndFigure(true);
                 }
-                ctx.DrawGeometry(new SolidColorBrush(Color.FromArgb(90, 80, 170, 220)), new Pen(new SolidColorBrush(Color.FromArgb(200, 120, 200, 240)), 1), geo);
+                // riempimento sfumato (più acceso in alto) e traccia con un leggero alone
+                ctx.DrawGeometry(FillBrush, GlowPen, geo);
+                ctx.DrawGeometry(null, LinePen, geo);
             }
             // stazioni
             var stPen = new Pen(new SolidColorBrush(Color.FromArgb(160, 140, 230, 255)), 1);
-            foreach (var (hz, _) in Stations)
+            foreach (var (hz, call) in Stations)
             {
                 double x = X(hz);
-                if (x >= 0 && x <= w) ctx.DrawLine(stPen, new Point(x, h - 6), new Point(x, h));
+                if (x < 0 || x > w) continue;
+                var cb = call.Length > 0 ? CallColor?.Invoke(call) : null;
+                ctx.DrawLine(cb != null ? new Pen(cb, 2) : stPen, new Point(x, h - (cb != null ? 9 : 6)), new Point(x, h));
             }
             // VFO
             void Vfo(long hz, IBrush b, string label)
@@ -127,6 +197,28 @@ namespace HfSunSdr.App
                     ctx.DrawText(ft, new Point(Math.Min(x + 8, w - ft.Width), 3));
                 }
             }
+            // previsione: freccia vuota tratteggiata dove il DX ascolterà probabilmente dopo
+            if (NextHz > 0 && Reports.Count > 0)
+            {
+                double x = X(NextHz);
+                if (x >= -10 && x <= w + 10)
+                {
+                    var arrow = new StreamGeometry();
+                    using (var g = arrow.Open())
+                    {
+                        g.BeginFigure(new Point(x, 16), true);
+                        g.LineTo(new Point(x - 6, 4));
+                        g.LineTo(new Point(x + 6, 4));
+                        g.EndFigure(true);
+                    }
+                    ctx.DrawGeometry(null, new Pen(NextBrush, 1.5), arrow);
+                    ctx.DrawLine(new Pen(NextBrush, 1.2, new DashStyle(new double[] { 3, 3 }, 0)), new Point(x, 16), new Point(x, h));
+                    var ft = new FormattedText(Lang.T("dopo?", "next?", "¿siguiente?", "suivant ?", "дальше?", "nächster?"), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, tf, 10, NextBrush);
+                    // sopra una freccia del 599 la scritta scende, così non si sovrappone
+                    bool busy = Reports.Take(2).Any(r => Math.Abs(X(r.hz) - x) < 40);
+                    ctx.DrawText(ft, new Point(Math.Min(x + 8, w - ft.Width), busy ? 20 : 3));
+                }
+            }
             // spot del cluster: rombo azzurro e nominativo
             if (ClusterSpots.Count > 0)
             {
@@ -158,7 +250,7 @@ namespace HfSunSdr.App
         protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
         {
             base.OnPointerWheelChanged(e);
-            if (_rate == 0) return;
+            if (_rate == 0 || _row == null || _center <= 0) return;
             long at = Hz(e.GetPosition(this).X);
             double full = _rate * 0.96;
             double span = Span * (e.Delta.Y > 0 ? 0.7 : 1 / 0.7);
@@ -178,11 +270,44 @@ namespace HfSunSdr.App
         protected override void OnPointerPressed(PointerPressedEventArgs e)
         {
             base.OnPointerPressed(e);
-            if (_rate == 0) return;
+            if (_rate == 0 || _row == null || _center <= 0) return;
             var p = e.GetCurrentPoint(this);
             long hz = (long)Math.Round(Hz(p.Position.X) / 10.0) * 10;
             if (p.Properties.IsRightButtonPressed) RightClicked?.Invoke(hz);
+            else if (_dragOn) { _dragX = p.Position.X; _dragging = false; e.Pointer.Capture(this); }
             else LeftClicked?.Invoke(hz);
+        }
+
+        protected override void OnPointerMoved(PointerEventArgs e)
+        {
+            base.OnPointerMoved(e);
+            if (_dragX is not double x0 || _rate == 0 || Bounds.Width <= 0) return;
+            double dx = e.GetPosition(this).X - x0;
+            if (!_dragging && Math.Abs(dx) < 4) return;
+            _dragging = true;
+            // trascinando verso destra si vedono frequenze più basse: il centro scende
+            _dragOffset = -dx / Bounds.Width * Span;
+            InvalidateVisual();
+        }
+
+        protected override void OnPointerReleased(PointerReleasedEventArgs e)
+        {
+            base.OnPointerReleased(e);
+            if (_dragX is not double x0) return;
+            _dragX = null;
+            e.Pointer.Capture(null);
+            if (!_dragging)
+            {
+                // clic senza trascinare: come sempre, ascolto su quella frequenza
+                long hz = (long)Math.Round(Hz(e.GetPosition(this).X) / 10.0) * 10;
+                LeftClicked?.Invoke(hz);
+                return;
+            }
+            _dragging = false;
+            _dragAt = DateTime.UtcNow;
+            long delta = (long)Math.Round(_dragOffset / 100.0) * 100;
+            if (delta != 0) CenterDragged?.Invoke(delta);
+            else { _dragOffset = 0; InvalidateVisual(); }
         }
     }
 }

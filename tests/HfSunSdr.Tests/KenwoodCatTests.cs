@@ -41,7 +41,14 @@ namespace HfSunSdr.Tests
             var r = new FakeRig { Trx = true, Split = true };
             string s = new KenwoodCat(r).Feed("IF;");
             Assert.Equal(38, s.Length);
-            Assert.Equal("IF00014025000     +000000000130010000;", s);
+            Assert.Equal("IF00014030000     +000000000130010000;", s);   // con lo split: frequenza di TX (VFO B)
+        }
+
+        [Fact]
+        public void IF_senza_split_frequenza_VFO_A()
+        {
+            string s = new KenwoodCat(new FakeRig()).Feed("IF;");
+            Assert.StartsWith("IF00014025000", s);
         }
 
         [Fact]

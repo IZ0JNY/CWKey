@@ -1,3 +1,4 @@
+using System.Linq;
 // HF-Sun-SDR — decodificatore e keyer CW per SunSDR2 DX via TCI
 // Copyright (C) 2026 IZ0JNY
 // SPDX-License-Identifier: GPL-3.0-or-later
@@ -20,14 +21,14 @@ namespace HfSunSdr.Update
     /// </summary>
     public static class UpdateCheck
     {
-        public const string Repo = "IZ0JNY/HF-Sun-SDR";
+        public const string Repo = "IZ0JNY/CWKey";
         public const string LatestApi = "https://api.github.com/repos/" + Repo + "/releases/latest";
         /// <summary>Elenco delle release: SunKeyMB1 cerca qui la sua più recente (tag «mb1-v…»), che non è la «latest» del repository.</summary>
         public const string ListApi = "https://api.github.com/repos/" + Repo + "/releases?per_page=40";
         public const string ReleasesPage = "https://github.com/" + Repo + (Brand.IsSideEdition ? "/releases" : "/releases/latest");
 
         /// <summary>Prefissi delle edizioni con release proprie: «mb1-v0.5.6» (SunKeyMB1), «flex-v0.5.6» (SunKey_Flex).</summary>
-        public static readonly string[] EditionPrefixes = { "mb1-", "flex-" };
+        public static readonly string[] EditionPrefixes = { "mb1-", "flex-", "eesdr-", "icom-", "yaesu-" };
 
         /// <summary>Edizione di un tag: «mb1-», «flex-» o «» per SunKey.</summary>
         public static string EditionOf(string tag)
@@ -59,10 +60,21 @@ namespace HfSunSdr.Update
         public static string AssetFor(OSPlatform? os = null, Architecture? arch = null)
         {
             arch ??= RuntimeInformation.OSArchitecture;
-            if (os == OSPlatform.Linux || (os == null && OperatingSystem.IsLinux())) return Brand.Name + "-x86_64.AppImage";
+            if (os == OSPlatform.Linux || (os == null && OperatingSystem.IsLinux())) return Brand.FileName + "-x86_64.AppImage";
             if (os == OSPlatform.OSX || (os == null && OperatingSystem.IsMacOS()))
-                return arch == Architecture.Arm64 ? Brand.Name + "-macOS-AppleSilicon.zip" : Brand.Name + "-macOS-Intel.zip";
-            return Brand.Name + "-Setup.exe";
+                return arch == Architecture.Arm64 ? Brand.FileName + "-macOS-AppleSilicon.zip" : Brand.FileName + "-macOS-Intel.zip";
+            return Brand.FileName + "-Setup.exe";
+        }
+
+        /// <summary>Il file della release è quello per questo sistema: «CWKey-Setup.exe» oppure con la versione nel nome, «CWKey-1.0.1-Setup.exe».</summary>
+        public static bool IsAsset(string? name, string asset)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            if (string.Equals(name, asset, StringComparison.OrdinalIgnoreCase)) return true;
+            string head = Brand.FileName + "-", tail = asset.StartsWith(head, StringComparison.OrdinalIgnoreCase) ? asset[(head.Length - 1)..] : "-" + asset;
+            if (!name.StartsWith(head, StringComparison.OrdinalIgnoreCase) || !name.EndsWith(tail, StringComparison.OrdinalIgnoreCase)) return false;
+            string mid = name[head.Length..^tail.Length];
+            return mid.Length > 0 && char.IsDigit(mid[0]) && mid.All(c => char.IsDigit(c) || c == '.');
         }
 
         /// <summary>Legge la risposta di «releases/latest»: null se non è più nuova di <paramref name="current"/>.</summary>
@@ -96,9 +108,9 @@ namespace HfSunSdr.Update
             string url = page, file = "";
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
                 foreach (var a in assets.EnumerateArray())
-                    if (a.TryGetProperty("name", out var n) && string.Equals(n.GetString(), asset, StringComparison.OrdinalIgnoreCase)
+                    if (a.TryGetProperty("name", out var n) && IsAsset(n.GetString(), asset)
                         && a.TryGetProperty("browser_download_url", out var u))
-                    { url = u.GetString() ?? page; file = asset; break; }
+                    { url = u.GetString() ?? page; file = n.GetString() ?? asset; break; }
             return new UpdateInfo(v, tag, url, page, file);
         }
 
@@ -106,7 +118,7 @@ namespace HfSunSdr.Update
         public static async Task<UpdateInfo?> CheckAsync(Version current, CancellationToken ct = default)
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd($"{Brand.Name}/{current.ToString(3)}");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd($"{Brand.FileName}/{current.ToString(3)}");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
             string json = await http.GetStringAsync(Brand.IsSideEdition ? ListApi : LatestApi, ct);
             return Parse(json, current, AssetFor());

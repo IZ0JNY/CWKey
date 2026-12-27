@@ -28,12 +28,15 @@ namespace HfSunSdr.Spots
         public int Port { get; }
         public TimeSpan Repeat { get; set; } = TimeSpan.FromMinutes(10);
         public int ClientCount { get { lock (_clients) return _clients.Count; } }
+        /// <summary>Registro dettagliato: programmi che si collegano o si scollegano, spot mandati.</summary>
+        public event Action<string>? Trace;
 
-        public SpotServer(int port, string spotter)
+        public SpotServer(int port, string spotter, bool lan = false)
         {
             Port = port;
             Spotter = string.IsNullOrWhiteSpace(spotter) ? "SKIMMER" : spotter.Trim().ToUpperInvariant();
-            _listener = new TcpListener(IPAddress.Loopback, port);
+            // lan: anche dagli altri PC della rete (su Windows il firewall chiede il permesso la prima volta)
+            _listener = new TcpListener(lan ? IPAddress.Any : IPAddress.Loopback, port);
         }
 
         public void Start()
@@ -57,18 +60,28 @@ namespace HfSunSdr.Spots
             using (c)
             {
                 var s = c.GetStream();
+                string who = "?";
+                try { who = c.Client.RemoteEndPoint?.ToString() ?? "?"; } catch { }
+                bool joined = false;
                 try
                 {
                     await Write(s, "HF-Sun-SDR CW skimmer\r\nPlease enter your call: ");
                     var buf = new byte[256];
                     // qualunque nominativo va bene; poi il programma riceve solo spot
-                    await s.ReadAsync(buf, _cts.Token);
+                    int n = await s.ReadAsync(buf, _cts.Token);
+                    string login = Encoding.ASCII.GetString(buf, 0, Math.Max(0, n)).Trim();
                     await Write(s, $"\r\nHello, {Spotter}-# CW skimmer here.\r\n{Spotter}-#>\r\n");
-                    lock (_clients) _clients.Add(s);
+                    int count;
+                    lock (_clients) { _clients.Add(s); count = _clients.Count; }
+                    joined = true;
+                    Trace?.Invoke($"TELNET {Port}: collegato {who} (login «{login}»), programmi collegati {count}");
                     while (!_cts.IsCancellationRequested && await s.ReadAsync(buf, _cts.Token) > 0) { }
                 }
+                catch (Exception ex) when (ex is not OperationCanceledException) { if (!joined) Trace?.Invoke($"TELNET {Port}: {who} errore prima del login: {ex.Message}"); }
                 catch { }
-                lock (_clients) _clients.Remove(s);
+                int left;
+                lock (_clients) { _clients.Remove(s); left = _clients.Count; }
+                Trace?.Invoke($"TELNET {Port}: scollegato {who}, programmi collegati {left}");
             }
         }
 
@@ -99,10 +112,13 @@ namespace HfSunSdr.Spots
                     foreach (var k in old) _recent.Remove(k);
                 }
             }
-            byte[] line = Encoding.ASCII.GetBytes(Format(Spotter, hz, call, snrDb, wpm, cq, now) + "\r\n");
+            string text = Format(Spotter, hz, call, snrDb, wpm, cq, now);
+            byte[] line = Encoding.ASCII.GetBytes(text + "\r\n");
             List<NetworkStream> list;
             lock (_clients) list = new List<NetworkStream>(_clients);
-            foreach (var s in list) { try { s.Write(line); } catch { } }
+            int ok = 0;
+            foreach (var s in list) { try { s.Write(line); ok++; } catch { } }
+            Trace?.Invoke($"SPOT {Port} → {ok}/{list.Count}: {text.TrimEnd()}");
             return true;
         }
 

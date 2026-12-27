@@ -47,5 +47,17 @@ namespace HfSunSdr.Tests
             Assert.Equal("CWKey-macOS-AppleSilicon.zip", UpdateCheck.AssetFor(OSPlatform.OSX, Architecture.Arm64));
             Assert.Equal("CWKey-macOS-Intel.zip", UpdateCheck.AssetFor(OSPlatform.OSX, Architecture.X64));
         }
-    }
+    
+        [Fact]
+        public void File_con_la_versione_nel_nome()
+        {
+            Assert.True(UpdateCheck.IsAsset("CWKey-Setup.exe", "CWKey-Setup.exe"));
+            Assert.True(UpdateCheck.IsAsset("CWKey-1.0.1-Setup.exe", "CWKey-Setup.exe"));
+            Assert.True(UpdateCheck.IsAsset("CWKey-1.1-macOS-AppleSilicon.zip", "CWKey-macOS-AppleSilicon.zip"));
+            Assert.True(UpdateCheck.IsAsset("CWKey-1.1-x86_64.AppImage", "CWKey-x86_64.AppImage"));
+            Assert.False(UpdateCheck.IsAsset("CWKey-1.1-macOS-Intel.zip", "CWKey-macOS-AppleSilicon.zip"));
+            Assert.False(UpdateCheck.IsAsset("CWKey-Manual-ES.pdf", "CWKey-Setup.exe"));
+            Assert.False(UpdateCheck.IsAsset("CWKey-beta-Setup.exe", "CWKey-Setup.exe"));
+        }
+}
 }
