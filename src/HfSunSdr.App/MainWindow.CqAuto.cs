@@ -23,8 +23,7 @@ namespace HfSunSdr.App
     public sealed partial class MainWindow
     {
         private readonly CqRepeat _cq = new();
-        private readonly StringBuilder _cqHeard = new();
-        private DateTime _cqLastRxUtc;
+        private readonly CqListen _cqHeard = new();
         private DateTime _cqHoldUntilUtc;
         private long _cqFreq;
         private bool _cqSending, _cqSawTx, _cqInFlight;
@@ -249,8 +248,7 @@ namespace HfSunSdr.App
                     {
                         _cqInFlight = false;
                         _cqHeard.Clear();
-                        _cqLastRxUtc = DateTime.MinValue;
-                        _cqHoldUntilUtc = now + _cq.Pause + TimeSpan.FromSeconds(5);
+                        _cqHoldUntilUtc = now + _cq.Pause + _cqHeard.MaxHold;
                         _cq.TxFinished(now);
                     }
                 }
@@ -258,40 +256,54 @@ namespace HfSunSdr.App
                 {
                     // Unexpected TX, e.g. a hand key on the radio: never queue another CQ.
                     if (busy) { _cq.Stop(CqRepeat.StopReason.OtherMacro); return; }
-                    if (newText.Length > 0)
-                    {
-                        _cqHeard.Append(newText);
-                        _cqLastRxUtc = now;
-                    }
+                    _cqHeard.Add(newText, now);
                 }
 
-                if (_cq.Current == CqRepeat.Phase.Waiting && _cqHeard.Length > 0)
+                if (_cq.Current == CqRepeat.Phase.Waiting)
                 {
-                    string heard = _cqHeard.ToString();
-                    if (now - _cqLastRxUtc < TimeSpan.FromSeconds(1.5))
-                    {
-                        int boundary = heard.LastIndexOfAny(
-                            new[] { ' ', '\r', '\n', '\t' });
-                        heard = boundary >= 0
-                            ? heard.Substring(0, boundary + 1)
-                            : string.Empty;
-                    }
-                    if (heard.Length > 0)
-                        _cq.Heard(heard, now,
-                        text => Callsign.Find(StripOwnCall(text), _engine.Calls));
-                    if (!_cq.Active) return;
-                }
-                bool holdForRx =
-                    _cq.Current == CqRepeat.Phase.Waiting &&
-                    _cq.StopOnAnswer &&
-                    _cq.PauseLeft(now) == TimeSpan.Zero &&
-                    now < _cqHoldUntilUtc &&
-                    ((_engine.Pending is { } pending &&
-                      !string.IsNullOrWhiteSpace(pending.text)) ||
-                     now - _cqLastRxUtc < TimeSpan.FromSeconds(1.5));
+                    bool pending = _engine.Pending is { } rx &&
+                                   !string.IsNullOrWhiteSpace(rx.text);
 
-                if (!holdForRx)
-                    _cq.Tick(now);
+                    bool finished = _cqHeard.Finished(now, pending);
+                    string complete = _cqHeard.Complete(now, pending);
+                    string sentText = _s.Expand(_s.ActiveMacros[0].Text);
+
+                    string? FindAnswer(string text, bool done)
+                    {
+                        var call = CqListen.Answer(
+                            StripOwnCall(text), _engine.Calls, done,
+                            c => !NearOwnCall(c) &&
+                                 _engine.Cty?.Check(c).Valid != false,
+                            sentText);
+
+                        return call != null && !NearOwnCall(call)
+                            ? call : null;
+                    }
+
+                    _cq.Heard(complete, now,
+                        text => FindAnswer(text, finished));
+
+                    if (!_cq.Active) return;
+
+                    if (_cq.PauseLeft(now) == TimeSpan.Zero)
+                    {
+                        if (_cq.StopOnAnswer &&
+                            now < _cqHoldUntilUtc &&
+                            !finished)
+                        {
+                            UpdateCqLook();
+                            return;
+                        }
+
+                        // Final check before another CQ.
+                        _cq.Heard(complete, now,
+                            text => FindAnswer(text, true));
+
+                        if (!_cq.Active) return;
+
+                        _cq.Tick(now);
+                    }
+                }
                 UpdateCqLook();
             }
             else if (_cqBar.IsVisible && now > _cqBarUntil) HideCqBar();
@@ -344,7 +356,7 @@ namespace HfSunSdr.App
 
                 System.IO.Directory.CreateDirectory(dir);
 
-                string heard = _cqHeard.ToString()
+                string heard = _cqHeard.Text
                     .Replace("\r", " ").Replace("\n", " ");
 
                 string line =
@@ -352,9 +364,17 @@ namespace HfSunSdr.App
                     $"Reason={r} | Calls={_cq.Calls} | " +
                     $"Answer={_cq.AnswerCall} | RX={heard}";
 
+                string logPath = System.IO.Path.Combine(dir, "AutoCQ.log");
+
+                if (System.IO.File.Exists(logPath) &&
+                    new System.IO.FileInfo(logPath).Length >= 1024 * 1024)
+                {
+                    System.IO.File.Move(
+                        logPath, logPath + ".old", true);
+                }
+
                 System.IO.File.AppendAllText(
-                    System.IO.Path.Combine(dir, "AutoCQ.log"),
-                    line + Environment.NewLine);
+                    logPath, line + Environment.NewLine);
             }
             catch
             {

@@ -239,6 +239,8 @@ namespace HfSunSdr.App
 
                     if (state == 0)
                     {
+                        pressed = Map(midi.Pressed);
+                        pending |= Map(midi.TakePressedEdges());
                         int request = pending | pressed;
 
                         if (request == 0)
