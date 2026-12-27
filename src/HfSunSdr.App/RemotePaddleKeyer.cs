@@ -231,7 +231,7 @@ namespace HfSunSdr.App
 
                         state = 2;
                         deadline =
-                            clock.Elapsed.TotalMilliseconds + unit;
+                            now + unit;
                     }
 
                     if (state == 2 && now >= deadline)
@@ -283,6 +283,7 @@ namespace HfSunSdr.App
 
                             unit = 1200.0 / wpm;
 
+                            double keyStart = clock.Elapsed.TotalMilliseconds;
                             released = false;
                             port.DtrEnable = true;
 
@@ -291,7 +292,7 @@ namespace HfSunSdr.App
                             state = 1;
 
                             deadline =
-                                clock.Elapsed.TotalMilliseconds +
+                                keyStart +
                                 unit * (element == 1 ? 1 : 3);
                         }
                     }
