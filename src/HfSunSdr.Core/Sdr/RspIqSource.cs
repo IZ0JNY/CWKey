@@ -186,6 +186,7 @@ namespace HfSunSdr.Sdr
                 if (_running || _dev == IntPtr.Zero) return;
                 if (!LayoutLooksRight(out var why))
                     throw new InvalidOperationException($"SDRplay API {ApiVersion:0.00}: strutture diverse da quelle attese ({why})");
+                foreach (var l in Describe().Split('\n')) Log?.Invoke(l.Trim());
                 var dp = DevParams; var rx = RxA;
                 *(double*)(dp + SdrPlayApi.DpFsHz) = _apiRate * 32.0;
                 *(double*)(dp + SdrPlayApi.DpPpm) = _opt.Ppm;

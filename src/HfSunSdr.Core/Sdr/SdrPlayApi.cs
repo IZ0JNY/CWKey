@@ -38,7 +38,7 @@ namespace HfSunSdr.Sdr
             if (OperatingSystem.IsWindows())
             {
                 string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-                return new[] { "sdrplay_api.dll", Path.Combine(pf, "SDRplay", "API", "x64", "sdrplay_api.dll"), Path.Combine(pf, "SDRplay", "API", "sdrplay_api.dll") };
+                return new[] { Path.Combine(pf, "SDRplay", "API", "x64", "sdrplay_api.dll"), Path.Combine(pf, "SDRplay", "API", "sdrplay_api.dll") };
             }
             if (OperatingSystem.IsMacOS())
                 return new[] { "libsdrplay_api.dylib", "/usr/local/lib/libsdrplay_api.dylib", "/usr/local/lib/libsdrplay_api.so.3" };

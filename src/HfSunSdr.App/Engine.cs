@@ -228,7 +228,7 @@ namespace HfSunSdr.App
         {
             string c = new string((call ?? "").Trim().ToUpperInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray()).Trim('-');
             if (c.Length == 0) c = "NOCALL";
-            string r = (radio ?? "").Trim().ToLowerInvariant() switch { "mb1" => "MB1", "flex" => "Flex", "icom" => "Icom", "ic7300" => "IC-7300", "ftdx10" => "FTDX10", "ft991" => "FT-991A", "thetis" => "Thetis", "tci" => "TCI", _ => "SunSDR" };
+            string r = (radio ?? "").Trim().ToLowerInvariant() switch { "rsp" => "RSP1A", "mb1" => "MB1", "flex" => "Flex", "icom" => "Icom", "ic7300" => "IC-7300", "ftdx10" => "FTDX10", "ft991" => "FT-991A", "thetis" => "Thetis", "tci" => "TCI", _ => "SunSDR" };
             if (HfSunSdr.Settings.AppSettings.Session.Length > 0) r += "_" + HfSunSdr.Settings.AppSettings.Session;   // più copie di CWKey: un registro per sessione
             return $"{HfSunSdr.Brand.FileName.ToLowerInvariant()}-log_{c}_{r}_{when:yyyy-MM-dd_HHmm}.txt";
         }
