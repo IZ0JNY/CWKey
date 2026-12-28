@@ -25,6 +25,10 @@ namespace HfSunSdr.App
         private readonly Action<bool> _release;
         private readonly bool _reverse;
         private readonly bool _iambicB;
+        private readonly bool _localSidetoneEnabled;
+        private readonly string _localSidetoneDeviceId;
+        private readonly int _localSidetoneFrequency;
+        private readonly int _localSidetoneVolume;
         private readonly Thread _worker;
 
         private int _stop;
@@ -50,7 +54,11 @@ namespace HfSunSdr.App
             Func<bool> tryAcquire,
             Action<bool> release,
             bool reverse = false,
-            bool iambicB = false)
+            bool iambicB = false,
+            bool localSidetoneEnabled = false,
+            string localSidetoneDeviceId = "",
+            int localSidetoneFrequency = 600,
+            int localSidetoneVolume = 20)
         {
             _midiId = midiId;
             _portName = portName;
@@ -60,6 +68,10 @@ namespace HfSunSdr.App
             _release = release;
             _reverse = reverse;
             _iambicB = iambicB;
+            _localSidetoneEnabled = localSidetoneEnabled;
+            _localSidetoneDeviceId = localSidetoneDeviceId;
+            _localSidetoneFrequency = localSidetoneFrequency;
+            _localSidetoneVolume = localSidetoneVolume;
 
             _worker = new Thread(Run)
             {
@@ -114,14 +126,19 @@ namespace HfSunSdr.App
                 port.Open();
 
                 if (OperatingSystem.IsWindows() &&
-                    Environment.GetEnvironmentVariable(
-                        "CWK_LOCAL_SIDETONE") == "1")
+                    _localSidetoneEnabled)
                 {
-                    try { tone = new LocalSidetone(); }
+                    try
+                    {
+                        tone = new LocalSidetone(
+                            _localSidetoneDeviceId,
+                            _localSidetoneFrequency,
+                            _localSidetoneVolume);
+                    }
                     catch (Exception ex)
                     {
-                        Debug.WriteLine(
-                            "Local sidetone: " + ex.Message);
+                        throw new InvalidOperationException(
+                            "Local sidetone unavailable: " + ex.Message, ex);
                     }
                 }
 

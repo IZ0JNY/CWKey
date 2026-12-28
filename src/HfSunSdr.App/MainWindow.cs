@@ -3713,7 +3713,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
             {
                 Title = "CWK - Remote Paddle",
                 Width = 430,
-                Height = 385,
+                Height = 650,
                 CanResize = false,
                 WindowStartupLocation =
                     WindowStartupLocation.CenterOwner
@@ -3818,6 +3818,33 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
             refresh.Click += (_, _) => Refresh();
 
+            var localTone = new CheckBox
+            {
+                Content = "Enable Local Sidetone",
+                IsChecked = _s.LocalSidetoneEnabled
+            };
+
+            var audioBox = new ComboBox
+            {
+                HorizontalAlignment = HorizontalAlignment.Stretch
+            };
+
+            var toneFrequency = new NumericUpDown
+            {
+                Minimum = 400,
+                Maximum = 1000,
+                Increment = 50,
+                Value = _s.LocalSidetoneFrequency
+            };
+
+            var toneVolume = new NumericUpDown
+            {
+                Minimum = 0,
+                Maximum = 100,
+                Increment = 5,
+                Value = _s.LocalSidetoneVolume
+            };
+
             start.Click += (_, _) =>
             {
                 _cq.Stop(CqRepeat.StopReason.User);
@@ -3872,6 +3899,28 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                     _remotePaddleStopping = false;
 
+                    bool toneEnabled = localTone.IsChecked == true;
+                    var output = audioBox.SelectedItem
+                        as LocalSidetone.OutputDevice;
+
+                    if (toneEnabled && output == null)
+                    {
+                        status.Text = "Select an audio output device.";
+                        return;
+                    }
+
+                    int frequency = Math.Clamp(
+                        (int)(toneFrequency.Value ?? 600), 400, 1000);
+                    int volume = Math.Clamp(
+                        (int)(toneVolume.Value ?? 20), 0, 100);
+
+                    _s.LocalSidetoneEnabled = toneEnabled;
+                    _s.LocalSidetoneDeviceId =
+                        output?.Id ?? _s.LocalSidetoneDeviceId;
+                    _s.LocalSidetoneFrequency = frequency;
+                    _s.LocalSidetoneVolume = volume;
+                    _s.Save();
+
                     _remotePaddleKeyer = new RemotePaddleKeyer(
                         devices[midiBox.SelectedIndex].Id,
                         port,
@@ -3884,7 +3933,11 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                               radio.TryAcquireRemotePaddle(),
                         radio.ReleaseRemotePaddle,
                         reverse.IsChecked == true,
-                        modeBox.SelectedIndex == 1);
+                        modeBox.SelectedIndex == 1,
+                        toneEnabled,
+                        _s.LocalSidetoneDeviceId,
+                        frequency,
+                        volume);
 
                     UpdateRemotePaddle();
                     win.Close();
@@ -3922,6 +3975,117 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 Foreground = Brushes.Gray
             });
 
+            void RefreshAudioDevices()
+            {
+                string selectedId =
+                    (audioBox.SelectedItem as LocalSidetone.OutputDevice)?.Id
+                    ?? _s.LocalSidetoneDeviceId;
+
+                try
+                {
+                    var outputs = LocalSidetone.GetOutputDevices();
+
+                    audioBox.ItemsSource = outputs;
+                    audioBox.SelectedItem = outputs.FirstOrDefault(
+                        d => d.Id == selectedId);
+                }
+                catch (Exception ex)
+                {
+                    audioBox.ItemsSource =
+                        Array.Empty<LocalSidetone.OutputDevice>();
+                    audioBox.SelectedIndex = -1;
+                    status.Text = "Audio devices: " + ex.Message;
+                }
+            }
+
+            refresh.Click += (_, _) => RefreshAudioDevices();
+
+            panel.Children.Add(new Separator());
+            panel.Children.Add(localTone);
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Audio output device"
+            });
+            panel.Children.Add(audioBox);
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Frequency (Hz)"
+            });
+            panel.Children.Add(toneFrequency);
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Volume (%)"
+            });
+            panel.Children.Add(toneVolume);
+
+            var testTone = new Button
+            {
+                Content = "Test Tone"
+            };
+
+            LocalSidetone? preview = null;
+
+            testTone.Click += async (_, _) =>
+            {
+                if (preview != null) return;
+
+                if (audioBox.SelectedItem is not
+                    LocalSidetone.OutputDevice output)
+                {
+                    status.Text = "Select an audio output device.";
+                    return;
+                }
+
+                if (output.Name.IndexOf("USB AUDIO",
+                    StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    status.Text = "Select a PC speaker or headphones.";
+                    return;
+                }
+
+                bool startWasEnabled = start.IsEnabled;
+                testTone.IsEnabled = false;
+                start.IsEnabled = false;
+                refresh.IsEnabled = false;
+
+                try
+                {
+                    preview = new LocalSidetone(
+                        output.Id,
+                        (int)(toneFrequency.Value ?? 600),
+                        (int)(toneVolume.Value ?? 20));
+
+                    preview.SetKey(true);
+
+                    await System.Threading.Tasks.Task.Delay(500);
+
+                    status.Text = "Test tone completed.";
+                }
+                catch (Exception ex)
+                {
+                    status.Text = "Test tone: " + ex.Message;
+                }
+                finally
+                {
+                    preview?.SetKey(false);
+                    preview?.Dispose();
+                    preview = null;
+
+                    testTone.IsEnabled = true;
+                    start.IsEnabled = startWasEnabled;
+                    refresh.IsEnabled = true;
+                }
+            };
+
+            win.Closed += (_, _) =>
+            {
+                preview?.SetKey(false);
+                preview?.Dispose();
+                preview = null;
+            };
+
+            panel.Children.Add(testTone);
+
             panel.Children.Add(status);
 
             var buttons = new StackPanel
@@ -3940,6 +4104,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 _remotePaddleWindow = null;
 
             Refresh();
+            RefreshAudioDevices();
             win.Show(this);
         }
         private void StopTx()

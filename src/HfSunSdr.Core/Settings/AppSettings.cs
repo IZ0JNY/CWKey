@@ -153,6 +153,11 @@ namespace HfSunSdr.Settings
         public double WinH { get; set; } = 380;
 
         public int TxWpm { get; set; } = 22;
+
+        public bool LocalSidetoneEnabled { get; set; }
+        public string LocalSidetoneDeviceId { get; set; } = "";
+        public int LocalSidetoneFrequency { get; set; } = 600;
+        public int LocalSidetoneVolume { get; set; } = 20;
         /// <summary>Ritardo tra PTT e primo segno CW in ms (CW_MACROS_DELAY di ExpertSDR3).</summary>
         public int PttDelayMs { get; set; } = 30;
         /// <summary>Piccolo split per i pileup (XIT): spostamento della trasmissione in Hz e se è acceso.</summary>
@@ -504,6 +509,9 @@ namespace HfSunSdr.Settings
             s.FilterHz = Math.Clamp(s.FilterHz, 25, 400);
             s.Threshold = Math.Clamp(s.Threshold, 0.25, 0.75);
             s.TxWpm = Math.Clamp(s.TxWpm, 5, 60);
+            s.LocalSidetoneFrequency = Math.Clamp(s.LocalSidetoneFrequency, 400, 1000);
+            s.LocalSidetoneVolume = Math.Clamp(s.LocalSidetoneVolume, 0, 100);
+            s.LocalSidetoneDeviceId ??= "";
             s.PttDelayMs = Math.Clamp(s.PttDelayMs, 0, 1000);
             s.XitHz = Math.Clamp(s.XitHz, -MaxXitHz, MaxXitHz);
             s.LogFormat = Math.Clamp(s.LogFormat, 0, 2);

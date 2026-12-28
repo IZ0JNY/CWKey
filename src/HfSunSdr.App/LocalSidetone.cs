@@ -10,22 +10,44 @@ namespace HfSunSdr.App
 {
     internal sealed class LocalSidetone : IDisposable
     {
-        private readonly ToneSource _source = new();
+        private readonly ToneSource _source;
         private readonly WasapiOut _output;
+        private readonly MMDevice _device;
 
-        public LocalSidetone()
+        public LocalSidetone(string deviceId, int frequency, int volume)
         {
-            _output = new WasapiOut(
-                AudioClientShareMode.Shared, true, 10);
+            if (string.IsNullOrWhiteSpace(deviceId))
+                throw new ArgumentException("Select an audio output device.");
+
+            _source = new ToneSource(frequency, volume);
+
+            using var enumerator = new MMDeviceEnumerator();
+            _device = enumerator.GetDevice(deviceId);
 
             try
             {
-                _output.Init(_source.ToWaveProvider());
-                _output.Play();
+                if (_device.State != DeviceState.Active ||
+                    _device.DataFlow != DataFlow.Render)
+                    throw new InvalidOperationException(
+                        "Audio output device is unavailable.");
+
+                _output = new WasapiOut(
+                    _device, AudioClientShareMode.Shared, true, 10);
+
+                try
+                {
+                    _output.Init(_source.ToWaveProvider());
+                    _output.Play();
+                }
+                catch
+                {
+                    _output.Dispose();
+                    throw;
+                }
             }
             catch
             {
-                _output.Dispose();
+                _device.Dispose();
                 throw;
             }
         }
@@ -35,11 +57,42 @@ namespace HfSunSdr.App
             _source.SetKey(down);
         }
 
+        public sealed record OutputDevice(string Id, string Name)
+        {
+            public override string ToString() => Name;
+        }
+
+        public static OutputDevice[] GetOutputDevices()
+        {
+            if (!OperatingSystem.IsWindows())
+                return Array.Empty<OutputDevice>();
+
+            using var enumerator = new MMDeviceEnumerator();
+
+            var result = new System.Collections.Generic.List<OutputDevice>();
+
+            foreach (var device in enumerator.EnumerateAudioEndPoints(
+                DataFlow.Render, DeviceState.Active))
+            {
+                using (device)
+                {
+                    result.Add(new OutputDevice(
+                        device.ID, device.FriendlyName));
+                }
+            }
+
+            return result.ToArray();
+        }
+
         public void Dispose()
         {
             _source.SetKey(false);
             try { _output.Stop(); }
-            finally { _output.Dispose(); }
+            finally
+            {
+                try { _output.Dispose(); }
+                finally { _device.Dispose(); }
+            }
         }
 
         private sealed class ToneSource : ISampleProvider
@@ -47,6 +100,15 @@ namespace HfSunSdr.App
             private int _key;
             private double _phase;
             private double _level;
+            private readonly double _step;
+            private readonly double _volume;
+
+            public ToneSource(int frequency, int volume)
+            {
+                _step = 2 * Math.PI *
+                    Math.Clamp(frequency, 400, 1000) / 48000;
+                _volume = Math.Clamp(volume, 0, 100) / 100.0;
+            }
 
             public WaveFormat WaveFormat { get; } =
                 WaveFormat.CreateIeeeFloatWaveFormat(48000, 1);
@@ -56,7 +118,7 @@ namespace HfSunSdr.App
 
             public int Read(float[] buffer, int offset, int count)
             {
-                const double step = 2 * Math.PI * 600 / 48000;
+
                 const double ramp = 1.0 / 96;
 
                 for (int i = 0; i < count; i++)
@@ -68,9 +130,9 @@ namespace HfSunSdr.App
                         target - _level, -ramp, ramp);
 
                     buffer[offset + i] =
-                        (float)(Math.Sin(_phase) * _level * 0.2);
+                        (float)(Math.Sin(_phase) * _level * _volume);
 
-                    _phase += step;
+                    _phase += _step;
                     if (_phase >= 2 * Math.PI)
                         _phase -= 2 * Math.PI;
                 }
