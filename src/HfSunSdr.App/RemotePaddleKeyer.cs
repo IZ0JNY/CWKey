@@ -87,6 +87,7 @@ namespace HfSunSdr.App
         private void Run()
         {
             HaliKeyMidiInput? midi = null;
+            LocalSidetone? tone = null;
             SerialPort? port = null;
 
             bool timer = false;
@@ -111,6 +112,18 @@ namespace HfSunSdr.App
                 };
 
                 port.Open();
+
+                if (OperatingSystem.IsWindows() &&
+                    Environment.GetEnvironmentVariable(
+                        "CWK_LOCAL_SIDETONE") == "1")
+                {
+                    try { tone = new LocalSidetone(); }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine(
+                            "Local sidetone: " + ex.Message);
+                    }
+                }
 
                 timer = timeBeginPeriod(1) == 0;
 
@@ -146,6 +159,7 @@ namespace HfSunSdr.App
                     {
                         if (state == 1 || !released)
                         {
+                            tone?.SetKey(false);
                             port.DtrEnable = false;
                             released = true;
                         }
@@ -224,6 +238,7 @@ namespace HfSunSdr.App
 
                     if (state == 1 && now >= deadline)
                     {
+                        tone?.SetKey(false);
                         port.DtrEnable = false;
                         released = true;
 
@@ -287,6 +302,7 @@ namespace HfSunSdr.App
 
                             double keyStart = clock.Elapsed.TotalMilliseconds;
                             released = false;
+                            tone?.SetKey(true);
                             port.DtrEnable = true;
 
                             Volatile.Write(ref _keyDown, 1);
@@ -314,6 +330,7 @@ namespace HfSunSdr.App
             }
             finally
             {
+                tone?.SetKey(false);
                 Volatile.Write(ref _ready, 0);
 
                 if (port != null)
@@ -322,6 +339,7 @@ namespace HfSunSdr.App
                     {
                         if (port.IsOpen)
                         {
+                            tone?.SetKey(false);
                             port.DtrEnable = false;
                             port.RtsEnable = false;
                             released = true;
@@ -345,6 +363,9 @@ namespace HfSunSdr.App
                     try { _release(released); }
                     catch { }
                 }
+
+                try { tone?.Dispose(); }
+                catch { }
 
                 try { midi?.Dispose(); }
                 catch { }
