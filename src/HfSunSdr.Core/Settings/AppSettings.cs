@@ -19,9 +19,10 @@ namespace HfSunSdr.Settings
     /// <summary>Impostazioni salvate in settings.json nella cartella dei dati (Windows: %APPDATA%\HF-Sun-SDR).</summary>
     public sealed class AppSettings
     {
-        /// <summary>Radio: «sunsdr» (ExpertSDR3 via TCI) o «flex» (FlexRadio serie 6000/8000 via API SmartSDR).</summary>
+        /// <summary>Radio: «sunsdr» (ExpertSDR3 via TCI), «flex» (FlexRadio serie 6000/8000 via API SmartSDR) o «yaesu» (FTDX10 via CAT USB).</summary>
         public string Radio { get; set; } = "sunsdr";
         public bool IsFlex => string.Equals(Radio, "flex", StringComparison.OrdinalIgnoreCase);
+        public bool IsYaesu => string.Equals(Radio, "yaesu", StringComparison.OrdinalIgnoreCase);
 
         public string TciHost { get; set; } = "127.0.0.1";
         public int TciPort { get; set; } = 40001;
@@ -34,6 +35,40 @@ namespace HfSunSdr.Settings
         public int FlexSlice { get; set; }
         /// <summary>FlexRadio: canale DAX per l'audio del decodificatore (1…8) e per l'IQ dello skimmer (1…4).</summary>
         public int DaxChannel { get; set; } = 1;
+
+        /// <summary>Yaesu FTDX10: porta CAT (Enhanced COM Port del cavo USB) e velocità (menu «CAT RATE»).</summary>
+        public string YaesuCatPort { get; set; } = "";
+        /// <summary>Yaesu: CAT da 0 = porta COM diretta, 1 = OmniRig Rig1, 2 = OmniRig Rig2.</summary>
+        public int YaesuCatVia { get; set; }
+        public int YaesuBaud { get; set; } = 4800;
+        /// <summary>Yaesu: porta per manipolare con DTR/RTS (Standard COM Port); vuota = keyer della radio via CAT.</summary>
+        public string YaesuKeyPort { get; set; } = "";
+        /// <summary>Yaesu: manipolazione su RTS invece che su DTR.</summary>
+        public bool YaesuKeyRts { get; set; }
+        /// <summary>Yaesu: PTT con la manipolazione DTR/RTS: 0 CAT (TX1), 1 DTR, 2 RTS, 3 nessuno (break-in).</summary>
+        public int YaesuPtt { get; set; }
+        /// <summary>Yaesu: memoria del keyer della radio (1–5) usata col keyer via CAT; il suo messaggio viene rimesso dopo.</summary>
+        public int YaesuKeyerMemory { get; set; } = 1;
+        /// <summary>Yaesu: scheda audio della radio (vuoto = la prima «USB Audio CODEC»).</summary>
+        public string YaesuAudio { get; set; } = "";
+        /// <summary>Yaesu: scheda stereo con l'IQ dell'SDR sul tap RF (vuoto = niente skimmer).</summary>
+        public string YaesuIqDevice { get; set; } = "";
+        /// <summary>Yaesu: frequenza centrale dell'SDR in Hz (0 = la stessa del VFO A della radio).</summary>
+        public long YaesuSdrCenterHz { get; set; }
+        /// <summary>Yaesu: correzione della frequenza dell'SDR in Hz.</summary>
+        public int YaesuSdrCalHz { get; set; }
+        /// <summary>Valore di <see cref="YaesuIqDevice"/> per un ricevitore SDRplay aperto direttamente con la SDRplay API.</summary>
+        public const string SdrPlayDevice = "SDRplay";
+        public bool IqFromSdrPlay => string.Equals(YaesuIqDevice, SdrPlayDevice, StringComparison.OrdinalIgnoreCase);
+        /// <summary>SDRplay: stato LNA (0 = guadagno massimo).</summary>
+        public int RspLna { get; set; } = 3;
+        /// <summary>SDRplay: riduzione di guadagno IF in dB (20…59).</summary>
+        public int RspGainReduction { get; set; } = 40;
+        public bool RspAgc { get; set; }
+        /// <summary>SDRplay: correzione del quarzo in ppm.</summary>
+        public double RspPpm { get; set; }
+        /// <summary>SDRplay: notch per AM/FM broadcast.</summary>
+        public bool RspNotch { get; set; }
 
         public double PitchHz { get; set; } = 600;
         public double FilterHz { get; set; } = 100;
