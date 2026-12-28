@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>HfSunSdr</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="sunkey-cli" />
+    <InternalsVisibleTo Include="HfSunSdr.Tests" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.20.1" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+  </ItemGroup>
+  <!-- modello DeepCW (MIT, e04) dentro la DLL: l'eseguibile resta un file solo -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\models\model_narrow.onnx" LogicalName="DeepCw.model_narrow.onnx" />
+    <!-- prefissi DXCC (cty.dat di AD1C, country-files.com) per controllare i nominativi -->
+    <EmbeddedResource Include="..\..\data\cty.dat" LogicalName="Cty.cty.dat" />
+    <!-- database nominativi (Super Check Partial) dato da IZ0JNY: alla prima partenza va nella cartella delle impostazioni -->
+    <EmbeddedResource Include="..\..\data\SCP.DB" LogicalName="Scp.SCP.DB" />
+  </ItemGroup>
+</Project>

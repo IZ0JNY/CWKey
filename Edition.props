@@ -1,0 +1,12 @@
+<Project>
+  <!-- edizione SunKeyMB1 (Expert Electronics MB1): dotnet publish ... -p:Edition=MB1
+       compila in cartelle proprie, così le due edizioni non si mescolano -->
+  <PropertyGroup Condition="'$(Edition)' == 'MB1'">
+    <DefineConstants>$(DefineConstants);MB1</DefineConstants>
+    <BaseIntermediateOutputPath>obj-mb1\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-mb1\</BaseOutputPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**;obj-mb1/**;bin-mb1/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

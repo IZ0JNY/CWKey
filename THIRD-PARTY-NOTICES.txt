@@ -1,0 +1,33 @@
+SunKey (HF-Sun-SDR) — componenti e codice di terzi
+
+1. IP-TRX-CTRL
+   https://github.com/ic8tem/IP-TRX-CTRL
+   Copyright (C) 2026 Costantino Cerrotta IC8TEM
+   IC8TEM è co-sviluppatore di SunKey; le parti riprese sono distribuite qui sotto GNU GPL v3.0 o successiva.
+   Parti riprese e adattate: collegamento TCI (Rig/TciLink.cs), decodificatore CW e spettro
+   (Audio/Cw.cs), cambio di frequenza di campionamento (Audio/TciAudio.cs), tavolozza della cascata
+   (UI/Waterfall.cs), macro CW e variabili (Core/AppSettings.cs, UI/KeyerWindows.cs).
+   Ogni file derivato lo indica nell'intestazione.
+
+2. Specifica TCI (Transceiver Control Interface) 2.1
+   https://github.com/ExpertSDR3/TCI — Copyright (c) 2021 Expert Electronics, licenza MIT.
+   Usata come riferimento per i comandi e il formato dei flussi; nessun codice copiato.
+
+3. Avalonia UI 11.2 — https://avaloniaui.net — licenza MIT.
+
+4. .NET 8 — https://dot.net — licenza MIT.
+
+5. DeepCW (modello e motore di riferimento)
+   https://github.com/e04/deepcw-engine — https://github.com/e04/web-deep-cw-decoder
+   Copyright (c) 2026 e04 — licenza MIT (testo completo in models/LICENSE-DeepCW.txt).
+   Il modello model_narrow.onnx è incluso nel programma; src/HfSunSdr.Core/Dsp/DeepCw.cs è il porting
+   in C# dell'esempio Python (spettrogramma, normalizzazione, cucitura delle finestre e decodifica CTC).
+
+6. ONNX Runtime — https://onnxruntime.ai — Copyright (c) Microsoft Corporation, licenza MIT.
+
+7. Microsoft.Data.Sqlite e SQLitePCLRaw — licenza MIT; SQLite — pubblico dominio.
+   Servono per leggere il database dei nominativi SCP.DB (il database non è incluso).
+
+8. cty.dat (prefissi DXCC) — Jim Reisert AD1C, https://www.country-files.com
+   Lo stesso file usato da N1MM+, Log4OM, WSJT-X e JTDX; una copia è dentro il programma (data/cty.dat) per
+   controllare i nominativi. Un cty.dat più recente accanto al programma o in Documenti › SunKey ha la precedenza.

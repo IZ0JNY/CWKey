@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>sunkey-cli</AssemblyName>
+    <RootNamespace>HfSunSdr.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HfSunSdr.Core\HfSunSdr.Core.csproj" />
+  </ItemGroup>
+</Project>
