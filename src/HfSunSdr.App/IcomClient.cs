@@ -1063,21 +1063,70 @@ public Task<bool> SetModulationAsync(string mode)
         public string RemotePaddleCatPort =>
             _port?.PortName ?? "";
 
+        public string RemotePaddleBlockReason
+        {
+            get
+            {
+                if (!Is7760) return "Not IC-7760";
+                if (!CatOnline) return "CAT offline";
+                if (!Ready) return "Radio not ready";
+                if (Trx) return "TX active";
+                if (XfcBusy) return "XFC busy";
+                if (Xit) return "XIT ON";
+                if (DualWatch) return "DUAL-W ON";
+                if (SubSelected != false) return "MAIN not confirmed";
+                if (SubIqActive || SubIqRequested) return "SUB IQ active";
+                if (_remotePaddleFault) return "MIDI fault";
+                if (_cts.IsCancellationRequested) return "Radio closing";
+
+                if (!Split)
+                    return IsCw ? "" : "MAIN is not CW";
+
+                var sub = _subMfState;
+
+                if (sub == null) return "SUB mode unknown";
+                if (!IsRecent(sub.Seen)) return "SUB mode data stale";
+                if (sub.Mode != 0x03 && sub.Mode != 0x07) return "SUB is not CW/CWR";
+                if (sub.Data != 0) return "SUB DATA is ON";
+                if (sub.Filter != 3) return "SUB filter is not FIL3";
+                if (!_txKnown) return "TX frequency unknown";
+                if (FreqB <= 0) return "TX frequency invalid";
+                if (!IsRecent(System.Threading.Interlocked.Read(ref _txSeenTick)))
+                    return "TX frequency data stale";
+
+                return "";
+            }
+        }
         public bool RemotePaddleStateAllowed
         {
             get
             {
-                return Is7760 &&
-                    CatOnline && Ready && IsCw &&
-                    !XfcBusy && !Xit &&
-                    !Split && !DualWatch &&
-                    SubSelected == false &&
-                    !SubIqActive && !SubIqRequested &&
-                    !_remotePaddleFault &&
-                    !_cts.IsCancellationRequested;
+                if (!Is7760 ||
+                    !CatOnline || !Ready ||
+                    XfcBusy || Xit || DualWatch ||
+                    SubSelected != false ||
+                    SubIqActive || SubIqRequested ||
+                    _remotePaddleFault ||
+                    _cts.IsCancellationRequested)
+                    return false;
+
+                if (!Split)
+                    return IsCw;
+
+                var sub = _subMfState;
+
+                return sub != null &&
+                    IsRecent(sub.Seen) &&
+                    (sub.Mode == 0x03 || sub.Mode == 0x07) &&
+                    sub.Data == 0 &&
+                    sub.Filter == 3 &&
+                    _txKnown &&
+                    FreqB > 0 &&
+                    IsRecent(
+                        System.Threading.Interlocked.Read(
+                            ref _txSeenTick));
             }
         }
-
         public bool TryAcquireRemotePaddle()
         {
             lock (_cwLock)

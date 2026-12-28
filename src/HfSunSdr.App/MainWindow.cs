@@ -3856,12 +3856,18 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 if (_remotePaddleKeyer?.Running == true)
                     return;
 
-                if (!ReferenceEquals(_engine.Tci, radio) ||
-                    !radio.RemotePaddleStateAllowed ||
-                    radio.Trx)
+                if (!ReferenceEquals(_engine.Tci, radio))
                 {
-                    status.Text =
-                        "Use MAIN CW, with SPLIT, DUAL-W and XIT off.";
+                    status.Text = "ICOM connection changed.";
+                    return;
+                }
+
+                if (!radio.RemotePaddleStateAllowed || radio.Trx)
+                {
+                    status.Text = "MIDI blocked: " +
+                        (radio.RemotePaddleBlockReason.Length > 0
+                            ? radio.RemotePaddleBlockReason
+                            : "Radio state not allowed");
                     return;
                 }
 
