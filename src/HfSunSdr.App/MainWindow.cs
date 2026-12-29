@@ -1381,7 +1381,15 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         "ToggleButtonBackgroundCheckedPointerOver",
                         "ToggleButtonBackgroundCheckedPressed"
                     })
-                        b.Resources[key] = new SolidColorBrush(Color.FromRgb(56, 107, 112));
+                        b.Resources[key] = new SolidColorBrush(Color.FromRgb(0, 120, 215));
+
+                    foreach (var key in new[]
+                    {
+                        "ToggleButtonForegroundChecked",
+                        "ToggleButtonForegroundCheckedPointerOver",
+                        "ToggleButtonForegroundCheckedPressed"
+                    })
+                        b.Resources[key] = Brushes.White;
                 }
 
                 bwButtons.Add((b, rate));
@@ -1881,6 +1889,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
 
                     var normalBrush = button.Background;
                     var normalBorder = button.BorderBrush;
+                    var normalForeground = button.Foreground;
 
                     var mainBrush = new SolidColorBrush(Color.FromRgb(40, 98, 61));
                     var subBrush = new SolidColorBrush(Color.FromRgb(23, 92, 136));
@@ -1925,6 +1934,9 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                             isMain ? mainBrush :
                             isSub ? (split ? txBrush : subBrush) :
                             normalBrush;
+
+                        button.Foreground =
+                            (isMain || isSub) ? Brushes.White : normalForeground;
 
                         button.BorderBrush =
                             isSub ? (split ? txBorder : subBorder) :
@@ -1975,7 +1987,15 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         "ToggleButtonBackgroundCheckedPointerOver",
                         "ToggleButtonBackgroundCheckedPressed"
                     })
-                        z.Resources[key] = new SolidColorBrush(Color.FromRgb(56, 107, 112));
+                        z.Resources[key] = new SolidColorBrush(Color.FromRgb(0, 120, 215));
+
+                    foreach (var key in new[]
+                    {
+                        "ToggleButtonForegroundChecked",
+                        "ToggleButtonForegroundCheckedPointerOver",
+                        "ToggleButtonForegroundCheckedPressed"
+                    })
+                        z.Resources[key] = Brushes.White;
 
                     ToolTip.SetTip(z, $"{hz / 1000} kHz display / 48 kHz IQ");
 
