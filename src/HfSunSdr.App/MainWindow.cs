@@ -3953,7 +3953,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         () => System.Threading.Volatile.Read(
                             ref _remotePaddleWpm),
                         () => ReferenceEquals(_engine.Tci, radio) &&
-                              radio.RemotePaddleStateAllowed,
+                              radio.RemotePaddleSessionAllowed,
                         () => !_engine.IcomMacroSequenceActive &&
                               _engine.TxQueueEmpty &&
                               radio.TryAcquireRemotePaddle(),
@@ -3963,7 +3963,8 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                         toneEnabled,
                         _s.LocalSidetoneDeviceId,
                         frequency,
-                        volume);
+                        volume,
+                        () => !radio.RemotePaddleStateAllowed);
 
                     UpdateRemotePaddle();
                     win.Close();

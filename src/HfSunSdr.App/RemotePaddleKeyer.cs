@@ -21,6 +21,7 @@ namespace HfSunSdr.App
         private readonly string _portName;
         private readonly Func<int> _getWpm;
         private readonly Func<bool> _safe;
+        private readonly Func<bool> _pause;
         private readonly Func<bool> _tryAcquire;
         private readonly Action<bool> _release;
         private readonly bool _reverse;
@@ -58,12 +59,14 @@ namespace HfSunSdr.App
             bool localSidetoneEnabled = false,
             string localSidetoneDeviceId = "",
             int localSidetoneFrequency = 600,
-            int localSidetoneVolume = 20)
+            int localSidetoneVolume = 20,
+            Func<bool>? pause = null)
         {
             _midiId = midiId;
             _portName = portName;
             _getWpm = getWpm;
             _safe = safe;
+            _pause = pause ?? (() => false);
             _tryAcquire = tryAcquire;
             _release = release;
             _reverse = reverse;
@@ -172,7 +175,7 @@ namespace HfSunSdr.App
                             midi.FaultReason ?? "MIDI input fault");
 
                     if (Interlocked.Exchange(
-                        ref _cancelKeying, 0) != 0)
+                        ref _cancelKeying, 0) != 0 || _pause())
                     {
                         if (state == 1 || !released)
                         {
@@ -303,6 +306,12 @@ namespace HfSunSdr.App
                             if (Volatile.Read(ref _stop) != 0 ||
                                 !_safe())
                                 break;
+
+                            if (_pause())
+                            {
+                                RequestCancelKeying();
+                                continue;
+                            }
 
                             int element = request == 3
                                 ? Opposite(last)

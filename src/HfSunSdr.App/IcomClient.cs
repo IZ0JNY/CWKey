@@ -97,6 +97,7 @@ namespace HfSunSdr.App
         public bool Trx { get; private set; }
         public bool Split { get; private set; }
         public bool DualWatch { get; private set; }
+        private volatile int _dualWatchPending = -1;
         public bool Xit => false;
         public bool IsCw => Modulation is "cw" or "cwr";
         public bool IsCwLower => Modulation == "cwr";
@@ -462,6 +463,8 @@ namespace HfSunSdr.App
                             DualWatch = dual;
                             changed = true;
                         }
+                        if (_dualWatchPending == (dual ? 1 : 0))
+                            _dualWatchPending = -1;
                     }
                     // 07 D2: banda selezionata sulla radio (00 Main, 01 Sub)
                     if (f.Sub == 0xD2 && f.Data.Length >= 2 && f.Data[1] <= 1)
@@ -905,9 +908,18 @@ public Task<bool> SelectBandAsync(bool sub)
             if (!Ready || Trx || !Is7760 || _port == null)
                 return Task.FromResult(false);
 
-            Send(0x07, (byte)(on ? 0xC1 : 0xC0));
-            Send(0x07, 0xC2);
-            return Task.FromResult(true);
+            lock (_cwLock)
+            {
+                if (!CatOnline || !Ready || Trx || XfcBusy ||
+                    RemotePaddleTxBlocked ||
+                    _cwEnd > DateTime.UtcNow)
+                    return Task.FromResult(false);
+
+                _dualWatchPending = on ? 1 : 0;
+                Send(0x07, (byte)(on ? 0xC1 : 0xC0));
+                Send(0x07, 0xC2);
+                return Task.FromResult(true);
+            }
         }
 
         public Task<bool> SetSplitAsync(bool on)
@@ -1097,13 +1109,18 @@ public Task<bool> SetModulationAsync(string mode)
                 return "";
             }
         }
+        public bool RemotePaddleSessionAllowed =>
+            Is7760 && CatOnline && Ready &&
+            !_remotePaddleFault &&
+            !_cts.IsCancellationRequested;
+
         public bool RemotePaddleStateAllowed
         {
             get
             {
                 if (!Is7760 ||
                     !CatOnline || !Ready ||
-                    XfcBusy || Xit || DualWatch ||
+                    XfcBusy || Xit || (DualWatch && Split) || _dualWatchPending >= 0 ||
                     SubSelected != false ||
                     SubIqActive || SubIqRequested ||
                     _remotePaddleFault ||
