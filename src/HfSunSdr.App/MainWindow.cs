@@ -5023,7 +5023,7 @@ private void PickCall(Avalonia.Point position)
             if (_ticks % 10 == 0) AutoCenter();
             if (_ticks % 5 == 0) SendLogStatus();
             if (_ticks % 5 == 1) WatchQsy();
-            if (_ticks % 25 == 3) UpdateLabels();
+            if (_ticks % (HfSunSdr.Brand.OnlyIcom ? 5 : 25) == 3) UpdateLabels();
             if (any && _decodePanel.IsVisible) _wf.InvalidateVisual();
 
             bool txt = false;
