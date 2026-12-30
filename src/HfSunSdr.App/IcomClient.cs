@@ -1183,6 +1183,62 @@ public Task<bool> SetModulationAsync(string mode)
                         _cwEnd > DateTime.UtcNow;
             }
         }
+        public Func<(bool Enabled, string DeviceId, int Frequency, int Volume)>?
+            MacroSidetoneSettings { get; init; }
+
+        private LocalSidetone? CreateMacroSidetone()
+        {
+            if (!OperatingSystem.IsWindows())
+                return null;
+
+            try
+            {
+                var settings = MacroSidetoneSettings?.Invoke();
+
+                if (settings == null || !settings.Value.Enabled)
+                    return null;
+
+                var cfg = settings.Value;
+
+                if (string.IsNullOrWhiteSpace(cfg.DeviceId))
+                    return null;
+
+                return new LocalSidetone(
+                    cfg.DeviceId, cfg.Frequency, cfg.Volume);
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    Trace?.Invoke(
+                        "Macro sidetone unavailable: " + ex.Message);
+                }
+                catch { }
+
+                return null;
+            }
+        }
+
+        private sealed class SafeMacroTone : IDisposable
+        {
+            public LocalSidetone Tone { get; }
+
+            public SafeMacroTone(LocalSidetone tone)
+            {
+                Tone = tone;
+            }
+
+            public void Dispose()
+            {
+                try { Tone.Dispose(); }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine(
+                        "Macro sidetone disposal: " + ex.Message);
+                }
+            }
+        }
+
         private Task _smartCwTail = Task.CompletedTask;
 
         /// <summary>
@@ -1216,6 +1272,10 @@ public Task<bool> SetModulationAsync(string mode)
                         await previous;
                         ct.ThrowIfCancellationRequested();
 
+                        using var macroTone = CreateMacroSidetone() is { } tone
+                            ? new SafeMacroTone(tone)
+                            : null;
+
                         foreach (var chunk in chunks)
                         {
                             double unitMs;
@@ -1239,6 +1299,18 @@ public Task<bool> SetModulationAsync(string mode)
                             }
 
                             var clock = System.Diagnostics.Stopwatch.StartNew();
+                            using var toneCts =
+                                CancellationTokenSource.CreateLinkedTokenSource(
+                                    ct, _cts.Token);
+
+                            var toneTask = macroTone == null
+                                ? Task.CompletedTask
+                                : MacroSidetone.PlayAsync(
+                                    macroTone.Tone, chunk, unitMs,
+                                    clock, toneCts.Token);
+
+                            try
+                            {
                             double targetMs = 0;
 
                             for (int i = 0; i < chunk.Length; i++)
@@ -1268,6 +1340,23 @@ public Task<bool> SetModulationAsync(string mode)
 
                                 try { CwMonitor?.Invoke(ch); }
                                 catch { }
+                            }
+
+                            }
+                            finally
+                            {
+                                toneCts.Cancel();
+                                try { await toneTask; }
+                                catch (OperationCanceledException) { }
+                                catch (Exception ex)
+                                {
+                                    try
+                                    {
+                                        Trace?.Invoke(
+                                            "Macro sidetone error: " + ex.Message);
+                                    }
+                                    catch { }
+                                }
                             }
 
                             await Task.Delay(50, ct);
