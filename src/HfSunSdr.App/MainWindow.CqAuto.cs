@@ -112,12 +112,12 @@ namespace HfSunSdr.App
             return _cqBar;
         }
 
-        // IC-7760 first: do not automate SPLIT, SUB, DUAL-W, XFC or MIDI paddle.
+        // IC-7760 first: allow idle MIDI paddle; do not automate SPLIT, SUB, DUAL-W or XFC.
         private bool CqRadioAllowed(IcomClient radio) =>
             HfSunSdr.Brand.OnlyIcom && radio.SupportsSmartCw &&
             ReferenceEquals(_engine.Tci, radio) &&
             radio.RemotePaddleStateAllowed && !radio.RemotePaddleTxBlocked &&
-            _remotePaddleKeyer?.Running != true && !_remotePaddleStopping &&
+            !radio.Split && !radio.DualWatch && !_remotePaddleStopping &&
             _remotePaddleWindow == null;
 
         private bool CqRadioUnchanged(IcomClient radio) =>
@@ -140,7 +140,7 @@ namespace HfSunSdr.App
 
             if (_engine.Tci is not IcomClient radio || !CqRadioAllowed(radio))
             {
-                Flash("Auto CQ: use IC-7760 MAIN CW, MIDI Paddle OFF, SPLIT/DUAL-W/XFC OFF", 5, error: true);
+                Flash("Auto CQ: use IC-7760 MAIN CW, SPLIT/DUAL-W/XFC OFF, paddle idle", 5, error: true);
                 UpdateCqLook();
                 return;
             }
