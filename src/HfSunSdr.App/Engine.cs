@@ -117,6 +117,17 @@ namespace HfSunSdr.App
         /// <summary>Colonna di DeepCW da cui legge il nominativo della finestra di decodifica (si sposta quando lo schermo si pulisce).</summary>
         public int MainFromFrame;
 
+        /// <summary>Display-only provisional skimmer callsign.</summary>
+        public string? ProvisionalCallOf(SkimmerChannel c)
+        {
+            if (HfSunSdr.Brand.OnlyIcom &&
+                HfSunSdr.Brand.NewEngine &&
+                c.DeepStream is { } d)
+                return Morse.CallReader.ReadProvisional(d, Calls)?.Call;
+
+            return null;
+        }
+
         /// <summary>Il nominativo nella finestra di decodifica: nuovo motore dal Core, altrimenti dal testo recente.</summary>
         public string? MainCall(string recentText)
         {

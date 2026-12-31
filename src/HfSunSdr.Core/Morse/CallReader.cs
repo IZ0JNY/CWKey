@@ -55,6 +55,8 @@ namespace HfSunSdr.Morse
         /// <summary>Il risultato: il nominativo scelto, quante volte è stato visto e se è nel database.</summary>
         public readonly record struct Result(string Call, int Seen, bool Known, double Margin);
 
+        public Result? Provisional { get; private set; }
+
         public static bool LooksLikeCall(string w) => w.Length >= 3 && w.Length <= 12 && !NotCalls.Contains(w) && CallShape.IsMatch(w);
 
         /// <summary>
@@ -95,6 +97,20 @@ namespace HfSunSdr.Morse
         /// <summary>Ultima colonna decisa del flusso (per <see cref="Read"/>: «da qui in poi»).</summary>
         public static int LastFrame(DeepCwStream st) => st.Snapshot().LastFrame;
 
+        /// <summary>Display-only candidate; never a confirmed callsign.</summary>
+        public static Result? ReadProvisional(
+            DeepCwStream st, CallDatabase? db, int minFrame = 0)
+        {
+            var c = _perStream.GetOrCreateValue(st);
+            lock (c)
+            {
+                var confirmed = Read(st, db, minFrame);
+                return confirmed == null
+                    ? c.Reader?.Provisional
+                    : null;
+            }
+        }
+
         // parole già rilette (le colonne decise non cambiano più): non si ricalcolano
         private readonly Dictionary<(int, int, string), Occurrence> _occCache = new();
         // nominativi vicini a un pezzo di testo: uguali per tutti i flussi
@@ -102,6 +118,7 @@ namespace HfSunSdr.Morse
 
         public Result? Best(IReadOnlyList<DecodedSpan> spans, Func<int, float[]?> row, int minFrame = 0, int completeFrame = int.MaxValue)
         {
+            Provisional = null;
             var occ = Occurrences(spans, row, minFrame, completeFrame);
             if (occ.Count == 0) return null;
             // posti nel tempo: un posto letto in più modi (parola sola o unita alla vicina) è uno solo
@@ -149,11 +166,21 @@ namespace HfSunSdr.Morse
                 if (!known && seen < 1) winners.Remove(gb);
             }
             Result? best = null; double bestRank = double.NegativeInfinity;
+            double provisionalRank = double.NegativeInfinity;
             foreach (var kv in winners)
             {
                 var (n, sc, known, margin) = kv.Value;
                 // uno sconosciuto vale solo se letto in almeno due posti, come oggi
-                if (!known && n < 2) continue;
+                if (!known && n < 2)
+                {
+                    double pr = n * 100 + sc / n;
+                    if (pr > provisionalRank)
+                    {
+                        provisionalRank = pr;
+                        Provisional = new Result(kv.Key, n, known, margin);
+                    }
+                    continue;
+                }
                 double rank = n * 100 + sc / n;
                 if (rank > bestRank) { bestRank = rank; best = new Result(kv.Key, n, known, margin); }
             }

@@ -36,6 +36,12 @@ namespace HfSunSdr.App
         public string Mark2 { get => _m2; set => Set(ref _m2, value, nameof(Mark2)); }
         public string Freq { get => _freq; set => Set(ref _freq, value, nameof(Freq)); }
         public string Call { get => _call; set => Set(ref _call, value, nameof(Call)); }
+        private string _displayCall = "";
+        public string DisplayCall
+        {
+            get => _displayCall;
+            set => Set(ref _displayCall, value, nameof(DisplayCall));
+        }
         public string Wpm { get => _wpm; set => Set(ref _wpm, value, nameof(Wpm)); }
         public string Text { get => _text; set => Set(ref _text, value, nameof(Text)); }
         private string _pfx = "", _cq = "";
@@ -1111,7 +1117,7 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 g.Children.Add(Cell("Mark1", 0, BandStrip.LastBrush));
                 g.Children.Add(Cell("Mark2", 0, BandStrip.PrevBrush));
                 g.Children.Add(Cell("Freq", 1, Brushes.LightSkyBlue));
-                var call = Cell("Call", 2, Brushes.Gold);
+                var call = Cell(HfSunSdr.Brand.OnlyIcom ? "DisplayCall" : "Call", 2, Brushes.Gold);
                 call.FontWeight = FontWeight.Bold;
                 call.Bind(TextBlock.ForegroundProperty, new Binding("CallBrush"));
                 g.Children.Add(call);
@@ -1131,11 +1137,14 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                 {
                     call.Tapped += (_, ev) =>
                     {
-                        if (_engine.Tci is IcomClient radio &&
-                            radio.SupportsSubIq &&
-                            g.DataContext is SkimmerRow row &&
-                            !string.IsNullOrWhiteSpace(row.Call) &&
-                            !SubIqGuard)
+                        if (g.DataContext is not SkimmerRow row ||
+                            SubIqGuard)
+                            return;
+
+                        // Confirmed callsign: keep the existing ICOM capture.
+                        if (!string.IsNullOrWhiteSpace(row.Call) &&
+                            _engine.Tci is IcomClient radio &&
+                            radio.SupportsSubIq)
                         {
                             ev.Handled = true;
 
@@ -1143,6 +1152,16 @@ _b599 = new ToggleButton { Content = "599", IsChecked = s.Show599, Padding = new
                                 row, radio, call: row.Call);
 
                             Flash($"CALL: {row.Call}", 3);
+                            return;
+                        }
+
+                        // Provisional callsign: copy only to the editable CALL field.
+                        if (string.IsNullOrWhiteSpace(row.Call) &&
+                            !string.IsNullOrWhiteSpace(row.DisplayCall))
+                        {
+                            ev.Handled = true;
+                            _call.Text = row.DisplayCall.Trim().ToUpperInvariant();
+                            Flash($"CALL? {_call.Text}", 3);
                         }
                     };
 
@@ -5513,7 +5532,17 @@ private void PickCall(Avalonia.Point position)
                 r.IsDx = _dx.Length > 0 && (call == _dx || System.Text.RegularExpressions.Regex.IsMatch(text.Length > 80 ? text[^80..] : text, $@"(?<![A-Z0-9/]){System.Text.RegularExpressions.Regex.Escape(_dx)}(?![A-Z0-9/])"));
                 if (r.IsDx) { call = _dx; r.Call = _dx; _dxHz = c.FrequencyHz; _dxSeen = DateTime.UtcNow; }
                 r.NormalBrush = (call != null ? WorkedBrush(call, HfSunSdr.Logging.Adif.Band(c.FrequencyHz)) : null) ?? Brushes.Gold;
-                r.CallBrush = r.IsDx ? (_huntBlink ? Brushes.White : DxOrange) : r.NormalBrush;
+                string? provisional = call == null
+                    ? _engine.ProvisionalCallOf(c)
+                    : null;
+
+                r.DisplayCall = r.Call.Length > 0
+                    ? r.Call
+                    : provisional ?? "";
+
+                r.CallBrush = provisional != null
+                    ? Brushes.Gray
+                    : r.IsDx ? (_huntBlink ? Brushes.White : DxOrange) : r.NormalBrush;
                 var ent = call != null ? cty?.Lookup(call) : null;
                 r.Pfx = ent?.Prefix ?? "";
                 r.Country = ent != null ? $"{ent.Name} · {ent.Continent} · CQ {ent.CqZone}" : "";

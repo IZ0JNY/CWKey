@@ -36,6 +36,54 @@ namespace HfSunSdr.Tests
         public void SconosciutoVistoUnaVoltaNo() => Assert.Null(CallReader.Read(Decode("TU IK0XYZ TEST"), Db())?.Call);
 
         [Fact]
+        public void ProvisionalUnknownOnce()
+        {
+            var db = Db();
+            var st = Decode("TU IK0XYZ TEST");
+            Assert.Null(CallReader.Read(st, db));
+            Assert.Equal("IK0XYZ",
+                CallReader.ReadProvisional(st, db)?.Call);
+        }
+
+        [Fact]
+        public void ProvisionalHiddenWhenConfirmed()
+        {
+            var db = Db();
+            var st = Decode("CQ TEST IK0XYZ IK0XYZ TEST");
+            Assert.Equal("IK0XYZ", CallReader.Read(st, db)?.Call);
+            Assert.Null(CallReader.ReadProvisional(st, db));
+        }
+
+        [Fact]
+        public void ProvisionalHiddenForKnownCall()
+        {
+            var db = Db();
+            var st = Decode("CQ TEST EA1EYL TEST");
+            Assert.Equal("EA1EYL", CallReader.Read(st, db)?.Call);
+            Assert.Null(CallReader.ReadProvisional(st, db));
+        }
+
+        [Fact]
+        public void ProvisionalClearedByFrame()
+        {
+            var db = Db();
+            var st = Decode("TU IK0XYZ TEST");
+            Assert.Equal("IK0XYZ",
+                CallReader.ReadProvisional(st, db)?.Call);
+            Assert.Null(CallReader.ReadProvisional(
+                st, db, CallReader.LastFrame(st) + 1));
+        }
+
+        [Fact]
+        public void ProvisionalAbsentWithoutCall()
+        {
+            var db = Db();
+            var st = Decode("CQ CQ TEST TU");
+            Assert.Null(CallReader.Read(st, db));
+            Assert.Null(CallReader.ReadProvisional(st, db));
+        }
+
+        [Fact]
         public void SoloIlTestoDopoLoSchermoPulito()
         {
             var st = Decode("CQ TEST DL1ABC TEST");
