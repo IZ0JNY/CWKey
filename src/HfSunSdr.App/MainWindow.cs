@@ -304,6 +304,13 @@ namespace HfSunSdr.App
         private DateTime _icomWpmHoldUntil;
 
         private long _icomWpmReadAfter;
+
+        private readonly N1mmWpmReader _n1mmWpmReader = new();
+        private readonly N1mmWpmWriter _n1mmWpmWriter;
+        private int _lastN1mmWpm = -1;
+        private DateTime _n1mmWpmLastSeenUtc;
+        private bool _n1mmWpmActive;
+        private DateTime _n1mmWpmWriteHoldUntil;
         private DateTime _qsoStart = DateTime.UtcNow;
         private DateTime _callSentAt = DateTime.MaxValue, _statusAt = DateTime.MinValue;
         private string? _lastStatusCall;
@@ -313,6 +320,7 @@ namespace HfSunSdr.App
 
         public MainWindow(AppSettings s)
         {
+            _n1mmWpmWriter = new N1mmWpmWriter(_n1mmWpmReader);
             _s = s;
             _engine = new Engine(s);
             _engine.IcomDriverMissing += m => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowIcomDriver(m));
@@ -4900,11 +4908,23 @@ private void PickCall(Avalonia.Point position)
                 radio.CatOnline && radio.Ready)
             {
                 wpm = Math.Clamp(wpm, 6, 48);
-
                 _icomPendingWpm = (radio, wpm);
             }
 
             _s.TxWpm = wpm;
+
+            // CWK -> N1MM. Suppress readback while N1MM processes keys.
+            if (HfSunSdr.Brand.OnlyIcom)
+            {
+                _n1mmWpmWriteHoldUntil =
+                    DateTime.UtcNow.AddMilliseconds(1200);
+
+                if (!_n1mmWpmWriter.TryWriteWpm(wpm))
+                {
+                    _n1mmWpmWriteHoldUntil = DateTime.MinValue;
+                    Log($"N1MM WPM write failed: {wpm}");
+                }
+            }
         }
 
         private async System.Threading.Tasks.Task SyncIcomKeyerSpeedAsync()
@@ -4999,6 +5019,9 @@ private void PickCall(Avalonia.Point position)
                 if (DateTime.UtcNow < _icomWpmHoldUntil)
                     return;
 
+                if (_n1mmWpmActive)
+                    return;
+
                 if (radio.KeyerSpeedReport is not { } actual ||
                     actual.Seen < _icomWpmReadAfter)
                     return;
@@ -5027,6 +5050,62 @@ private void PickCall(Avalonia.Point position)
             }
         }
 
+        private void SyncN1mmWpm()
+        {
+            if (!HfSunSdr.Brand.OnlyIcom ||
+                _engine.Tci is not IcomClient radio ||
+                !radio.SupportsSubIq ||
+                !radio.Ready || !radio.CatOnline)
+            {
+                _n1mmWpmActive = false;
+                _lastN1mmWpm = -1;
+                _n1mmWpmLastSeenUtc = DateTime.MinValue;
+                return;
+            }
+
+            if (DateTime.UtcNow < _n1mmWpmWriteHoldUntil)
+                return;
+
+            if (_n1mmWpmReader.TryReadWpm(out int wpm))
+            {
+                _n1mmWpmLastSeenUtc = DateTime.UtcNow;
+                _n1mmWpmActive = true;
+
+                if (wpm == _lastN1mmWpm)
+                    return;
+
+                _lastN1mmWpm = wpm;
+
+                // N1MM is the master speed source.
+                _icomPendingWpm = (radio, wpm);
+                _s.TxWpm = wpm;
+
+                _icomWpmFromRadio = true;
+
+                try
+                {
+                    if (_txWpm.Value != wpm)
+                        _txWpm.Value = wpm;
+                }
+                finally
+                {
+                    _icomWpmFromRadio = false;
+                }
+
+                Log($"N1MM WPM: {wpm}");
+                return;
+            }
+
+            // Keep N1MM priority briefly during transient read failures.
+            if (_n1mmWpmActive &&
+                DateTime.UtcNow - _n1mmWpmLastSeenUtc >
+                    TimeSpan.FromSeconds(3))
+            {
+                _n1mmWpmActive = false;
+                _lastN1mmWpm = -1;
+                Log("N1MM WPM source lost");
+            }
+        }
         private void Tick()
         {
             _ticks++;
@@ -5036,6 +5115,9 @@ private void PickCall(Avalonia.Point position)
             while (_engine.DeepChars.TryDequeue(out var chars)) _wf.AddChars(chars);
             _wf.DecodeHz = _engine.Receiver.DecodeHz;
             if (_ticks % 25 == 0) AutoPitch();
+
+            if (_ticks % 5 == 0)
+                SyncN1mmWpm();
 
             if (_ticks % 5 == 2)
                 _ = SyncIcomKeyerSpeedAsync();
