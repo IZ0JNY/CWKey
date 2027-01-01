@@ -5019,14 +5019,36 @@ private void PickCall(Avalonia.Point position)
                 if (DateTime.UtcNow < _icomWpmHoldUntil)
                     return;
 
-                if (_n1mmWpmActive)
-                    return;
-
                 if (radio.KeyerSpeedReport is not { } actual ||
                     actual.Seen < _icomWpmReadAfter)
                     return;
 
                 int speed = actual.Wpm;
+
+                // Accept radio-originated speed changes after
+                // pending writes and temporary TX speeds settle.
+                if (_n1mmWpmActive)
+                {
+                    if (_sentWpm < 0 ||
+                        speed == _sentWpm ||
+                        DateTime.UtcNow < _n1mmWpmWriteHoldUntil)
+                        return;
+
+                    _n1mmWpmWriteHoldUntil =
+                        DateTime.UtcNow.AddMilliseconds(1200);
+
+                    if (_n1mmWpmWriter.TryWriteWpm(speed))
+                    {
+                        _lastN1mmWpm = speed;
+                        Log($"ICOM -> N1MM WPM: {speed}");
+                    }
+                    else
+                    {
+                        _n1mmWpmWriteHoldUntil = DateTime.MinValue;
+                        Log($"ICOM -> N1MM WPM write failed: {speed}");
+                        return;
+                    }
+                }
 
                 _icomWpmFromRadio = true;
 
